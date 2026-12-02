@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="./manifest.json">
+  <title>Muscu Tracker</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#3b82f6; --green:#22c55e; --amber:#f59e0b; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    html, body { overscroll-behavior-y:contain; }
+    body { margin:0; padding:12px 12px 90px; background:var(--bg); color:var(--text); }
+    header { display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+    .top-bar { display:flex; justify-content:space-between; align-items:center; }
+    h1 { margin:0; font-size:18px; }
+    .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--card); padding:4px; border-radius:10px; border:1px solid var(--border); }
+    .tab-btn { background:transparent; color:var(--muted); border:none; border-radius:8px; padding:9px; font-size:14px; font-weight:700; cursor:pointer; }
+    .tab-btn.active { background:var(--accent); color:#ffffff; }
+    select { width:100%; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:15px; font-weight:600; }
+    .meta-grid { display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:8px; }
+    .cardio-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .meta-field { display:flex; flex-direction:column; gap:4px; }
+    .meta-label { font-size:11px; color:var(--muted); font-weight:600; padding-left:2px; text-transform:uppercase; }
+    .meta-input { width:100%; padding:9px; border-radius:8px; border:1px solid var(--border); background:#0f172a; color:var(--text); font-size:14px; font-weight:600; }
+    .timer-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+    .timer-display { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--green); min-width:68px; }
+    .timer-btns { display:flex; gap:6px; flex-wrap:wrap; }
+    .btn-sm { background:#334155; color:var(--text); border:none; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:600; }
+    .btn-restart { background:var(--accent); color:#ffffff; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px; }
+    .exo-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .exo-name { font-size:16px; font-weight:700; }
+    .badge { font-size:11px; padding:3px 8px; border-radius:999px; background:#334155; white-space:nowrap; }
+    .meta { font-size:12px; color:var(--muted); margin:4px 0 8px; }
+    .target { font-size:12px; background:rgba(59,130,246,0.14); border-left:3px solid var(--accent); padding:6px 8px; border-radius:6px; margin-bottom:10px; color:#dbeafe; }
+    .sets-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+    .set-box { background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:8px; text-align:center; }
+    .set-title { font-size:11px; color:var(--muted); margin-bottom:6px; font-weight:600; }
+    .set-inputs { display:flex; flex-direction:column; gap:6px; }
+    input[type="number"] { width:100%; padding:8px 4px; border-radius:6px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:15px; font-weight:700; text-align:center; }
+    .cardio-grid input[type="number"] { background:#0f172a; text-align:left; padding:9px 10px; }
+    .copy-btn { margin-top:8px; width:100%; background:transparent; border:1px dashed var(--border); color:var(--muted); border-radius:8px; padding:6px; font-size:12px; }
+    .bottom-bar { position:fixed; bottom:0; left:0; right:0; padding:10px 12px; background:rgba(15,23,42,0.95); border-top:1px solid var(--border); display:flex; gap:8px; }
+    .btn-primary { flex:2; background:var(--green); color:#052e16; border:none; border-radius:10px; padding:14px; font-size:15px; font-weight:800; }
+    .btn-ai { flex:1; background:var(--accent); color:white; border:none; border-radius:10px; padding:14px 10px; font-size:14px; font-weight:700; }
+    #statusBox { display:none; white-space:pre-wrap; background:#172554; border:1px solid var(--accent); border-radius:10px; padding:12px; margin-bottom:12px; font-size:13px; line-height:1.45; }
+    .loader { text-align:center; color:var(--muted); padding:30px 0; }
+    .bonus-divider { display:flex; align-items:center; gap:10px; margin:24px 0 14px; color:var(--amber); font-size:12px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; }
+    .bonus-divider::before, .bonus-divider::after { content:""; flex:1; height:1px; background:rgba(245,158,11,0.4); }
+    .card.bonus-card { border-color:rgba(245,158,11,0.45); }
+    .bonus-select { padding:10px; font-size:14px; margin-bottom:8px; background:#0f172a; border-color:rgba(245,158,11,0.4); }
+    .cardio-preview { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.35); border-radius:10px; padding:10px; margin-top:12px; text-align:center; }
+    .cardio-preview b { font-size:15px; color:var(--green); display:block; }
+    .cardio-preview span { font-size:10px; color:var(--muted); }
+    .histo-item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); font-size:13px; }
+    .histo-item:last-child { border-bottom:none; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-bar">
+      <h1>Muscu Tracker</h1>
+      <span class="badge" id="draftBadge">PWA</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tabMuscu" onclick="switchTab('muscu')">🏋️ Muscu</button>
+      <button class="tab-btn" id="tabCardio" onclick="switchTab('cardio')">🏃 Cardio</button>
+    </div>
+  </header>
+
+  <div id="statusBox"></div>
+
+  <!-- === VUE MUSCU === -->
+  <div id="muscuView">
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+      <select id="sessionSelect" onchange="onSessionChange()"></select>
+      <div class="meta-grid">
+        <div class="meta-field">
+          <span class="meta-label">DATE</span>
+          <input type="date" id="workoutDate" class="meta-input" oninput="saveDraft()">
+        </div>
+        <div class="meta-field">
+          <span class="meta-label">DÉBUT</span>
+          <input type="time" id="startTime" class="meta-input" oninput="saveDraft()">
+        </div>
+        <div class="meta-field">
+          <span class="meta-label">FIN</span>
+          <input type="time" id="endTime" class="meta-input" oninput="saveDraft()">
+        </div>
+      </div>
+      <div class="timer-bar">
+        <div class="timer-display" id="timerDisplay">00:00</div>
+        <div class="timer-btns">
+          <button class="btn-sm" onclick="startTimer(90)">1m30</button>
+          <button class="btn-sm" onclick="startTimer(120)">2m</button>
+          <button class="btn-sm" onclick="startTimer(180)">3m</button>
+          <button class="btn-sm btn-restart" onclick="restartTimer()">↻</button>
+          <button class="btn-sm" onclick="stopTimer()">Stop</button>
+        </div>
+      </div>
+    </div>
+    <div id="exoList" class="loader">Chargement de la séance...</div>
+    <div id="bonusList"></div>
+  </div>
+
+  <!-- === VUE CARDIO === -->
+  <div id="cardioView" class="hidden">
+    <div class="card">
+      <div class="meta-field" style="margin-bottom:10px;">
+        <span class="meta-label">Date</span>
+        <input type="date" id="cardioDate" class="meta-input">
+      </div>
+      <div class="meta-field">
+        <span class="meta-label">Activité / Machine</span>
+        <select id="cardioActivity" onchange="updateLastCardioBanner()"></select>
+      </div>
+      <div id="cardioLastBanner" class="target hidden" style="margin-top:10px; margin-bottom:0;"></div>
+      <div class="cardio-grid">
+        <div class="meta-field">
+          <span class="meta-label">Durée (min) *</span>
+          <input type="number" step="1" id="cardioDuration" placeholder="ex: 15" oninput="onCardioInput('duration')">
+        </div>
+        <div class="meta-field">
+          <span class="meta-label">Vitesse (km/h)</span>
+          <input type="number" step="0.1" id="cardioSpeed" placeholder="ex: 5.0" oninput="onCardioInput('speed')">
+        </div>
+        <div class="meta-field">
+          <span class="meta-label">Pente (%)</span>
+          <input type="number" step="0.5" id="cardioIncline" placeholder="ex: 7.5">
+        </div>
+        <div class="meta-field">
+          <span class="meta-label">Distance (km)</span>
+          <input type="number" step="0.05" id="cardioDistance" placeholder="auto ou manuel" oninput="onCardioInput('distance')">
+        </div>
+        <div class="meta-field">
+          <span class="meta-label">Calories (kcal)</span>
+          <input type="number" step="1" id="cardioCalories" placeholder="optionnel">
+        </div>
+        <div class="meta-field">
+          <span class="meta-label">FC Moy. (bpm)</span>
+          <input type="number" step="1" id="cardioHr" placeholder="optionnel">
+        </div>
+      </div>
+      <div class="cardio-preview">
+        <div><b id="previewSpeed">—</b><span>Vitesse (km/h)</span></div>
+        <div><b id="previewDist">—</b><span>Distance (km)</span></div>
+        <div><b id="previewPace">—</b><span>Allure (min/km)</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="exo-name" style="margin-bottom:8px;">Dernières séances Cardio</div>
+      <div id="cardioHisto" class="meta">Chargement...</div>
+    </div>
+  </div>
+
+  <!-- === BARRES DU BAS === -->
+  <div class="bottom-bar" id="muscuBar">
+    <button class="btn-ai" onclick="runAI()">Analyse</button>
+    <button class="btn-primary" id="saveBtn" onclick="saveAll()">Enregistrer</button>
+  </div>
+  <div class="bottom-bar hidden" id="cardioBar">
+    <button class="btn-primary" id="saveCardioBtn" onclick="saveCardioSession()">Enregistrer le Cardio</button>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyvTpEZ-nhp_4-IY87UWUCG3qVRv-ECYiC3YwOXZU52nxqJO_zfJbYV1CdSLpH3fI7-/exec";
+    const API_TOKEN = "080407";
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+
+    let state = { currentSession: "", exercises: [], bonusOptions: [], bonusSlots: [], cardioLoaded: false, cardioRecent: [] };
+    let timerInterval = null, timerEndAt = 0, lastDuration = 120;
+    let lastCardioDriver = "speed";
+
+    function getTodayStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+
+    function setInitialDateTime() {
+      const today = getTodayStr();
+      document.getElementById("workoutDate").value = today;
+      document.getElementById("cardioDate").value = today;
+      document.getElementById("startTime").value = new Date().toTimeString().slice(0, 5);
+      document.getElementById("endTime").value = "";
+    }
+    setInitialDateTime();
+
+    function switchTab(tab) {
+      const isMuscu = tab === "muscu";
+      document.getElementById("muscuView").classList.toggle("hidden", !isMuscu);
+      document.getElementById("cardioView").classList.toggle("hidden", isMuscu);
+      document.getElementById("muscuBar").classList.toggle("hidden", !isMuscu);
+      document.getElementById("cardioBar").classList.toggle("hidden", isMuscu);
+      document.getElementById("tabMuscu").classList.toggle("active", isMuscu);
+      document.getElementById("tabCardio").classList.toggle("active", !isMuscu);
+      document.getElementById("statusBox").style.display = "none";
+      if (!isMuscu && !state.cardioLoaded) loadCardio();
+    }
+
+    // === SAUVEGARDE AUTO LOCALE (MUSCU) ===
+    function draftKey() { return "muscu_draft_" + (state.currentSession || "default"); }
+
+    function saveDraft() {
+      if (!state.currentSession) return;
+      const inputs = {};
+      document.querySelectorAll('#exoList input[type="number"], #bonusList input[type="number"]').forEach(el => {
+        if (el.value !== "") inputs[el.id] = el.value;
+      });
+      try {
+        localStorage.setItem(draftKey(), JSON.stringify({
+          date: document.getElementById("workoutDate").value,
+          startTime: document.getElementById("startTime").value,
+          endTime: document.getElementById("endTime").value,
+          inputs
+        }));
+        document.getElementById("draftBadge").textContent = "Brouillon OK";
+      } catch (e) {}
+    }
+
+    function restoreDraft() {
+      if (!state.currentSession) return;
+      try {
+        const raw = localStorage.getItem(draftKey());
+        if (!raw) return;
+        const draft = JSON.parse(raw);
+        if (draft.date) document.getElementById("workoutDate").value = draft.date;
+        if (draft.startTime) document.getElementById("startTime").value = draft.startTime;
+        if (draft.endTime) document.getElementById("endTime").value = draft.endTime;
+        if (draft.inputs) {
+          Object.entries(draft.inputs).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (el && el.value === "") el.value = val;
+          });
+          if (Object.keys(draft.inputs).length > 0) document.getElementById("draftBadge").textContent = "Brouillon restauré";
+        }
+      } catch (e) {}
+    }
+
+    function clearDraft() {
+      try {
+        localStorage.removeItem(draftKey());
+        document.getElementById("draftBadge").textContent = "PWA";
+      } catch (e) {}
+    }
+
+    async function apiGet(params) {
+      const qs = new URLSearchParams({ token: API_TOKEN, ...params });
+      const res = await fetch(`${API_URL}?${qs.toString()}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      return data;
+    }
+
+    async function apiPost(body) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ token: API_TOKEN, ...body })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      return data;
+    }
+
+    async function init() {
+      try {
+        const data = await apiGet({ action: "init" });
+        state.currentSession = data.currentSession;
+        const sel = document.getElementById("sessionSelect");
+        sel.innerHTML = data.sessions.map(s => `<option value="${s}" ${s === data.currentSession ? "selected" : ""}>${s}</option>`).join("");
+        state.bonusOptions = data.bonusOptions || ["— Aucun —"];
+        renderExercises(data.exercises);
+        renderBonusSlots(data.bonusSlots || []);
+        restoreDraft();
+      } catch (err) { showStatus("Erreur : " + err.message); }
+    }
+
+    async function onSessionChange() {
+      const s = document.getElementById("sessionSelect").value;
+      state.currentSession = s;
+      document.getElementById("exoList").innerHTML = `<div class="loader">Chargement de ${s}...</div>`;
+      try {
+        const data = await apiGet({ action: "load", session: s });
+        renderExercises(data.exercises);
+        renderBonusSlots(data.bonusSlots || []);
+        restoreDraft();
+      } catch (err) { showStatus("Erreur : " + err.message); }
+    }
+
+    function renderExercises(exercises) {
+      state.exercises = exercises;
+      const container = document.getElementById("exoList");
+      if (!exercises.length) { container.innerHTML = '<div class="loader">Aucun exercice trouvé.</div>'; return; }
+      container.innerHTML = exercises.map((ex, i) => `
+        <div class="card">
+          <div class="exo-head">
+            <div class="exo-name">${ex.name}</div>
+            <span class="badge">${ex.status || ex.category}</span>
+          </div>
+          <div class="meta">Max : <b>${ex.maxLoad || "—"}</b> • Dernier : ${ex.lastFormat || "—"}</div>
+          <div class="target">Cible : ${ex.target}</div>
+          <div class="sets-grid">
+            ${[0, 1, 2].map(sIdx => `
+              <div class="set-box">
+                <div class="set-title">SÉRIE ${sIdx + 1}</div>
+                <div class="set-inputs">
+                  <input type="number" step="0.5" placeholder="kg" id="w_${i}_${sIdx}" value="${ex.sets[sIdx]?.w || ""}" oninput="saveDraft()">
+                  <input type="number" step="1" placeholder="reps" id="r_${i}_${sIdx}" value="${ex.sets[sIdx]?.r || ""}" oninput="saveDraft()">
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          <button class="copy-btn" onclick="copySet1('w_${i}', 'r_${i}')">Copier Série 1 → Séries 2 & 3</button>
+        </div>
+      `).join("");
+    }
+
+    function renderBonusSlots(slots) {
+      state.bonusSlots = slots;
+      const container = document.getElementById("bonusList");
+      if (!slots.length) { container.innerHTML = ""; return; }
+
+      container.innerHTML = `<div class="bonus-divider">⚡ Exercices Hors-Piste / Bonus</div>` + slots.map((slot, bIdx) => {
+        const optionsHtml = state.bonusOptions.map(opt =>
+          `<option value="${opt}" ${opt === slot.name ? "selected" : ""}>${opt}</option>`
+        ).join("");
+
+        const detailsHtml = slot.active ? `
+          <div class="exo-head" style="margin-bottom:4px;">
+            <div class="meta" style="margin:0;">Max : <b>${slot.maxLoad || "—"}</b> • Dernier : ${slot.lastFormat || "—"}</div>
+            <span class="badge">${slot.status || slot.category}</span>
+          </div>
+          <div class="target">Cible : ${slot.target}</div>
+          <div class="sets-grid">
+            ${[0, 1, 2].map(sIdx => `
+              <div class="set-box">
+                <div class="set-title">SÉRIE ${sIdx + 1}</div>
+                <div class="set-inputs">
+                  <input type="number" step="0.5" placeholder="kg" id="bw_${bIdx}_${sIdx}" value="${slot.sets[sIdx]?.w || ""}" oninput="saveDraft()">
+                  <input type="number" step="1" placeholder="reps" id="br_${bIdx}_${sIdx}" value="${slot.sets[sIdx]?.r || ""}" oninput="saveDraft()">
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          <button class="copy-btn" onclick="copySet1('bw_${bIdx}', 'br_${bIdx}')">Copier Série 1 → Séries 2 & 3</button>
+        ` : "";
+
+        return `
+          <div class="card bonus-card" id="bonusCard_${slot.rowIndex}">
+            <div class="meta-label" style="margin-bottom:6px;">BONUS ${bIdx + 1}</div>
+            <select class="bonus-select" onchange="onBonusChange(${slot.rowIndex}, this.value)">${optionsHtml}</select>
+            ${detailsHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function onBonusChange(rowIndex, exerciseName) {
+      const card = document.getElementById(`bonusCard_${rowIndex}`);
+      if (card) card.style.opacity = "0.5";
+      try {
+        const data = await apiPost({ action: "setBonus", rowIndex, exerciseName });
+        renderBonusSlots(data.bonusSlots || []);
+        restoreDraft();
+      } catch (err) {
+        if (card) card.style.opacity = "1";
+        showStatus("Erreur : " + err.message);
+      }
+    }
+
+    function copySet1(wPrefix, rPrefix) {
+      const w = document.getElementById(`${wPrefix}_0`).value;
+      const r = document.getElementById(`${rPrefix}_0`).value;
+      [1, 2].forEach(s => {
+        document.getElementById(`${wPrefix}_${s}`).value = w;
+        document.getElementById(`${rPrefix}_${s}`).value = r;
+      });
+      saveDraft();
+    }
+
+    function collectData() {
+      const main = state.exercises.map((ex, i) => ({
+        ...ex,
+        sets: [0, 1, 2].map(s => ({ w: document.getElementById(`w_${i}_${s}`).value, r: document.getElementById(`r_${i}_${s}`).value }))
+      }));
+      const bonus = state.bonusSlots
+        .map((slot, bIdx) => {
+          if (!slot.active) return null;
+          return {
+            ...slot,
+            sets: [0, 1, 2].map(s => ({ w: document.getElementById(`bw_${bIdx}_${s}`).value, r: document.getElementById(`br_${bIdx}_${s}`).value }))
+          };
+        })
+        .filter(Boolean);
+      return [...main, ...bonus];
+    }
+
+    async function saveAll() {
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true; btn.textContent = "Enregistrement...";
+      const endInput = document.getElementById("endTime");
+      if (!endInput.value) endInput.value = new Date().toTimeString().slice(0, 5);
+      try {
+        const res = await apiPost({
+          action: "save",
+          payload: {
+            date: document.getElementById("workoutDate").value,
+            startTime: document.getElementById("startTime").value,
+            endTime: endInput.value,
+            exercises: collectData()
+          }
+        });
+        clearDraft();
+        setInitialDateTime();
+        showStatus(`Séance enregistrée !\nTotal Reps : ${res.totalReps} | Tonnage : ${res.totalTonnage} kg | Durée : ${res.duree} min`);
+        init();
+      } catch (err) { showStatus("Erreur : " + err.message); }
+      btn.disabled = false; btn.textContent = "Enregistrer";
+    }
+
+    async function runAI() {
+      showStatus("Analyse en cours...");
+      try {
+        const res = await apiPost({ action: "analyze", exercises: collectData() });
+        showStatus(res.text);
+      } catch (err) { showStatus("Erreur : " + err.message); }
+    }
+
+    // === CARDIO ===
+    async function loadCardio() {
+      try {
+        const data = await apiGet({ action: "cardio" });
+        state.cardioLoaded = true;
+        state.cardioRecent = data.recent || [];
+        const sel = document.getElementById("cardioActivity");
+        sel.innerHTML = (data.activities || ["Marche sur tapis incliné"]).map(a => `<option value="${a}">${a}</option>`).join("");
+        updateLastCardioBanner();
+        renderCardioHisto(state.cardioRecent);
+      } catch (err) { showStatus("Erreur Cardio : " + err.message); }
+    }
+
+    function updateLastCardioBanner() {
+      const banner = document.getElementById("cardioLastBanner");
+      const act = document.getElementById("cardioActivity").value;
+      const last = (state.cardioRecent || []).find(r => r.activity === act);
+      if (!last) {
+        banner.classList.add("hidden");
+        return;
+      }
+      const parts = [
+        last.date,
+        last.duration ? `${last.duration} min` : null,
+        last.speed ? `${last.speed} km/h` : null,
+        last.incline ? `Pente ${last.incline}` : null,
+        last.distance ? `${last.distance} km` : null
+      ].filter(Boolean);
+      banner.textContent = `Dernière séance : ${parts.join(" • ")}`;
+      banner.classList.remove("hidden");
+    }
+
+    function renderCardioHisto(rows) {
+      const box = document.getElementById("cardioHisto");
+      if (!rows.length) { box.innerHTML = "Aucune séance cardio enregistrée."; return; }
+      box.innerHTML = rows.map(r => `
+        <div class="histo-item">
+          <div>
+            <b>${r.activity}</b>
+            <div class="meta" style="margin:2px 0 0;">${r.date}${r.speed ? " • " + r.speed + " km/h" : ""}${r.incline ? " • Pente " + r.incline : ""}</div>
+          </div>
+          <div style="text-align:right;">
+            <b>${r.duration} min</b>
+            <div class="meta" style="margin:2px 0 0;">${r.distance ? r.distance + " km" : "—"}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function onCardioInput(source) {
+      if (source === "speed" || source === "distance") lastCardioDriver = source;
+      const dur = parseFloat(document.getElementById("cardioDuration").value);
+      const speedEl = document.getElementById("cardioSpeed");
+      const distEl = document.getElementById("cardioDistance");
+      const speed = parseFloat(speedEl.value);
+      const dist = parseFloat(distEl.value);
+
+      if (dur > 0) {
+        if (lastCardioDriver === "speed" && speed > 0) {
+          distEl.value = (speed * (dur / 60)).toFixed(2);
+        } else if (lastCardioDriver === "distance" && dist > 0) {
+          speedEl.value = (dist / (dur / 60)).toFixed(1);
+        }
+      }
+      updateCardioPreview();
+    }
+
+    function updateCardioPreview() {
+      const dur = parseFloat(document.getElementById("cardioDuration").value);
+      const speed = parseFloat(document.getElementById("cardioSpeed").value);
+      const dist = parseFloat(document.getElementById("cardioDistance").value);
+
+      const finalSpeed = speed > 0 ? speed : (dur > 0 && dist > 0 ? dist / (dur / 60) : 0);
+      const finalDist = dist > 0 ? dist : (dur > 0 && speed > 0 ? speed * (dur / 60) : 0);
+
+      document.getElementById("previewSpeed").textContent = finalSpeed > 0 ? finalSpeed.toFixed(1) : "—";
+      document.getElementById("previewDist").textContent = finalDist > 0 ? finalDist.toFixed(2) : "—";
+
+      if (finalSpeed > 0) {
+        const secPerKm = Math.round(3600 / finalSpeed);
+        const mm = String(Math.floor(secPerKm / 60)).padStart(2, "0");
+        const ss = String(secPerKm % 60).padStart(2, "0");
+        document.getElementById("previewPace").textContent = `${mm}:${ss}`;
+      } else {
+        document.getElementById("previewPace").textContent = "—";
+      }
+    }
+
+    async function saveCardioSession() {
+      const btn = document.getElementById("saveCardioBtn");
+      btn.disabled = true; btn.textContent = "Enregistrement...";
+      try {
+        const res = await apiPost({
+          action: "saveCardio",
+          payload: {
+            date: document.getElementById("cardioDate").value,
+            activity: document.getElementById("cardioActivity").value,
+            duration: document.getElementById("cardioDuration").value,
+            speed: document.getElementById("cardioSpeed").value,
+            distance: document.getElementById("cardioDistance").value,
+            incline: document.getElementById("cardioIncline").value,
+            calories: document.getElementById("cardioCalories").value,
+            hr: document.getElementById("cardioHr").value
+          }
+        });
+        ["cardioDuration", "cardioSpeed", "cardioDistance", "cardioIncline", "cardioCalories", "cardioHr"].forEach(id => {
+          document.getElementById(id).value = "";
+        });
+        updateCardioPreview();
+        state.cardioRecent = res.recent || [];
+        updateLastCardioBanner();
+        renderCardioHisto(state.cardioRecent);
+        const info = [
+          res.vitesse ? `${res.vitesse} km/h` : null,
+          res.distVal ? `${res.distVal} km` : null
+        ].filter(Boolean).join(" • ");
+        showStatus(`Cardio enregistré !${info ? " (" + info + ")" : ""}`);
+      } catch (err) { showStatus("Erreur : " + err.message); }
+      btn.disabled = false; btn.textContent = "Enregistrer le Cardio";
+    }
+
+    function showStatus(msg) {
+      const box = document.getElementById("statusBox");
+      box.style.display = "block"; box.textContent = msg;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // === CHRONOMÈTRE (HORLOGE RÉELLE + RESTART) ===
+    function startTimer(sec) {
+      stopTimer();
+      lastDuration = sec;
+      timerEndAt = Date.now() + sec * 1000;
+      tickTimer();
+      timerInterval = setInterval(tickTimer, 250);
+    }
+    function restartTimer() { startTimer(lastDuration); }
+    function tickTimer() {
+      const remaining = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
+      const m = String(Math.floor(remaining / 60)).padStart(2, "0");
+      const s = String(remaining % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+      if (remaining <= 0) {
+        stopTimer();
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        document.getElementById("timerDisplay").textContent = "GO !";
+      }
+    }
+    function stopTimer() { if (timerInterval) clearInterval(timerInterval); timerInterval = null; }
+
+    init();
+  </script>
+</body>
+</html>
