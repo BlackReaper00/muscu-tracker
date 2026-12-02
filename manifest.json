@@ -1,20 +1,20 @@
 {
-  "id": "./",
+  "id": "/muscu-tracker/",
   "name": "Muscu Tracker",
   "short_name": "Muscu",
-  "start_url": "./index.html",
-  "scope": "./",
+  "start_url": "/muscu-tracker/index.html",
+  "scope": "/muscu-tracker/",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "/muscu-tracker/icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "./icon-512.png",
+      "src": "/muscu-tracker/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
