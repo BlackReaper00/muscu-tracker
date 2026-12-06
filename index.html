@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
-<link rel="manifest" href="./manifest.json?v=2">
+  <link rel="manifest" href="./manifest.json">
   <title>Muscu Tracker</title>
   <style>
     :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#3b82f6; --green:#22c55e; --amber:#f59e0b; }
@@ -94,7 +94,6 @@
         <div class="timer-display" id="timerDisplay">00:00</div>
         <div class="timer-btns">
           <button class="btn-sm" onclick="startTimer(90)">1m30</button>
-          <button class="btn-sm" onclick="startTimer(120)">2m</button>
           <button class="btn-sm" onclick="startTimer(180)">3m</button>
           <button class="btn-sm btn-restart" onclick="restartTimer()">↻</button>
           <button class="btn-sm" onclick="stopTimer()">Stop</button>
@@ -172,7 +171,7 @@
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
     let state = { currentSession: "", exercises: [], bonusOptions: [], bonusSlots: [], cardioLoaded: false, cardioRecent: [] };
-    let timerInterval = null, timerEndAt = 0, lastDuration = 120;
+    let timerInterval = null, timerEndAt = 0, lastDuration = 90;
     let lastCardioDriver = "speed";
 
     function getTodayStr() {
@@ -583,3 +582,4 @@
   </script>
 </body>
 </html>
+```[cite: 2]
