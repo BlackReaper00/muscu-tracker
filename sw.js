@@ -1,9 +1,14 @@
-const CACHE_NAME = "muscu-tracker-v2";
+const CACHE_NAME = "muscu-tracker-v3";
 const ASSETS = [
   "./",
   "./index.html",
+  "./dashboard.html",
   "./manifest.json",
-  "./icon.png"
+  "./favicon/favicon.ico",
+  "./favicon/favicon-96x96.png",
+  "./favicon/apple-touch-icon.png",
+  "./favicon/web-app-manifest-192x192.png",
+  "./favicon/web-app-manifest-512x512.png"
 ];
 
 self.addEventListener("install", event => {
