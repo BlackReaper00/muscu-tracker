@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#070b14">
+  <meta name="apple-mobile-web-app-title" content="Muscu Tracker">
+  <link rel="icon" type="image/png" href="./favicon/favicon-96x96.png" sizes="96x96">
+  <link rel="shortcut icon" href="./favicon/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="./favicon/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.json">
   <title>Muscu Tracker</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
@@ -50,10 +55,13 @@
       display: flex; align-items: center; gap: 11px; padding: 4px 8px;
     }
     .brand-icon {
-      width: 38px; height: 38px; border-radius: 11px;
-      background: linear-gradient(135deg, #2563eb, #10b981);
-      display: grid; place-items: center; flex-shrink: 0;
-      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+      width: 40px; height: 40px; border-radius: 11px;
+      overflow: hidden; flex-shrink: 0;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25);
+    }
+    .brand-icon img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
     }
     .brand-name { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
     .brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
@@ -311,9 +319,7 @@
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round">
-            <path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>
-          </svg>
+          <img src="./favicon/web-app-manifest-192x192.png" alt="Logo Muscu Tracker">
         </div>
         <div>
           <div class="brand-name">Muscu Tracker</div>
@@ -382,7 +388,7 @@
 
     let appState = {
       view: "overview",
-      periodDays: 0, // 0 = Tout
+      periodDays: 0,
       data: null,
       charts: {},
       selectedExercise: "",
@@ -517,7 +523,6 @@
         const top = [...exos].sort((a,b) => b.sessionsCount - a.sessionsCount)[0];
         appState.selectedExercise = top.name;
       }
-      // Positionne l'agenda sur le mois le plus récent contenant des données
       if (!appState.selectedDate && appState.data?.history?.length) {
         const latest = appState.data.history[0].date;
         const d = parseIso(latest);
@@ -585,7 +590,6 @@
       const progressing = exCatalog.filter(e => /🏆|🔥|💪/.test(e.status)).length;
       const toRelauch = exCatalog.filter(e => /⚠️|⏸️|🔻/.test(e.status));
 
-      // Moyenne séances/semaine sur la plage
       let weeksSpan = 1;
       if (hist.length > 1) {
         const minD = parseIso(hist[hist.length - 1].date), maxD = parseIso(hist[0].date);
@@ -593,7 +597,6 @@
       }
       const freqWeek = ((sessionsSet.size + cardio.length) / weeksSpan).toFixed(1);
 
-      // Tonnage par semaine
       const weekTonnage = {};
       hist.forEach(h => {
         const wk = isoWeekKey(h.date);
@@ -601,14 +604,12 @@
       });
       const wkLabels = Object.keys(weekTonnage).sort();
 
-      // Répartition par type de séance
       const sessCounts = {};
       [...sessionsSet].forEach(k => {
         const name = k.split("|")[1] || "Autre";
         sessCounts[name] = (sessCounts[name] || 0) + 1;
       });
 
-      // Heatmap 26 semaines (6 mois)
       const muscuDays = new Set((appState.data.history || []).map(h => h.date));
       const cardioDays = new Set((appState.data.cardio || []).map(c => c.date));
       const today = new Date(); today.setHours(0,0,0,0);
@@ -979,11 +980,10 @@
       const y = appState.calYear, m = appState.calMonth;
       const firstOfMonth = new Date(y, m, 1);
       const daysInMonth = new Date(y, m + 1, 0).getDate();
-      const startDow = (firstOfMonth.getDay() + 6) % 7; // Lundi = 0
+      const startDow = (firstOfMonth.getDay() + 6) % 7;
       const startGrid = new Date(y, m, 1 - startDow);
       const todayStr = toIso(new Date());
 
-      // Regrouper par date
       const muscuByDay = {}, cardioByDay = {};
       (appState.data.history || []).forEach(h => {
         if (!muscuByDay[h.date]) muscuByDay[h.date] = [];
