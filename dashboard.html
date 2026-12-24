@@ -536,7 +536,6 @@
       data: null,
       charts: {},
       selectedExercise: "",
-      progMetric: "best1RM",
       progGroupBy: localStorage.getItem(KEYS.PROG_GROUP) || "session",
       muscleIncludeSec: localStorage.getItem(KEYS.MUSCLE_SEC) !== "0",
       showArchived: false,
@@ -577,10 +576,7 @@
       return Number.isInteger(r) ? String(r) : r.toFixed(1).replace(".", ",");
     }
     function parseMuscles(str) {
-      const parts = String(str || "Autre")
-        .split(",")
-        .map(s => s.trim())
-        .filter(Boolean);
+      const parts = String(str || "Autre").split(",").map(s => s.trim()).filter(Boolean);
       if (!parts.length) return { primary: "Autre", secondary: [], all: ["Autre"] };
       const primary = parts[0];
       const secondary = [...new Set(parts.slice(1).filter(m => m.toLowerCase() !== primary.toLowerCase()))];
@@ -756,7 +752,7 @@
     const TITLES = {
       overview: ["Vue d'ensemble", "Synthèse globale de ta progression Muscu & Cardio"],
       program: ["Programme", "Ajoute, archive, modifie et réordonne tes exercices en 1 clic"],
-      progression: ["Progression par exercice", "Courbes 1RM estimé, Charge Max, Tonnage & Répétitions"],
+      progression: ["Progression par exercice", "Double progression combinée : Charge + Reps & Force + Volume"],
       muscles: ["Analyse musculaire", "Volume direct (100 %) et indirect (50 %) par groupe musculaire"],
       agenda: ["Agenda d'entraînement", "Calendrier mensuel interactif Muscu + Cardio"],
       cardio: ["Cardio & Endurance", "Évolution durée, distance, vitesse et fréquence cardiaque"],
@@ -986,7 +982,7 @@
       switchView("agenda");
     }
 
-    // ===== 2. PROGRESSION =====
+    // ===== 2. PROGRESSION (GRAPHIQUES COMBINÉS DOUBLE PROGRESSION) =====
     function setProgGroupBy(mode) {
       appState.progGroupBy = mode;
       localStorage.setItem(KEYS.PROG_GROUP, mode);
@@ -1060,13 +1056,6 @@
         .filter(h => h.exercise.toLowerCase() === (appState.selectedExercise || "").toLowerCase())
         .sort((a, b) => a.date.localeCompare(b.date));
 
-      const metricMap = {
-        best1RM: { label: "1RM estimé (kg)", color: "#8b5cf6", bg: "rgba(139,92,246,0.16)" },
-        maxWeight: { label: "Charge Max (kg)", color: "#3b82f6", bg: "rgba(59,130,246,0.16)" },
-        tonnage: { label: "Tonnage (kg)", color: "#10b981", bg: "rgba(16,185,129,0.16)" },
-        totalReps: { label: "Total Répétitions", color: "#f59e0b", bg: "rgba(245,158,11,0.16)" }
-      };
-      const m = metricMap[appState.progMetric];
       const latest = rowsAsc[rowsAsc.length - 1];
       const first = rowsAsc[0];
       const delta1RM = (latest && first && first.best1RM > 0) ? (latest.best1RM - first.best1RM).toFixed(1) : null;
@@ -1086,11 +1075,7 @@
                 <input type="checkbox" ${appState.showArchived ? "checked" : ""} onchange="appState.showArchived=this.checked; renderProgression();"> Inclure archivés
               </label>
             </div>
-            <div class="pill-group">
-              ${Object.entries(metricMap).map(([k, info]) =>
-                `<button class="pill-btn ${appState.progMetric === k ? "active" : ""}" onclick="appState.progMetric='${k}'; renderProgression();">${info.label.split(" (")[0]}</button>`
-              ).join("")}
-            </div>
+            <div class="card-sub">Clique sur une légende pour afficher / masquer une série</div>
           </div>
         </div>
 
@@ -1119,9 +1104,22 @@
 
         <div class="card">
           <div class="card-head">
-            <div><h3 class="card-title">Évolution — ${m.label}</h3><div class="card-sub">${esc(appState.selectedExercise)}</div></div>
+            <div>
+              <h3 class="card-title">Double Progression — Charge Max (kg) & Répétitions</h3>
+              <div class="card-sub">${esc(appState.selectedExercise)} • Courbe bleue = poids soulevé • Barres vertes = reps totales à cette charge</div>
+            </div>
           </div>
-          <div class="chart-box tall"><canvas id="chartProg"></canvas></div>
+          <div class="chart-box tall"><canvas id="chartDoubleProg"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Force & Volume — 1RM estimé (kg) & Tonnage (kg)</h3>
+              <div class="card-sub">${esc(appState.selectedExercise)} • Courbe violette = force nette (1RM) • Barres cyan = volume total soulevé</div>
+            </div>
+          </div>
+          <div class="chart-box"><canvas id="chartForceVol"></canvas></div>
         </div>
 
         <div class="card">
@@ -1147,27 +1145,146 @@
         </div>
       `;
 
-      appState.charts.prog = new Chart(document.getElementById("chartProg"), {
-        type: "line",
+      const labels = rowsAsc.map(r => r.date);
+      const sharedTooltip = (mode) => ({
+        backgroundColor: "rgba(11, 17, 32, 0.96)",
+        borderColor: "rgba(148, 163, 184, 0.28)",
+        borderWidth: 1,
+        padding: 12,
+        callbacks: {
+          title: (items) => {
+            const r = rowsAsc[items[0].dataIndex];
+            return r ? `${r.date} — ${r.session}` : "";
+          },
+          afterBody: (items) => {
+            const r = rowsAsc[items[0].dataIndex];
+            if (!r) return [];
+            const lines = [`Format : ${r.format}`];
+            if (mode === "double") {
+              lines.push(`Tonnage : ${r.tonnage} kg • 1RM est. : ${r.best1RM || "—"} kg`);
+            } else {
+              lines.push(`Charge Max : ${r.maxWeight} kg • Reps : ${r.totalReps}`);
+            }
+            return lines;
+          }
+        }
+      });
+
+      appState.charts.doubleProg = new Chart(document.getElementById("chartDoubleProg"), {
         data: {
-          labels: rowsAsc.map(r => r.date),
-          datasets: [{
-            label: m.label,
-            data: rowsAsc.map(r => r[appState.progMetric]),
-            borderColor: m.color,
-            backgroundColor: m.bg,
-            borderWidth: 2.5,
-            pointRadius: 5,
-            pointHoverRadius: 7,
-            pointBackgroundColor: m.color,
-            tension: 0.28,
-            fill: true
-          }]
+          labels,
+          datasets: [
+            {
+              type: "line",
+              label: "Charge Max (kg)",
+              data: rowsAsc.map(r => r.maxWeight),
+              borderColor: "#3b82f6",
+              backgroundColor: "#3b82f6",
+              borderWidth: 2.8,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              tension: 0.2,
+              yAxisID: "y",
+              order: 1
+            },
+            {
+              type: "bar",
+              label: "Répétitions totales",
+              data: rowsAsc.map(r => r.totalReps),
+              backgroundColor: "rgba(16, 185, 129, 0.30)",
+              hoverBackgroundColor: "rgba(16, 185, 129, 0.50)",
+              borderColor: "#10b981",
+              borderWidth: 1.5,
+              borderRadius: 7,
+              maxBarThickness: 42,
+              yAxisID: "y1",
+              order: 2
+            }
+          ]
         },
         options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: appState.progMetric === "totalReps" || appState.progMetric === "tonnage" } }
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 12, padding: 14 } },
+            tooltip: sharedTooltip("double")
+          },
+          scales: {
+            y: {
+              position: "left",
+              grace: "15%",
+              title: { display: true, text: "Charge Max (kg)", color: "#93c5fd" },
+              ticks: { color: "#93c5fd" }
+            },
+            y1: {
+              position: "right",
+              beginAtZero: true,
+              grace: "10%",
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: "Répétitions", color: "#6ee7b7" },
+              ticks: { color: "#6ee7b7" }
+            }
+          }
+        }
+      });
+
+      appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"), {
+        data: {
+          labels,
+          datasets: [
+            {
+              type: "line",
+              label: "1RM estimé (kg)",
+              data: rowsAsc.map(r => r.best1RM),
+              borderColor: "#8b5cf6",
+              backgroundColor: "#8b5cf6",
+              borderWidth: 2.8,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              tension: 0.25,
+              yAxisID: "y",
+              order: 1
+            },
+            {
+              type: "bar",
+              label: "Tonnage (kg)",
+              data: rowsAsc.map(r => r.tonnage),
+              backgroundColor: "rgba(56, 189, 248, 0.24)",
+              hoverBackgroundColor: "rgba(56, 189, 248, 0.44)",
+              borderColor: "#38bdf8",
+              borderWidth: 1.5,
+              borderRadius: 7,
+              maxBarThickness: 42,
+              yAxisID: "y1",
+              order: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 12, padding: 14 } },
+            tooltip: sharedTooltip("force")
+          },
+          scales: {
+            y: {
+              position: "left",
+              grace: "15%",
+              title: { display: true, text: "1RM estimé (kg)", color: "#c4b5fd" },
+              ticks: { color: "#c4b5fd" }
+            },
+            y1: {
+              position: "right",
+              beginAtZero: true,
+              grace: "10%",
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: "Tonnage (kg)", color: "#7dd3fc" },
+              ticks: { color: "#7dd3fc" }
+            }
+          }
         }
       });
     }
@@ -1804,7 +1921,6 @@
     }
 
     function onExoNameInput(val) {
-      // En mode ajout uniquement : si l'exercice existe déjà dans le programme, pré-remplit matériel + muscles
       if (document.getElementById("exoRowIndex").value) return;
       const found = (appState.data?.program || []).find(p => p.name.toLowerCase() === String(val || "").trim().toLowerCase());
       if (!found) return;
