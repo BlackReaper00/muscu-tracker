@@ -190,7 +190,7 @@
     .card-sub { font-size: 12px; color: var(--muted); }
 
     .chart-box { position: relative; height: 270px; width: 100%; }
-    .chart-box.tall { height: 330px; }
+    .chart-box.tall { height: 340px; }
     .chart-box.sm { height: 230px; }
 
     /* ===== CONTROLS ===== */
@@ -220,7 +220,7 @@
     .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
     .btn.ico-only { padding: 6px 9px; font-size: 12px; border-radius: 8px; }
 
-    /* ===== PROGRAMME MANAGER ===== */
+    /* ===== PROGRAMME MANAGER & SECONDARY PILLS ===== */
     .prog-row {
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
       padding: 12px 14px; border-radius: 12px; background: var(--sidebar);
@@ -244,6 +244,19 @@
     }
     .form-field input, .form-field select { width: 100%; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .sec-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .sec-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: var(--sidebar); border: 1px solid var(--border-strong); color: var(--muted);
+      cursor: pointer; user-select: none; transition: 0.15s;
+    }
+    .sec-pill:hover { border-color: var(--violet); color: var(--text); }
+    .sec-pill.checked {
+      background: var(--violet-soft); border-color: rgba(139, 92, 246, 0.6); color: #ddd6fe;
+    }
+    .sec-pill.disabled { opacity: 0.28; pointer-events: none; }
 
     /* ===== HEATMAP ===== */
     .hm-wrap { overflow-x: auto; padding-bottom: 4px; }
@@ -270,6 +283,8 @@
     .chip.warn { background: var(--amber-soft); color: #fcd34d; }
     .chip.down { background: var(--rose-soft); color: #fda4af; }
     .chip.blue { background: var(--accent-soft); color: #93c5fd; }
+    .chip.sec { background: var(--violet-soft); color: #c4b5fd; font-size: 10px; }
+    .chips-wrap { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 
     .mini-list { display: flex; flex-direction: column; }
     .mini-row {
@@ -322,10 +337,11 @@
     .cal-tag.cardio { background: var(--accent-soft); color: #93c5fd; }
 
     /* ===== BARS ===== */
-    .bar-item { margin-bottom: 11px; }
-    .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
-    .bar-track { height: 9px; background: var(--sidebar); border-radius: 999px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--emerald)); }
+    .bar-item { margin-bottom: 12px; }
+    .bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; margin-bottom: 5px; flex-wrap: wrap; }
+    .bar-track { height: 9px; background: var(--sidebar); border-radius: 999px; overflow: hidden; display: flex; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--emerald)); }
+    .bar-fill.sec { background: rgba(139, 92, 246, 0.78); }
 
     /* ===== MODAL ===== */
     .modal-bg {
@@ -333,9 +349,9 @@
       display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 100;
     }
     .modal {
-      width: 100%; max-width: 450px; background: var(--card);
-      border: 1px solid var(--border-strong); border-radius: 18px; padding: 24px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+      width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto;
+      background: var(--card); border: 1px solid var(--border-strong);
+      border-radius: 18px; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
     }
     .modal h2 { margin: 0 0 8px; font-size: 20px; }
     .modal p { margin: 0 0 16px; font-size: 13px; color: var(--muted); line-height: 1.5; }
@@ -446,7 +462,7 @@
 
       <div class="form-field">
         <label>Nom de l'exercice</label>
-        <input type="text" id="exoName" list="exoCatalogSuggestions" placeholder="ex: Développé Incliné (Haltères)" autocomplete="off">
+        <input type="text" id="exoName" list="exoCatalogSuggestions" placeholder="ex: Développé Incliné (Haltères)" autocomplete="off" oninput="onExoNameInput(this.value)">
         <datalist id="exoCatalogSuggestions"></datalist>
       </div>
 
@@ -456,8 +472,13 @@
       </div>
 
       <div class="form-field">
-        <label>Groupe musculaire</label>
-        <select id="exoMuscle"></select>
+        <label>Muscle principal (100 % des séries)</label>
+        <select id="exoMuscle" onchange="syncSecondaryPills()"></select>
+      </div>
+
+      <div class="form-field">
+        <label>Muscles secondaires (50 % des séries — optionnel)</label>
+        <div class="sec-grid" id="exoSecGrid"></div>
       </div>
 
       <label id="exoRenameWrap" class="hidden" style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); cursor:pointer; margin-top:4px;">
@@ -492,14 +513,15 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbyvTpEZ-nhp_4-IY87UWUCG3qVRv-ECYiC3YwOXZU52nxqJO_zfJbYV1CdSLpH3fI7-/exec";
     const KEYS = {
       TOKEN: "muscu_api_token",
-      CACHE: "muscu_cache_dash_v4",
-      PROG_GROUP: "muscu_prog_groupby"
+      CACHE: "muscu_cache_dash_v5",
+      PROG_GROUP: "muscu_prog_groupby",
+      MUSCLE_SEC: "muscu_include_secondary"
     };
 
     const DEFAULT_CATEGORIES = ["Machine guidée", "Haltères", "Barre libre", "Poulie", "Poids du corps", "Autre"];
     const DEFAULT_MUSCLES = [
-      "Pectoraux", "Dos", "Épaules", "Biceps", "Triceps", "Avant Bras",
-      "Jambes (Quads)", "Jambes (Ischios)", "Jambes (Fessiers)", "Abdos", "Autre"
+      "Pectoraux", "Dos", "Épaules", "Biceps", "Triceps", "Avant-bras",
+      "Quadriceps", "Ischios", "Fessiers", "Adducteurs", "Abdos", "Mollets", "Autre"
     ];
 
     Chart.defaults.color = "#8b9bb4";
@@ -516,6 +538,7 @@
       selectedExercise: "",
       progMetric: "best1RM",
       progGroupBy: localStorage.getItem(KEYS.PROG_GROUP) || "session",
+      muscleIncludeSec: localStorage.getItem(KEYS.MUSCLE_SEC) !== "0",
       showArchived: false,
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth(),
@@ -525,7 +548,8 @@
       histMuscle: "Tous",
       histSort: { col: "date", dir: -1 },
       progSession: "",
-      progBusy: false
+      progBusy: false,
+      modalSecondaries: new Set()
     };
 
     // ===== HELPERS =====
@@ -547,6 +571,34 @@
       min = Math.round(min || 0);
       if (min < 60) return `${min} min`;
       return `${Math.floor(min/60)}h${String(min%60).padStart(2,"0")}`;
+    }
+    function formatSetsVal(n) {
+      const r = Math.round((n || 0) * 10) / 10;
+      return Number.isInteger(r) ? String(r) : r.toFixed(1).replace(".", ",");
+    }
+    function parseMuscles(str) {
+      const parts = String(str || "Autre")
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (!parts.length) return { primary: "Autre", secondary: [], all: ["Autre"] };
+      const primary = parts[0];
+      const secondary = [...new Set(parts.slice(1).filter(m => m.toLowerCase() !== primary.toLowerCase()))];
+      return { primary, secondary, all: [primary, ...secondary] };
+    }
+    function formatMusclesText(str) {
+      const { primary, secondary } = parseMuscles(str);
+      return secondary.length ? `${primary} (+ ${secondary.join(", ")})` : primary;
+    }
+    function renderMuscleChips(str, showSecondary = true) {
+      const { primary, secondary } = parseMuscles(str);
+      let html = `<span class="chip blue" title="Muscle principal (100 %)">${esc(primary)}</span>`;
+      if (showSecondary && secondary.length) {
+        html += secondary.map(m =>
+          `<span class="chip sec" title="Muscle secondaire (50 %)">+ ${esc(m)}</span>`
+        ).join("");
+      }
+      return html;
     }
     function statusChipClass(st) {
       const t = String(st || "").toLowerCase();
@@ -631,7 +683,9 @@
         localStorage.setItem(KEYS.CACHE, JSON.stringify(json.dashboard));
         try {
           Object.keys(localStorage).forEach(k => {
-            if (k.startsWith("muscu_cache_init_")) localStorage.removeItem(k);
+            if (k.startsWith("muscu_cache_init_") || k.startsWith("muscu_cache_dash_")) {
+              if (k !== KEYS.CACHE) localStorage.removeItem(k);
+            }
           });
         } catch {}
         initDefaultsAfterData();
@@ -703,7 +757,7 @@
       overview: ["Vue d'ensemble", "Synthèse globale de ta progression Muscu & Cardio"],
       program: ["Programme", "Ajoute, archive, modifie et réordonne tes exercices en 1 clic"],
       progression: ["Progression par exercice", "Courbes 1RM estimé, Charge Max, Tonnage & Répétitions"],
-      muscles: ["Analyse musculaire", "Répartition des séries et équilibre par groupe musculaire"],
+      muscles: ["Analyse musculaire", "Volume direct (100 %) et indirect (50 %) par groupe musculaire"],
       agenda: ["Agenda d'entraînement", "Calendrier mensuel interactif Muscu + Cardio"],
       cardio: ["Cardio & Endurance", "Évolution durée, distance, vitesse et fréquence cardiaque"],
       history: ["Explorateur d'historique", "Recherche, filtres, tri et export CSV / JSON"]
@@ -873,7 +927,7 @@
             <div class="mini-list">
               ${toRelauch.slice(0, 6).map(e => `
                 <div class="mini-row clickable" onclick="openExercise('${esc(e.name)}')">
-                  <div><b>${esc(e.name)}</b><div class="card-sub">${esc(e.muscleGroup)} • ${esc(e.lastFormat || "—")}</div></div>
+                  <div><b>${esc(e.name)}</b><div class="card-sub">${esc(formatMusclesText(e.muscleGroup))} • ${esc(e.lastFormat || "—")}</div></div>
                   <span class="chip ${statusChipClass(e.status)}">${esc(e.status)}</span>
                 </div>`).join("") || '<div class="card-sub">Tous tes exercices progressent !</div>'}
             </div>
@@ -977,7 +1031,7 @@
 
       const groups = {};
       catalog.forEach(e => {
-        const m = e.muscleGroup || "Autre";
+        const m = parseMuscles(e.muscleGroup).primary;
         if (!groups[m]) groups[m] = [];
         groups[m].push(e);
       });
@@ -1044,7 +1098,7 @@
           <div class="kpi-card">
             <div class="kpi-label">Record Charge Max</div>
             <div class="kpi-val">${esc(exMeta.maxLoad || "—")}</div>
-            <div class="kpi-sub">${esc(exMeta.category || "")} • ${esc(exMeta.muscleGroup || "")}</div>
+            <div class="kpi-sub">${esc(exMeta.category || "")}${exMeta.muscleGroup ? " • " + esc(formatMusclesText(exMeta.muscleGroup)) : ""}</div>
           </div>
           <div class="kpi-card violet">
             <div class="kpi-label">Meilleur 1RM estimé</div>
@@ -1118,19 +1172,44 @@
       });
     }
 
-    // ===== 3. MUSCLES =====
+    // ===== 3. MUSCLES (PRINCIPAL 100 % + SECONDAIRES 50 %) =====
+    function setMuscleIncludeSec(flag) {
+      appState.muscleIncludeSec = flag;
+      localStorage.setItem(KEYS.MUSCLE_SEC, flag ? "1" : "0");
+      renderMuscles();
+    }
+
     function renderMuscles() {
       const hist = filteredHistory();
-      const muscleSets = {}, muscleTonnage = {};
+      const includeSec = appState.muscleIncludeSec;
+      const directSets = {}, indirectSets = {}, muscleTonnage = {};
+      const allMuscles = new Set();
+
       hist.forEach(h => {
-        const m = h.muscleGroup || "Autre";
-        muscleSets[m] = (muscleSets[m] || 0) + (h.sets?.length || 0);
-        muscleTonnage[m] = (muscleTonnage[m] || 0) + h.tonnage;
+        const setsCount = h.sets?.length || 0;
+        const { primary, secondary } = parseMuscles(h.muscleGroup);
+        allMuscles.add(primary);
+        directSets[primary] = (directSets[primary] || 0) + setsCount;
+        muscleTonnage[primary] = (muscleTonnage[primary] || 0) + h.tonnage;
+
+        if (includeSec) {
+          secondary.forEach(sec => {
+            allMuscles.add(sec);
+            indirectSets[sec] = (indirectSets[sec] || 0) + setsCount * 0.5;
+          });
+        }
       });
-      const sorted = Object.entries(muscleSets).sort((a, b) => b[1] - a[1]);
-      const labels = sorted.map(x => x[0]);
-      const setsArr = sorted.map(x => x[1]);
-      const maxSets = setsArr[0] || 1;
+
+      const rows = [...allMuscles].map(m => {
+        const dir = directSets[m] || 0;
+        const ind = includeSec ? (indirectSets[m] || 0) : 0;
+        return { muscle: m, direct: dir, indirect: ind, total: dir + ind, tonnage: muscleTonnage[m] || 0 };
+      }).sort((a, b) => b.total - a.total);
+
+      const labels = rows.map(x => x.muscle);
+      const totalArr = rows.map(x => Math.round(x.total * 10) / 10);
+      const directArr = rows.map(x => x.direct);
+      const maxSets = rows.length ? rows[0].total : 1;
 
       const active = (appState.data.exercises || []).filter(e => !e.archived);
       const statusCounts = { "PR / Hausse": 0, "Palier / Stagn.": 0, "Baisse": 0, "Nouveau": 0 };
@@ -1142,9 +1221,27 @@
       });
 
       document.getElementById("contentRoot").innerHTML = `
+        <div class="card">
+          <div class="card-head" style="margin-bottom:0;">
+            <div>
+              <h3 class="card-title">Mode de calcul du volume musculaire</h3>
+              <div class="card-sub">${includeSec ? "Principal = 100 % des séries • Secondaires = 50 % des séries (norme hypertrophie)" : "Seul le muscle principal (100 %) est comptabilisé"}</div>
+            </div>
+            <div class="pill-group">
+              <button class="pill-btn ${includeSec ? "active" : ""}" onclick="setMuscleIncludeSec(true)">Avec secondaires (50 %)</button>
+              <button class="pill-btn ${!includeSec ? "active" : ""}" onclick="setMuscleIncludeSec(false)">Principal seul</button>
+            </div>
+          </div>
+        </div>
+
         <div class="grid-2-eq">
           <div class="card">
-            <div class="card-head"><div><h3 class="card-title">Radar d'équilibre musculaire</h3><div class="card-sub">Nombre de séries sur la période choisie</div></div></div>
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Radar d'équilibre musculaire</h3>
+                <div class="card-sub">${includeSec ? "Total effectif (bleu/vert) vs séries directes seules (pointillés)" : "Séries directes sur la période choisie"}</div>
+              </div>
+            </div>
             <div class="chart-box tall"><canvas id="chartRadar"></canvas></div>
           </div>
           <div class="card">
@@ -1154,32 +1251,62 @@
         </div>
 
         <div class="card">
-          <div class="card-head"><div><h3 class="card-title">Volume détaillé par groupe musculaire</h3><div class="card-sub">Séries effectuées & tonnage cumulé</div></div></div>
-          ${sorted.map(([m, n]) => `
-            <div class="bar-item">
-              <div class="bar-head"><span><b>${esc(m)}</b></span><span style="color:var(--muted);">${n} séries • ${Math.round(muscleTonnage[m]).toLocaleString("fr-FR")} kg</span></div>
-              <div class="bar-track"><div class="bar-fill" style="width:${Math.round((n/maxSets)*100)}%"></div></div>
-            </div>`).join("")}
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Volume détaillé par groupe musculaire</h3>
+              <div class="card-sub">${includeSec ? "Barre bleu/vert = séries directes • Barre violette = séries indirectes (50 %)" : "Séries directes & tonnage cumulé"}</div>
+            </div>
+          </div>
+          ${rows.map(r => {
+            const dirPct = maxSets > 0 ? (r.direct / maxSets) * 100 : 0;
+            const indPct = maxSets > 0 ? (r.indirect / maxSets) * 100 : 0;
+            const detail = includeSec && r.indirect > 0
+              ? `${formatSetsVal(r.total)} séries (${r.direct} dir. + ${formatSetsVal(r.indirect)} indir.)`
+              : `${formatSetsVal(r.total)} séries`;
+            const tonPart = r.tonnage > 0 ? ` • ${Math.round(r.tonnage).toLocaleString("fr-FR")} kg` : "";
+            return `
+              <div class="bar-item">
+                <div class="bar-head">
+                  <span><b>${esc(r.muscle)}</b></span>
+                  <span style="color:var(--muted);">${detail}${tonPart}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width:${dirPct.toFixed(1)}%"></div>
+                  ${indPct > 0 ? `<div class="bar-fill sec" style="width:${indPct.toFixed(1)}%"></div>` : ""}
+                </div>
+              </div>`;
+          }).join("")}
         </div>
       `;
 
+      const radarDatasets = [{
+        label: includeSec ? "Séries effectives (total)" : "Séries directes",
+        data: totalArr,
+        backgroundColor: "rgba(59,130,246,0.22)",
+        borderColor: "#3b82f6",
+        borderWidth: 2.2,
+        pointBackgroundColor: "#10b981"
+      }];
+      if (includeSec) {
+        radarDatasets.push({
+          label: "Séries directes seules",
+          data: directArr,
+          backgroundColor: "rgba(16,185,129,0.08)",
+          borderColor: "#10b981",
+          borderDash: [5, 4],
+          borderWidth: 1.6,
+          pointRadius: 2.5,
+          pointBackgroundColor: "#10b981"
+        });
+      }
+
       appState.charts.radar = new Chart(document.getElementById("chartRadar"), {
         type: "radar",
-        data: {
-          labels,
-          datasets: [{
-            label: "Séries",
-            data: setsArr,
-            backgroundColor: "rgba(59,130,246,0.22)",
-            borderColor: "#3b82f6",
-            borderWidth: 2,
-            pointBackgroundColor: "#10b981"
-          }]
-        },
+        data: { labels, datasets: radarDatasets },
         options: {
           responsive: true, maintainAspectRatio: false,
           scales: { r: { beginAtZero: true, grid: { color: "rgba(148,163,184,0.15)" }, angleLines: { color: "rgba(148,163,184,0.15)" }, pointLabels: { color: "#e2e8f0", font: { size: 11, weight: "bold" } } } },
-          plugins: { legend: { display: false } }
+          plugins: { legend: { display: includeSec, position: "bottom", labels: { boxWidth: 12, padding: 12 } } }
         }
       });
 
@@ -1410,7 +1537,7 @@
       const q = appState.histSearch.toLowerCase().trim();
       return filteredHistory().filter(r => {
         if (appState.histSession !== "Tous" && r.session !== appState.histSession) return false;
-        if (appState.histMuscle !== "Tous" && r.muscleGroup !== appState.histMuscle) return false;
+        if (appState.histMuscle !== "Tous" && !parseMuscles(r.muscleGroup).all.includes(appState.histMuscle)) return false;
         if (q && !`${r.exercise} ${r.session} ${r.muscleGroup} ${r.date}`.toLowerCase().includes(q)) return false;
         return true;
       }).sort((a, b) => {
@@ -1423,7 +1550,10 @@
     function renderHistory() {
       const all = filteredHistory();
       const sessions = ["Tous", ...new Set(all.map(r => r.session))];
-      const muscles = ["Tous", ...new Set(all.map(r => r.muscleGroup))];
+      const muscleSet = new Set();
+      all.forEach(r => parseMuscles(r.muscleGroup).all.forEach(m => muscleSet.add(m)));
+      const muscles = ["Tous", ...[...muscleSet].sort((a, b) => a.localeCompare(b, "fr"))];
+      if (!muscles.includes(appState.histMuscle)) appState.histMuscle = "Tous";
       const rows = getHistoryFilteredRows();
 
       document.getElementById("contentRoot").innerHTML = `
@@ -1434,7 +1564,7 @@
               <select onchange="appState.histSession=this.value; renderHistory();">
                 ${sessions.map(s => `<option value="${esc(s)}" ${s===appState.histSession?"selected":""}>${esc(s)}</option>`).join("")}
               </select>
-              <select onchange="appState.histMuscle=this.value; renderHistory();">
+              <select onchange="appState.histMuscle=this.value; renderHistory();" title="Inclut principal et secondaires">
                 ${muscles.map(m => `<option value="${esc(m)}" ${m===appState.histMuscle?"selected":""}>${esc(m)}</option>`).join("")}
               </select>
             </div>
@@ -1466,7 +1596,7 @@
               <th onclick="sortHistory('date')">Date ↕</th>
               <th onclick="sortHistory('session')">Séance ↕</th>
               <th onclick="sortHistory('exercise')">Exercice ↕</th>
-              <th onclick="sortHistory('muscleGroup')">Muscle ↕</th>
+              <th onclick="sortHistory('muscleGroup')">Muscles ↕</th>
               <th>Format</th>
               <th class="num" onclick="sortHistory('maxWeight')">Max ↕</th>
               <th class="num" onclick="sortHistory('totalReps')">Reps ↕</th>
@@ -1481,7 +1611,7 @@
                 <td><b>${esc(r.date)}</b></td>
                 <td style="color:var(--muted);">${esc(r.session)}</td>
                 <td><b style="cursor:pointer; color:#93c5fd;" onclick="openExercise('${esc(r.exercise)}')">${esc(r.exercise)}</b></td>
-                <td><span class="chip blue">${esc(r.muscleGroup)}</span></td>
+                <td><div class="chips-wrap">${renderMuscleChips(r.muscleGroup)}</div></td>
                 <td>${esc(r.format)}</td>
                 <td class="num"><b>${r.maxWeight} kg</b></td>
                 <td class="num">${r.totalReps}</td>
@@ -1503,7 +1633,7 @@
     }
     function exportCSV() {
       const rows = getHistoryFilteredRows();
-      const head = ["Date","Séance","Exercice","Muscle","Format","Charge Max (kg)","Reps","Tonnage (kg)","1RM estimé (kg)","Durée (min)","Statut"];
+      const head = ["Date","Séance","Exercice","Muscles","Format","Charge Max (kg)","Reps","Tonnage (kg)","1RM estimé (kg)","Durée (min)","Statut"];
       const lines = [head.join(";"), ...rows.map(r => [r.date, r.session, r.exercise, r.muscleGroup, r.format, r.maxWeight, r.totalReps, r.tonnage, r.best1RM, r.duration, r.progression].map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(";"))];
       downloadFile(`muscu-historique-${toIso(new Date())}.csv`, "\uFEFF" + lines.join("\n"), "text/csv;charset=utf-8;");
     }
@@ -1511,7 +1641,7 @@
       downloadFile(`muscu-backup-${toIso(new Date())}.json`, JSON.stringify(appState.data, null, 2), "application/json");
     }
 
-    // ===== 7. PROGRAMME MANAGER (v4) =====
+    // ===== 7. PROGRAMME MANAGER (v4 + MULTI-MUSCLES) =====
     function selectProgSession(idx) {
       const sessions = appState.data?.sessions || [];
       if (sessions[idx]) {
@@ -1576,7 +1706,7 @@
           <div class="card-head">
             <div>
               <h3 class="card-title">✅ Exercices actifs — ${esc(appState.progSession || "Aucune séance")}</h3>
-              <div class="card-sub">Ordre exact affiché sur ton appli mobile en salle</div>
+              <div class="card-sub">Bleu = muscle principal (100 %) • Violet = muscles secondaires (50 %)</div>
             </div>
           </div>
           ${activeRows.length ? activeRows.map((item, idx) => `
@@ -1586,7 +1716,7 @@
                 <div style="min-width:0;">
                   <div style="font-weight:800; font-size:14px; cursor:pointer; color:#f1f5f9;" onclick="openExercise('${esc(item.name)}')">${esc(item.name)}</div>
                   <div class="prog-meta">
-                    <span class="chip blue">${esc(item.muscleGroup)}</span>
+                    ${renderMuscleChips(item.muscleGroup)}
                     ${item.category ? `<span class="chip">${esc(item.category)}</span>` : ""}
                     <span class="card-sub">Max <b>${esc(item.maxLoad || "—")}</b>${item.best1RM ? " • 1RM " + item.best1RM + " kg" : ""}</span>
                   </div>
@@ -1618,7 +1748,7 @@
                   <div style="min-width:0;">
                     <div style="font-weight:800; font-size:14px; cursor:pointer;" onclick="openExercise('${esc(item.name)}')">${esc(item.name)}</div>
                     <div class="prog-meta">
-                      <span class="chip blue">${esc(item.muscleGroup)}</span>
+                      ${renderMuscleChips(item.muscleGroup)}
                       ${item.category ? `<span class="chip">${esc(item.category)}</span>` : ""}
                       <span class="card-sub">Max <b>${esc(item.maxLoad || "—")}</b> • ${item.sessionsCount} séance(s)</span>
                     </div>
@@ -1636,12 +1766,62 @@
       `;
     }
 
-    function populateExoModalSelects(selectedSession, selectedCat, selectedMuscle) {
+    function getAllMuscleChoices() {
+      const set = new Set(DEFAULT_MUSCLES);
+      (appState.data?.program || []).forEach(p => {
+        parseMuscles(p.muscleGroup).all.forEach(m => set.add(m));
+      });
+      return [...set];
+    }
+
+    function renderSecondaryPills() {
+      const primary = document.getElementById("exoMuscle").value;
+      appState.modalSecondaries.delete(primary);
+      const choices = getAllMuscleChoices().filter(m => m !== "Autre");
+
+      document.getElementById("exoSecGrid").innerHTML = choices.map((m, idx) => {
+        const isPrim = m === primary;
+        const isChecked = !isPrim && appState.modalSecondaries.has(m);
+        return `
+          <span class="sec-pill ${isChecked ? "checked" : ""} ${isPrim ? "disabled" : ""}"
+                onclick="toggleSecondaryPill(${idx})">
+            ${isChecked ? "✓ " : "+ "}${esc(m)}
+          </span>`;
+      }).join("");
+    }
+
+    function toggleSecondaryPill(idx) {
+      const choices = getAllMuscleChoices().filter(m => m !== "Autre");
+      const m = choices[idx];
+      if (!m || m === document.getElementById("exoMuscle").value) return;
+      if (appState.modalSecondaries.has(m)) appState.modalSecondaries.delete(m);
+      else appState.modalSecondaries.add(m);
+      renderSecondaryPills();
+    }
+
+    function syncSecondaryPills() {
+      renderSecondaryPills();
+    }
+
+    function onExoNameInput(val) {
+      // En mode ajout uniquement : si l'exercice existe déjà dans le programme, pré-remplit matériel + muscles
+      if (document.getElementById("exoRowIndex").value) return;
+      const found = (appState.data?.program || []).find(p => p.name.toLowerCase() === String(val || "").trim().toLowerCase());
+      if (!found) return;
+      const parsed = parseMuscles(found.muscleGroup);
+      if (found.category) document.getElementById("exoCategory").value = found.category;
+      document.getElementById("exoMuscle").value = parsed.primary;
+      appState.modalSecondaries = new Set(parsed.secondary);
+      renderSecondaryPills();
+    }
+
+    function populateExoModalSelects(selectedSession, selectedCat, selectedMuscleStr) {
       const sessions = appState.data?.sessions || [];
       const program = appState.data?.program || [];
+      const parsed = parseMuscles(selectedMuscleStr);
 
       const categories = [...new Set([...DEFAULT_CATEGORIES, ...program.map(p => p.category).filter(Boolean)])];
-      const muscles = [...new Set([...DEFAULT_MUSCLES, ...program.map(p => p.muscleGroup).filter(Boolean)])];
+      const muscles = getAllMuscleChoices();
       const names = [...new Set(program.map(p => p.name))].sort((a, b) => a.localeCompare(b, "fr"));
 
       document.getElementById("exoSession").innerHTML = sessions
@@ -1649,9 +1829,12 @@
       document.getElementById("exoCategory").innerHTML = categories
         .map(c => `<option value="${esc(c)}" ${c === selectedCat ? "selected" : ""}>${esc(c)}</option>`).join("");
       document.getElementById("exoMuscle").innerHTML = muscles
-        .map(m => `<option value="${esc(m)}" ${m === selectedMuscle ? "selected" : ""}>${esc(m)}</option>`).join("");
+        .map(m => `<option value="${esc(m)}" ${m === parsed.primary ? "selected" : ""}>${esc(m)}</option>`).join("");
       document.getElementById("exoCatalogSuggestions").innerHTML = names
         .map(n => `<option value="${esc(n)}"></option>`).join("");
+
+      appState.modalSecondaries = new Set(parsed.secondary);
+      renderSecondaryPills();
     }
 
     function openAddExerciseModal() {
@@ -1693,7 +1876,9 @@
       const session = document.getElementById("exoSession").value || appState.progSession;
       const name = document.getElementById("exoName").value.trim();
       const category = document.getElementById("exoCategory").value;
-      const muscleGroup = document.getElementById("exoMuscle").value;
+      const primary = document.getElementById("exoMuscle").value;
+      const secondaries = [...appState.modalSecondaries].filter(m => m !== primary);
+      const muscleGroup = [primary, ...secondaries].join(", ");
       const renameHistory = document.getElementById("exoRenameHistory").checked;
 
       if (!name) { showDashToast("Indique un nom d'exercice.", true); return; }
