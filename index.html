@@ -130,16 +130,25 @@
     .card.bonus-card { border-color: rgba(245, 158, 11, 0.38); }
     .card.all-done { border-color: rgba(16, 185, 129, 0.45); background: linear-gradient(180deg, rgba(16,185,129,0.06), var(--card) 55%); }
 
-    select, .field-input {
-      width: 100%; padding: 10px 11px; border-radius: 10px;
+     select, .field-input {
+      width: 100%; min-width: 0; max-width: 100%;
+      padding: 10px 11px; border-radius: 10px;
       border: 1px solid var(--border-strong); background: var(--surface);
       color: var(--text); font-size: 14px; font-weight: 600; outline: none;
     }
     select:focus, .field-input:focus { border-color: var(--accent); }
     .session-select { font-size: 15px; font-weight: 800; padding: 12px; background: var(--card); }
 
-    .meta-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .field { display: flex; flex-direction: column; gap: 4px; }
+    .meta-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px; margin-top: 8px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    @media (max-width: 480px) {
+      .meta-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .meta-row .field:first-child { grid-column: 1 / -1; }
+    }
     .label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding-left: 2px; }
 
     /* ===== EXERCISE CARD (HEVY/STRONG STYLE) ===== */
