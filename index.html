@@ -310,10 +310,10 @@
     .timer-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .timer-clock { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; color: #6ee7b7; min-width: 58px; }
     .timer-clock.done { color: #fde68a; }
-    .t-btns { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+    .t-btns { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
     .t-btn {
       background: rgba(148,163,184,0.12); border: 1px solid var(--border); color: var(--text);
-      border-radius: 8px; padding: 6px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+      border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 800; cursor: pointer;
     }
     .t-btn.on { background: var(--emerald-soft); color: #6ee7b7; border-color: rgba(16,185,129,0.45); }
     .t-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -483,14 +483,13 @@
       <span style="font-size:12px; font-weight:700; color:var(--muted);">⏱ Repos</span>
       <div class="t-btns">
         <button class="t-btn" onclick="startTimer(60)">1m</button>
-        <button class="t-btn primary" onclick="startTimer(90)">1m30</button>
-        <button class="t-btn" onclick="startTimer(120)">2m</button>
+        <button class="t-btn primary" onclick="startTimer(120)">2m</button>
         <button class="t-btn" onclick="startTimer(180)">3m</button>
         <button class="t-btn on" id="autoTimerBtn" onclick="toggleAutoTimer()" title="Lance le repos quand tu coches ✓">Auto</button>
       </div>
     </div>
     <div class="timer-row hidden" id="timerRunRow">
-      <div class="timer-clock" id="timerDisplay">01:30</div>
+      <div class="timer-clock" id="timerDisplay">02:00</div>
       <div class="t-btns">
         <button class="t-btn" onclick="addTimerSeconds(-15)">-15s</button>
         <button class="t-btn" onclick="addTimerSeconds(30)">+30s</button>
@@ -568,7 +567,7 @@
     };
 
     let autoTimerEnabled = localStorage.getItem(KEYS.AUTO_TIMER) !== "0";
-    let timerInterval = null, timerEndAt = 0, timerRemainingMs = 0, timerTotalSec = 90, lastDuration = 90;
+    let timerInterval = null, timerEndAt = 0, timerRemainingMs = 0, timerTotalSec = 120, lastDuration = 120;
     let wakeLock = null, audioCtx = null, toastTimeout = null, lastCardioDriver = "speed";
 
     function esc(s) {
@@ -633,7 +632,6 @@
 
     // ===== LIVE TELEMETRY =====
     function updateLiveMetrics() {
-      // Elapsed duration
       const startStr = document.getElementById("startTime").value;
       if (startStr) {
         const [sh, sm] = startStr.split(":").map(Number);
@@ -941,7 +939,6 @@
     function onSetInput(kind, idx, sIdx, field, val) {
       const ex = getEx(kind, idx);
       ex.sets[sIdx][field] = val;
-      // Met à jour le badge PR en direct sans casser le focus clavier
       const row = document.getElementById(`row_${kind}_${idx}_${sIdx}`);
       if (row) {
         const existing = row.querySelector(".pr-tag");
@@ -955,7 +952,6 @@
     function toggleSetDone(kind, idx, sIdx) {
       const ex = getEx(kind, idx);
       const s = ex.sets[sIdx];
-      // Si vide mais référence précédente dispo, pré-remplit automatiquement
       if (!s.done && !s.r && ex.prevParsed?.[sIdx]) {
         s.w = s.w || String(ex.prevParsed[sIdx].w);
         s.r = String(ex.prevParsed[sIdx].r);
