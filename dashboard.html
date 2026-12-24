@@ -102,6 +102,16 @@
     th{text-align:left;padding:10px 12px;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border-strong);white-space:nowrap;cursor:pointer}
     td{padding:11px 12px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
     tr:hover td{background:rgba(148,163,184,.04)}tr:last-child td{border-bottom:none}.num{text-align:right}
+    .ratio-box{margin-bottom:15px}
+    .ratio-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;gap:8px}
+    .ratio-track{height:10px;border-radius:999px;overflow:hidden;display:flex;background:var(--sidebar);border:1px solid var(--border)}
+    .ratio-a{height:100%;background:linear-gradient(90deg,#3b82f6,#38bdf8)}.ratio-b{height:100%;background:linear-gradient(90deg,#10b981,#34d399)}.ratio-c{height:100%;background:linear-gradient(90deg,#8b5cf6,#a78bfa)}
+    .muscle-row-btn{cursor:pointer}.muscle-detail-cell{background:rgba(11,17,32,.75)!important;padding:12px 16px!important}
+    .muscle-sub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+    .muscle-sub-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:var(--card);border:1px solid var(--border);cursor:pointer;font-size:12px}
+    .muscle-sub-item:hover{border-color:var(--accent)}
+    .bar-track{height:8px;background:var(--sidebar);border-radius:999px;overflow:hidden;display:flex;min-width:110px}
+    .bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--emerald))}.bar-fill.sec{background:rgba(139,92,246,.8)}
     .cal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:8px}
     .cal-dow{text-align:center;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:6px 0}
     .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
@@ -110,10 +120,6 @@
     .cal-num{font-size:12px;font-weight:800;color:var(--muted)}.cal-day.has-data .cal-num{color:var(--text)}
     .cal-tag{font-size:10px;font-weight:700;padding:3px 6px;border-radius:6px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .cal-tag.muscu{background:var(--emerald-soft);color:#6ee7b7}.cal-tag.cardio{background:var(--accent-soft);color:#93c5fd}
-    .bar-item{margin-bottom:12px}
-    .bar-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-bottom:5px;flex-wrap:wrap}
-    .bar-track{height:9px;background:var(--sidebar);border-radius:999px;overflow:hidden;display:flex}
-    .bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--emerald))}.bar-fill.sec{background:rgba(139,92,246,.78)}
     .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;z-index:100}
     .modal{width:100%;max-width:480px;max-height:92vh;overflow-y:auto;background:var(--card);border:1px solid var(--border-strong);border-radius:18px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
     .modal h2{margin:0 0 8px;font-size:20px}.modal p{margin:0 0 16px;font-size:13px;color:var(--muted);line-height:1.5}
@@ -206,7 +212,7 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbyvTpEZ-nhp_4-IY87UWUCG3qVRv-ECYiC3YwOXZU52nxqJO_zfJbYV1CdSLpH3fI7-/exec";
-    const KEYS = { TOKEN:"muscu_api_token", CACHE:"muscu_cache_dash_v5", PROG_GROUP:"muscu_prog_groupby", PROG_RANGE:"muscu_prog_range", MUSCLE_SEC:"muscu_include_secondary", TONNAGE_MODE:"muscu_tonnage_mode", SCOPE_MODE:"muscu_scope_mode" };
+    const KEYS = { TOKEN:"muscu_api_token", CACHE:"muscu_cache_dash_v5", PROG_GROUP:"muscu_prog_groupby", PROG_RANGE:"muscu_prog_range", MUSCLE_SEC:"muscu_include_secondary", MUSCLE_METRIC:"muscu_muscle_metric", TONNAGE_MODE:"muscu_tonnage_mode", SCOPE_MODE:"muscu_scope_mode" };
     const DEFAULT_CATEGORIES = ["Machine guidée","Haltères","Barre libre","Poulie","Poids du corps","Autre"];
     const DEFAULT_MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Avant-bras","Quadriceps","Ischios","Fessiers","Adducteurs","Abdos","Mollets","Autre"];
     const MONTHS_SHORT = ["jan.","fév.","mar.","avr.","mai","juin","juil.","aoû.","sep.","oct.","nov.","déc."];
@@ -227,6 +233,8 @@
       progGroupBy: localStorage.getItem(KEYS.PROG_GROUP) || "session",
       progRange: localStorage.getItem(KEYS.PROG_RANGE) || "12",
       muscleIncludeSec: localStorage.getItem(KEYS.MUSCLE_SEC) !== "0",
+      muscleMetric: localStorage.getItem(KEYS.MUSCLE_METRIC) || "sets",
+      expandedMuscle: null, lastMuscleList: [],
       showArchived:false, calYear:nowD.getFullYear(), calMonth:nowD.getMonth(),
       selectedDate:null, histSearch:"", histSession:"Tous", histMuscle:"Tous",
       histSort:{col:"date",dir:-1}, progSession:"", progBusy:false, modalSecondaries:new Set()
@@ -242,7 +250,8 @@
     const weekRangeLabel = mon => { const s=parseIso(mon); s.setDate(s.getDate()+6); return `${shortFrDate(mon)} – ${shortFrDate(toIso(s))}`; };
     const cleanTime = v => { const m=String(v||"").match(/(\d{1,2}:\d{2})/); return m?m[1]:""; };
     const formatDur = min => { min=Math.round(min||0); return min<60?`${min} min`:`${Math.floor(min/60)}h${String(min%60).padStart(2,"0")}`; };
-    const formatSetsVal = n => { const r=Math.round((n||0)*10)/10; return Number.isInteger(r)?String(r):r.toFixed(1).replace(".",","); };
+    const formatNum = n => { const r=Math.round((n||0)*10)/10; return Number.isInteger(r)?String(r):r.toFixed(1).replace(".",","); };
+    const formatTon = kg => kg>=10000 ? `${(kg/1000).toFixed(1).replace(".",",")} t` : `${Math.round(kg).toLocaleString("fr-FR")} kg`;
 
     function sessionColor(name) {
       const s=String(name||"").toLowerCase();
@@ -269,55 +278,43 @@
     }
     function destroyCharts() { Object.values(appState.charts).forEach(c=>{try{c.destroy();}catch{}}); appState.charts={}; }
 
-    // ===== GLOBAL TIME SCOPE (MOIS / ANNÉE / TOUT) =====
+    // ===== GLOBAL TIME SCOPE =====
     function getScopeInfo() {
       const y=appState.scopeYear, m=appState.scopeMonth;
       if(appState.scopeMode==="month"){
         const ym=`${y}-${String(m+1).padStart(2,"0")}`;
         return { mode:"month", start:`${ym}-01`, end:`${ym}-31`, label:`${MONTHS_FR[m]} ${y}`, navText:`${MONTHS_FR[m]} ${y}` };
       }
-      if(appState.scopeMode==="year"){
-        return { mode:"year", start:`${y}-01-01`, end:`${y}-12-31`, label:`Année ${y}`, navText:String(y) };
-      }
+      if(appState.scopeMode==="year") return { mode:"year", start:`${y}-01-01`, end:`${y}-12-31`, label:`Année ${y}`, navText:String(y) };
       return { mode:"all", start:"", end:"", label:"Tout l'historique", navText:"" };
     }
     function updateScopeUI() {
       const info=getScopeInfo();
       document.querySelectorAll("#scopeModeGroup .pill-btn").forEach(b=>b.classList.toggle("active",b.dataset.scope===appState.scopeMode));
-      const nav=document.getElementById("scopeNav");
-      nav.classList.toggle("hidden", appState.scopeMode==="all");
+      document.getElementById("scopeNav").classList.toggle("hidden",appState.scopeMode==="all");
       document.getElementById("scopeLabel").textContent=info.navText;
     }
-    function setScopeMode(mode) { appState.scopeMode=mode; localStorage.setItem(KEYS.SCOPE_MODE,mode); updateScopeUI(); render(); }
-    function shiftScope(delta) {
-      if(appState.scopeMode==="month"){
-        appState.scopeMonth+=delta;
-        if(appState.scopeMonth<0){appState.scopeMonth=11;appState.scopeYear--;}
-        if(appState.scopeMonth>11){appState.scopeMonth=0;appState.scopeYear++;}
-      } else if(appState.scopeMode==="year"){
-        appState.scopeYear+=delta;
-      }
+    function setScopeMode(mode){appState.scopeMode=mode;localStorage.setItem(KEYS.SCOPE_MODE,mode);updateScopeUI();render();}
+    function shiftScope(delta){
+      if(appState.scopeMode==="month"){appState.scopeMonth+=delta;if(appState.scopeMonth<0){appState.scopeMonth=11;appState.scopeYear--;}if(appState.scopeMonth>11){appState.scopeMonth=0;appState.scopeYear++;}}
+      else if(appState.scopeMode==="year") appState.scopeYear+=delta;
       updateScopeUI(); render();
     }
     const filteredHistory = () => { const s=getScopeInfo(), h=appState.data?.history||[]; return s.start?h.filter(r=>r.date>=s.start&&r.date<=s.end):h; };
     const filteredCardio = () => { const s=getScopeInfo(), c=appState.data?.cardio||[]; return s.start?c.filter(r=>r.date>=s.start&&r.date<=s.end):c; };
 
-    function showDashToast(msg, isErr=false) {
-      const el=document.getElementById("dashToast"); el.textContent=msg; el.className="show"+(isErr?" err":"");
-      if(toastTimer) clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3500);
-    }
+    function showDashToast(msg,isErr=false){const el=document.getElementById("dashToast");el.textContent=msg;el.className="show"+(isErr?" err":"");if(toastTimer) clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3500);}
+    const getToken = () => localStorage.getItem(KEYS.TOKEN)||"";
+    function openTokenModal(){document.getElementById("tokenInput").value=getToken();document.getElementById("tokenModal").classList.remove("hidden");}
+    function saveToken(){const v=document.getElementById("tokenInput").value.trim();if(!v) return;localStorage.setItem(KEYS.TOKEN,v);document.getElementById("tokenModal").classList.add("hidden");loadDashboard(true);}
+    function setBadge(text,warn=false){const el=document.getElementById("statusBadge");el.className="status-badge"+(warn?" warn":"");el.innerHTML=`<span class="dot"></span>${esc(text)}`;}
 
-    const getToken = () => localStorage.getItem(KEYS.TOKEN) || "";
-    function openTokenModal() { document.getElementById("tokenInput").value=getToken(); document.getElementById("tokenModal").classList.remove("hidden"); }
-    function saveToken() { const v=document.getElementById("tokenInput").value.trim(); if(!v) return; localStorage.setItem(KEYS.TOKEN,v); document.getElementById("tokenModal").classList.add("hidden"); loadDashboard(true); }
-    function setBadge(text, warn=false) { const el=document.getElementById("statusBadge"); el.className="status-badge"+(warn?" warn":""); el.innerHTML=`<span class="dot"></span>${esc(text)}`; }
-
-    async function apiPostDash(action, payload) {
+    async function apiPostDash(action,payload) {
       const token=getToken(); if(!token){openTokenModal();throw new Error("Code secret requis.");}
-      setBadge("Enregistrement...", true);
+      setBadge("Enregistrement...",true);
       const res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token,action,payload})});
       const json=await res.json();
-      if(json.error){if(/token/i.test(json.error)) openTokenModal(); setBadge("Erreur",true); throw new Error(json.error);}
+      if(json.error){if(/token/i.test(json.error)) openTokenModal();setBadge("Erreur",true);throw new Error(json.error);}
       if(json.dashboard){
         appState.data=json.dashboard; localStorage.setItem(KEYS.CACHE,JSON.stringify(json.dashboard));
         try{Object.keys(localStorage).forEach(k=>{if((k.startsWith("muscu_cache_init_")||k.startsWith("muscu_cache_dash_"))&&k!==KEYS.CACHE) localStorage.removeItem(k);});}catch{}
@@ -330,13 +327,12 @@
 
     async function loadDashboard(force=false) {
       if(!getToken()){openTokenModal();return;}
-      if(!force){
-        try{const c=JSON.parse(localStorage.getItem(KEYS.CACHE)||"null");if(c&&c.history){appState.data=c;initDefaultsAfterData();setBadge("Cache local",true);render();}}catch{}
-      } else setBadge("Synchro...", true);
+      if(!force){try{const c=JSON.parse(localStorage.getItem(KEYS.CACHE)||"null");if(c&&c.history){appState.data=c;initDefaultsAfterData();setBadge("Cache local",true);render();}}catch{}}
+      else setBadge("Synchro...",true);
       try {
         const res=await fetch(`${API_URL}?token=${encodeURIComponent(getToken())}&action=dashboard`);
         const json=await res.json();
-        if(json.error){if(/token/i.test(json.error)) openTokenModal(); throw new Error(json.error);}
+        if(json.error){if(/token/i.test(json.error)) openTokenModal();throw new Error(json.error);}
         appState.data=json; localStorage.setItem(KEYS.CACHE,JSON.stringify(json)); initDefaultsAfterData();
         const dt=new Date(json.generatedAt||Date.now());
         setBadge("En ligne • "+dt.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));
@@ -364,7 +360,7 @@
       overview:["Vue d'ensemble","Synthèse globale de ta progression Muscu & Cardio"],
       program:["Programme","Ajoute, archive, modifie et réordonne tes exercices en 1 clic"],
       progression:["Progression par exercice","Double progression combinée : Charge + Reps & Force + Volume"],
-      muscles:["Analyse musculaire","Volume direct (100 %) et indirect (50 %) par groupe musculaire"],
+      muscles:["Analyse musculaire","Équilibre anatomique, ratios clés, séries et tonnage par groupe musculaire"],
       agenda:["Agenda d'entraînement","Calendrier mensuel interactif Muscu + Cardio"],
       cardio:["Cardio & Endurance","Évolution durée, distance, vitesse et fréquence cardiaque"],
       history:["Explorateur d'historique","Recherche, filtres, tri et export CSV / JSON"]
@@ -382,76 +378,54 @@
 
     function render() {
       if(!appState.data) return;
-      destroyCharts();
-      updateScopeUI();
+      destroyCharts(); updateScopeUI();
       const map={overview:renderOverview,program:renderProgram,progression:renderProgression,muscles:renderMuscles,agenda:renderAgenda,cardio:renderCardio,history:renderHistory};
       if(map[appState.view]) map[appState.view]();
     }
 
-    // ===== CALCUL STREAK GLOBAL (SUR TOUT L'HISTORIQUE) =====
     function computeGlobalWeekStreak() {
       const allDates=[...(appState.data?.history||[]).map(h=>h.date),...(appState.data?.cardio||[]).map(c=>c.date)].filter(Boolean);
       if(!allDates.length) return 0;
-      const wks=new Set(allDates.map(weekStartIso));
-      const sorted=[...wks].sort();
+      const wks=new Set(allDates.map(weekStartIso)), sorted=[...wks].sort();
       let cur=parseIso(sorted[sorted.length-1]), streak=0;
       while(wks.has(toIso(cur))){streak++;cur.setDate(cur.getDate()-7);}
       return streak;
     }
 
-    // ===== AGRÉGATION ADAPTATIVE (SEMAINE / MOIS / ANNÉE) =====
-    function buildOverviewBuckets(allSessionsAsc, cardio, scopeInfo) {
+    function buildOverviewBuckets(allSessionsAsc,cardio,scopeInfo) {
       let gran="week";
       if(scopeInfo.mode==="year") gran="month";
       else if(scopeInfo.mode==="all"){
         const allDates=[...allSessionsAsc.map(s=>s.date),...cardio.map(c=>c.date)].sort();
         if(allDates.length>1){
           const spanDays=(parseIso(allDates[allDates.length-1])-parseIso(allDates[0]))/86400000;
-          if(spanDays>730) gran="year";
-          else if(spanDays>120) gran="month";
+          if(spanDays>730) gran="year"; else if(spanDays>120) gran="month";
         }
       }
-
       const keyOf = iso => gran==="year"?iso.slice(0,4):gran==="month"?iso.slice(0,7):weekStartIso(iso);
-      const map={};
-      const ensure = k => { if(!map[k]) map[k]={key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0}; return map[k]; };
+      const map={}, ensure = k => { if(!map[k]) map[k]={key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0}; return map[k]; };
       allSessionsAsc.forEach(s=>{const b=ensure(keyOf(s.date));b.tonnage+=s.tonnage;b.reps+=s.reps;b.sets+=s.sets;b.muscu.push(s);});
       cardio.forEach(c=>{ensure(keyOf(c.date)).cardio+=1;});
 
       const buckets=[];
       if(gran==="month"&&scopeInfo.mode==="year"){
-        for(let m=0;m<12;m++){
-          const k=`${appState.scopeYear}-${String(m+1).padStart(2,"0")}`;
-          const b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};
-          buckets.push({...b,label:MONTHS_SHORT[m],title:monthLabelFull(k)});
-        }
+        for(let m=0;m<12;m++){const k=`${appState.scopeYear}-${String(m+1).padStart(2,"0")}`,b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};buckets.push({...b,label:MONTHS_SHORT[m],title:monthLabelFull(k)});}
       } else {
         const keys=Object.keys(map).sort();
         if(keys.length){
           if(gran==="week"){
-            const cur=parseIso(keys[0]), last=parseIso(keys[keys.length-1]);
-            while(cur<=last){
-              const k=toIso(cur), b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};
-              buckets.push({...b,label:shortFrDate(k),title:`Semaine du ${weekRangeLabel(k)}`});
-              cur.setDate(cur.getDate()+7);
-            }
+            const cur=parseIso(keys[0]),last=parseIso(keys[keys.length-1]);
+            while(cur<=last){const k=toIso(cur),b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};buckets.push({...b,label:shortFrDate(k),title:`Semaine du ${weekRangeLabel(k)}`});cur.setDate(cur.getDate()+7);}
           } else if(gran==="month"){
-            let [y,m]=keys[0].split("-").map(Number), [ey,em]=keys[keys.length-1].split("-").map(Number);
-            while(y<ey||(y===ey&&m<=em)){
-              const k=`${y}-${String(m).padStart(2,"0")}`, b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};
-              buckets.push({...b,label:monthLabelShort(k),title:monthLabelFull(k)});
-              m++; if(m>12){m=1;y++;}
-            }
+            let [y,m]=keys[0].split("-").map(Number),[ey,em]=keys[keys.length-1].split("-").map(Number);
+            while(y<ey||(y===ey&&m<=em)){const k=`${y}-${String(m).padStart(2,"0")}`,b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};buckets.push({...b,label:monthLabelShort(k),title:monthLabelFull(k)});m++;if(m>12){m=1;y++;}}
           } else {
-            for(let y=Number(keys[0]);y<=Number(keys[keys.length-1]);y++){
-              const k=String(y), b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};
-              buckets.push({...b,label:k,title:`Année ${k}`});
-            }
+            for(let y=Number(keys[0]);y<=Number(keys[keys.length-1]);y++){const k=String(y),b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};buckets.push({...b,label:k,title:`Année ${k}`});}
           }
         }
       }
       const granMeta = gran==="year"?{unit:"par an",btn:"Par an"}:gran==="month"?{unit:"par mois",btn:"Par mois"}:{unit:"par semaine",btn:"Par semaine"};
-      return { gran, granMeta, buckets };
+      return {gran,granMeta,buckets};
     }
 
     // ===== 1. OVERVIEW =====
@@ -461,16 +435,13 @@
       const sessionsSet=new Set(hist.map(h=>`${h.date}|${h.session}`));
       const activeDays=new Set([...hist.map(h=>h.date),...cardio.map(c=>c.date)]);
       const tonnage=Math.round(hist.reduce((a,h)=>a+h.tonnage,0));
-      const totalReps=hist.reduce((a,h)=>a+h.totalReps,0);
-      const totalSets=hist.reduce((a,h)=>a+(h.sets?.length||0),0);
+      const totalReps=hist.reduce((a,h)=>a+h.totalReps,0), totalSets=hist.reduce((a,h)=>a+(h.sets?.length||0),0);
 
       const sessDurs={};
       hist.forEach(h=>{const k=`${h.date}|${h.session}`;if(!sessDurs[k]&&h.duration>0) sessDurs[k]=h.duration;});
       const muscuMin=Object.values(sessDurs).reduce((a,b)=>a+b,0);
-      const cardioMin=Math.round(cardio.reduce((a,c)=>a+c.duration,0));
-      const cardioKm=cardio.reduce((a,c)=>a+c.distance,0);
-      const progressing=exCatalog.filter(e=>/🏆|🔥|💪/.test(e.status)).length;
-      const toRelauch=exCatalog.filter(e=>/⚠️|⏸️|🔻/.test(e.status));
+      const cardioMin=Math.round(cardio.reduce((a,c)=>a+c.duration,0)), cardioKm=cardio.reduce((a,c)=>a+c.distance,0);
+      const progressing=exCatalog.filter(e=>/🏆|🔥|💪/.test(e.status)).length, toRelauch=exCatalog.filter(e=>/⚠️|⏸️|🔻/.test(e.status));
 
       let weeksSpan=1;
       if(scopeInfo.mode==="month") weeksSpan=new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate()/7;
@@ -481,12 +452,10 @@
       hist.forEach(h=>{
         const k=`${h.date}|${h.session}`;
         if(!sessionMap[k]) sessionMap[k]={date:h.date,session:h.session,tonnage:0,reps:0,sets:0,exos:0,duration:h.duration||0};
-        sessionMap[k].tonnage+=h.tonnage; sessionMap[k].reps+=h.totalReps;
-        sessionMap[k].sets+=h.sets?.length||0; sessionMap[k].exos+=1;
+        sessionMap[k].tonnage+=h.tonnage; sessionMap[k].reps+=h.totalReps; sessionMap[k].sets+=h.sets?.length||0; sessionMap[k].exos+=1;
         if(!sessionMap[k].duration&&h.duration>0) sessionMap[k].duration=h.duration;
       });
       const allSessionsAsc=Object.values(sessionMap).sort((a,b)=>a.date.localeCompare(b.date)||a.session.localeCompare(b.session));
-
       const {gran,granMeta,buckets}=buildOverviewBuckets(allSessionsAsc,cardio,scopeInfo);
       const streakWeeks=computeGlobalWeekStreak();
 
@@ -497,12 +466,10 @@
       const topDays=maxDow>0?DAYS_FR.filter((_,i)=>dowTotal[i]>=maxDow-1&&dowTotal[i]>0).slice(0,3):[];
 
       const sessCounts={};
-      allSessionsAsc.forEach(s=>{const n=s.session||"Autre"; sessCounts[n]=(sessCounts[n]||0)+1;});
+      allSessionsAsc.forEach(s=>{const n=s.session||"Autre";sessCounts[n]=(sessCounts[n]||0)+1;});
       const totalDonut=Object.values(sessCounts).reduce((a,b)=>a+b,0);
       const recentPRs=hist.filter(h=>/record/i.test(h.progression)).slice(0,6);
-
-      const isPeriodMode=appState.tonnageMode!=="session";
-      const recentSessions=allSessionsAsc.slice(-12);
+      const isPeriodMode=appState.tonnageMode!=="session", recentSessions=allSessionsAsc.slice(-12);
 
       document.getElementById("contentRoot").innerHTML = `
         <div class="kpi-grid">
@@ -516,43 +483,19 @@
           <div class="card">
             <div class="card-head">
               <div><h3 class="card-title">${isPeriodMode?`Tonnage ${granMeta.unit}`:"Tonnage des 12 dernières séances"}</h3><div class="card-sub">${esc(scopeInfo.label)} • ${isPeriodMode?"Survole une barre pour le détail complet":"Clique sur une barre pour ouvrir dans l'Agenda"}</div></div>
-              <div class="pill-group">
-                <button class="pill-btn ${isPeriodMode?"active":""}" onclick="setTonnageMode('period')">${granMeta.btn}</button>
-                <button class="pill-btn ${!isPeriodMode?"active":""}" onclick="setTonnageMode('session')">Dernières séances</button>
-              </div>
+              <div class="pill-group"><button class="pill-btn ${isPeriodMode?"active":""}" onclick="setTonnageMode('period')">${granMeta.btn}</button><button class="pill-btn ${!isPeriodMode?"active":""}" onclick="setTonnageMode('session')">Dernières séances</button></div>
             </div>
             <div class="chart-box"><canvas id="chartWeekTonnage"></canvas></div>
           </div>
-          <div class="card">
-            <div class="card-head"><div><h3 class="card-title">Répartition des séances</h3><div class="card-sub">${esc(scopeInfo.label)} • ${totalDonut} séance(s)</div></div></div>
-            <div class="chart-box"><canvas id="chartSessionSplit"></canvas></div>
-          </div>
+          <div class="card"><div class="card-head"><div><h3 class="card-title">Répartition des séances</h3><div class="card-sub">${esc(scopeInfo.label)} • ${totalDonut} séance(s)</div></div></div><div class="chart-box"><canvas id="chartSessionSplit"></canvas></div></div>
         </div>
         <div class="grid-2-eq">
-          <div class="card">
-            <div class="card-head">
-              <div><h3 class="card-title">📅 Régularité — Séances ${granMeta.unit}</h3><div class="card-sub">${esc(scopeInfo.label)} • Muscu + Cardio</div></div>
-              <span class="chip up">🔥 ${streakWeeks} sem. d'affilée</span>
-            </div>
-            <div class="chart-box sm"><canvas id="chartWeeklyFreq"></canvas></div>
-          </div>
-          <div class="card">
-            <div class="card-head">
-              <div><h3 class="card-title">📆 Jours d'entraînement favoris</h3><div class="card-sub">${esc(scopeInfo.label)} • Lundi → Dimanche</div></div>
-              ${topDays.length?`<span class="chip blue">⭐ Top : ${topDays.join(", ")}</span>`:""}
-            </div>
-            <div class="chart-box sm"><canvas id="chartFavDays"></canvas></div>
-          </div>
+          <div class="card"><div class="card-head"><div><h3 class="card-title">📅 Régularité — Séances ${granMeta.unit}</h3><div class="card-sub">${esc(scopeInfo.label)} • Muscu + Cardio</div></div><span class="chip up">🔥 ${streakWeeks} sem. d'affilée</span></div><div class="chart-box sm"><canvas id="chartWeeklyFreq"></canvas></div></div>
+          <div class="card"><div class="card-head"><div><h3 class="card-title">📆 Jours d'entraînement favoris</h3><div class="card-sub">${esc(scopeInfo.label)} • Lundi → Dimanche</div></div>${topDays.length?`<span class="chip blue">⭐ Top : ${topDays.join(", ")}</span>`:""}</div><div class="chart-box sm"><canvas id="chartFavDays"></canvas></div></div>
         </div>
         <div class="grid-2-eq">
-          <div class="card">
-            <div class="card-head"><h3 class="card-title">🏆 Records (PR) — ${esc(scopeInfo.label)}</h3></div>
-            <div class="mini-list">${recentPRs.map(p=>`<div class="mini-row clickable" onclick="openExercise('${esc(p.exercise)}')"><div><b>${esc(p.exercise)}</b><div class="card-sub">${esc(p.date)} • ${esc(p.format)}</div></div><div style="text-align:right;"><b>${p.maxWeight} kg</b><div class="card-sub">1RM ${p.best1RM} kg</div></div></div>`).join("")||'<div class="card-sub">Aucun PR sur cette période.</div>'}</div>
-          </div>
-          <div class="card">
-            <div class="card-head"><h3 class="card-title">⚠️ Exercices à relancer</h3></div>
-            <div class="mini-list">${toRelauch.slice(0,6).map(e=>`<div class="mini-row clickable" onclick="openExercise('${esc(e.name)}')"><div><b>${esc(e.name)}</b><div class="card-sub">${esc(formatMusclesText(e.muscleGroup))} • ${esc(e.lastFormat||"—")}</div></div><span class="chip ${statusChipClass(e.status)}">${esc(e.status)}</span></div>`).join("")||'<div class="card-sub">Tous tes exercices progressent !</div>'}</div>
-          </div>
+          <div class="card"><div class="card-head"><h3 class="card-title">🏆 Records (PR) — ${esc(scopeInfo.label)}</h3></div><div class="mini-list">${recentPRs.map(p=>`<div class="mini-row clickable" onclick="openExercise('${esc(p.exercise)}')"><div><b>${esc(p.exercise)}</b><div class="card-sub">${esc(p.date)} • ${esc(p.format)}</div></div><div style="text-align:right;"><b>${p.maxWeight} kg</b><div class="card-sub">1RM ${p.best1RM} kg</div></div></div>`).join("")||'<div class="card-sub">Aucun PR sur cette période.</div>'}</div></div>
+          <div class="card"><div class="card-head"><h3 class="card-title">⚠️ Exercices à relancer</h3></div><div class="mini-list">${toRelauch.slice(0,6).map(e=>`<div class="mini-row clickable" onclick="openExercise('${esc(e.name)}')"><div><b>${esc(e.name)}</b><div class="card-sub">${esc(formatMusclesText(e.muscleGroup))} • ${esc(e.lastFormat||"—")}</div></div><span class="chip ${statusChipClass(e.status)}">${esc(e.status)}</span></div>`).join("")||'<div class="card-sub">Tous tes exercices progressent !</div>'}</div></div>
         </div>`;
 
       const ttStyle = { backgroundColor:"rgba(11,17,32,.96)", borderColor:"rgba(148,163,184,.28)", borderWidth:1, padding:12 };
@@ -567,12 +510,8 @@
               const b=buckets[i[0].dataIndex]; if(!b||!b.muscu.length) return ["Aucune séance muscu"];
               const avg=Math.round(b.tonnage/b.muscu.length);
               const lines=[`Séances muscu : ${b.muscu.length} (moy. ${avg.toLocaleString("fr-FR")} kg / séance)`,`Volume : ${b.reps.toLocaleString("fr-FR")} reps • ${b.sets} séries`,"—"];
-              if(gran==="week"){
-                b.muscu.forEach(s=>lines.push(`• ${shortFrDate(s.date)} : ${s.session.replace(/^Séance\s+\d+\s*:\s*/i,"")} (${Math.round(s.tonnage).toLocaleString("fr-FR")} kg)`));
-              } else {
-                const byT={}; b.muscu.forEach(s=>{const n=s.session.replace(/^Séance\s+\d+\s*:\s*/i,"");byT[n]=(byT[n]||0)+1;});
-                Object.entries(byT).forEach(([n,c])=>lines.push(`• ${n} : ${c} séance(s)`));
-              }
+              if(gran==="week") b.muscu.forEach(s=>lines.push(`• ${shortFrDate(s.date)} : ${s.session.replace(/^Séance\s+\d+\s*:\s*/i,"")} (${Math.round(s.tonnage).toLocaleString("fr-FR")} kg)`));
+              else{const byT={};b.muscu.forEach(s=>{const n=s.session.replace(/^Séance\s+\d+\s*:\s*/i,"");byT[n]=(byT[n]||0)+1;});Object.entries(byT).forEach(([n,c])=>lines.push(`• ${n} : ${c} séance(s)`));}
               return lines;
             }
           }}},scales:{y:{beginAtZero:true}}}
@@ -593,17 +532,13 @@
       appState.charts.sessSplit = new Chart(document.getElementById("chartSessionSplit"),{
         type:"doughnut",
         data:{labels:sLabels,datasets:[{data:sLabels.map(k=>sessCounts[k]),backgroundColor:sLabels.map(k=>sessionColor(k)),borderColor:"#101829",borderWidth:3}]},
-        options:{responsive:true,maintainAspectRatio:false,cutout:"66%",plugins:{legend:{position:"bottom",labels:{padding:14,boxWidth:11}},tooltip:{...ttStyle,callbacks:{
-          label:i=>{const v=Number(i.raw)||0, pct=totalDonut?Math.round((v/totalDonut)*100):0; return `${i.label} : ${v} séance(s) (${pct} %)`; }
-        }}}}
+        options:{responsive:true,maintainAspectRatio:false,cutout:"66%",plugins:{legend:{position:"bottom",labels:{padding:14,boxWidth:11}},tooltip:{...ttStyle,callbacks:{label:i=>{const v=Number(i.raw)||0,pct=totalDonut?Math.round((v/totalDonut)*100):0;return `${i.label} : ${v} séance(s) (${pct} %)`;}}}}}
       });
-
       appState.charts.weeklyFreq = new Chart(document.getElementById("chartWeeklyFreq"),{
         type:"bar",
         data:{labels:buckets.map(b=>b.label),datasets:[{label:"Muscu",data:buckets.map(b=>b.muscu.length),backgroundColor:"#10b981",borderRadius:5,stack:"s"},{label:"Cardio",data:buckets.map(b=>b.cardio),backgroundColor:"#3b82f6",borderRadius:5,stack:"s"}]},
         options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},afterBody:i=>{const b=buckets[i[0].dataIndex];return b?[`Total : ${b.muscu.length+b.cardio} séance(s)`]:[];}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
       });
-
       appState.charts.favDays = new Chart(document.getElementById("chartFavDays"),{
         type:"bar",
         data:{labels:DAYS_FR,datasets:[{label:"Muscu",data:dowMuscu,backgroundColor:"#10b981",borderRadius:5,stack:"d"},{label:"Cardio",data:dowCardio,backgroundColor:"#3b82f6",borderRadius:5,stack:"d"}]},
@@ -614,10 +549,9 @@
     function openExercise(name){appState.selectedExercise=name;switchView("progression");}
     function jumpToDate(iso){const d=parseIso(iso);appState.calYear=d.getFullYear();appState.calMonth=d.getMonth();appState.selectedDate=iso;switchView("agenda");}
 
-    // ===== 2. PROGRESSION (AVEC FILTRE TEMPOREL + AGRÉGATION MENSUELLE AUTO) =====
+    // ===== 2. PROGRESSION =====
     function setProgGroupBy(mode){appState.progGroupBy=mode;localStorage.setItem(KEYS.PROG_GROUP,mode);renderProgression();}
     function setProgRange(r){appState.progRange=r;localStorage.setItem(KEYS.PROG_RANGE,r);renderProgression();}
-
     function buildProgressionSelectOptions(catalog) {
       let selectedMarked=false;
       if(appState.progGroupBy==="session"&&Array.isArray(appState.data?.program)&&appState.data.program.length){
@@ -638,39 +572,22 @@
       catalog.forEach(e=>{const m=parseMuscles(e.muscleGroup).primary;if(!groups[m]) groups[m]=[];groups[m].push(e);});
       return Object.keys(groups).sort((a,b)=>a.localeCompare(b,"fr")).map(m=>`<optgroup label="${esc(m)}">`+groups[m].sort((a,b)=>a.name.localeCompare(b.name,"fr")).map(e=>{const s=!selectedMarked&&e.name===appState.selectedExercise;if(s) selectedMarked=true;return `<option value="${esc(e.name)}" ${s?"selected":""}>${esc(e.name)}${e.archived?" (archivé)":""}</option>`;}).join("")+`</optgroup>`).join("");
     }
-
     function renderProgression() {
       const catalog=(appState.data.exercises||[]).filter(e=>appState.showArchived||!e.archived);
       if(!catalog.some(e=>e.name===appState.selectedExercise)&&catalog.length) appState.selectedExercise=catalog[0].name;
       const exMeta=catalog.find(e=>e.name===appState.selectedExercise)||{};
       const allRowsAsc=(appState.data.history||[]).filter(h=>h.exercise.toLowerCase()===(appState.selectedExercise||"").toLowerCase()).sort((a,b)=>a.date.localeCompare(b.date));
-
       let rowsAsc=allRowsAsc;
       if(appState.progRange==="12") rowsAsc=allRowsAsc.slice(-12);
-      else if(appState.progRange==="90"||appState.progRange==="365"){
-        const d=new Date(); d.setDate(d.getDate()-Number(appState.progRange));
-        rowsAsc=allRowsAsc.filter(r=>r.date>=toIso(d));
-      }
+      else if(appState.progRange==="90"||appState.progRange==="365"){const d=new Date();d.setDate(d.getDate()-Number(appState.progRange));rowsAsc=allRowsAsc.filter(r=>r.date>=toIso(d));}
 
-      // Agrégation mensuelle automatique si > 24 séances dans la fenêtre choisie
-      const monthlyAgg = rowsAsc.length > 24;
-      let chartPoints = rowsAsc.map(r=>({label:shortFrDate(r.date),title:`${r.date} — ${r.session}`,maxWeight:r.maxWeight,totalReps:r.totalReps,best1RM:r.best1RM,tonnage:r.tonnage,sub1:`Format : ${r.format}`,sub2:""}));
+      const monthlyAgg=rowsAsc.length>24;
+      let chartPoints=rowsAsc.map(r=>({label:shortFrDate(r.date),title:`${r.date} — ${r.session}`,maxWeight:r.maxWeight,totalReps:r.totalReps,best1RM:r.best1RM,tonnage:r.tonnage,sub1:`Format : ${r.format}`}));
       if(monthlyAgg){
         const byM={};
-        rowsAsc.forEach(r=>{
-          const k=r.date.slice(0,7);
-          if(!byM[k]) byM[k]={k,maxW:0,max1RM:0,reps:0,ton:0,n:0};
-          byM[k].maxW=Math.max(byM[k].maxW,r.maxWeight);
-          byM[k].max1RM=Math.max(byM[k].max1RM,r.best1RM);
-          byM[k].reps+=r.totalReps; byM[k].ton+=r.tonnage; byM[k].n++;
-        });
-        chartPoints=Object.values(byM).sort((a,b)=>a.k.localeCompare(b.k)).map(b=>({
-          label:monthLabelShort(b.k), title:`${monthLabelFull(b.k)} (${b.n} séances)`,
-          maxWeight:b.maxW, totalReps:Math.round(b.reps/b.n), best1RM:b.max1RM, tonnage:Math.round(b.ton/b.n),
-          sub1:`Moy. par séance sur ${b.n} séance(s)`, sub2:""
-        }));
+        rowsAsc.forEach(r=>{const k=r.date.slice(0,7);if(!byM[k]) byM[k]={k,maxW:0,max1RM:0,reps:0,ton:0,n:0};byM[k].maxW=Math.max(byM[k].maxW,r.maxWeight);byM[k].max1RM=Math.max(byM[k].max1RM,r.best1RM);byM[k].reps+=r.totalReps;byM[k].ton+=r.tonnage;byM[k].n++;});
+        chartPoints=Object.values(byM).sort((a,b)=>a.k.localeCompare(b.k)).map(b=>({label:monthLabelShort(b.k),title:`${monthLabelFull(b.k)} (${b.n} séances)`,maxWeight:b.maxW,totalReps:Math.round(b.reps/b.n),best1RM:b.max1RM,tonnage:Math.round(b.ton/b.n),sub1:`Moy. par séance sur ${b.n} séance(s)`}));
       }
-
       const latest=allRowsAsc[allRowsAsc.length-1], first=allRowsAsc[0];
       const delta1RM=(latest&&first&&first.best1RM>0)?(latest.best1RM-first.best1RM).toFixed(1):null;
 
@@ -699,56 +616,169 @@
         <div class="card"><div class="card-head"><h3 class="card-title">Historique détaillé (${rowsAsc.length} séance${rowsAsc.length>1?"s":""})</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th>Format</th><th class="num">Charge Max</th><th class="num">Reps</th><th class="num">Tonnage</th><th class="num">1RM est.</th><th>Statut</th></tr></thead><tbody>${[...rowsAsc].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td>${esc(r.format)}</td><td class="num"><b>${r.maxWeight} kg</b></td><td class="num">${r.totalReps}</td><td class="num">${r.tonnage} kg</td><td class="num">${r.best1RM?r.best1RM+" kg":"—"}</td><td><span class="chip ${statusChipClass(r.progression)}">${esc(r.progression||"—")}</span></td></tr>`).join("")||'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucune entrée sur cette plage.</td></tr>'}</tbody></table></div></div>`;
 
       const labels=chartPoints.map(p=>p.label);
-      const sharedTooltip=mode=>({backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:12,callbacks:{
-        title:i=>{const p=chartPoints[i[0].dataIndex];return p?p.title:"";},
-        afterBody:i=>{const p=chartPoints[i[0].dataIndex];if(!p) return [];return [p.sub1,mode==="double"?`Tonnage : ${p.tonnage} kg • 1RM : ${p.best1RM||"—"} kg`:`Charge Max : ${p.maxWeight} kg • Reps : ${p.totalReps}`];}
-      }});
-      appState.charts.doubleProg = new Chart(document.getElementById("chartDoubleProg"),{
-        data:{labels,datasets:[
-          {type:"line",label:"Charge Max (kg)",data:chartPoints.map(p=>p.maxWeight),borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.2,yAxisID:"y",order:1},
-          {type:"bar",label:monthlyAgg?"Reps moy. / séance":"Répétitions totales",data:chartPoints.map(p=>p.totalReps),backgroundColor:"rgba(16,185,129,.30)",hoverBackgroundColor:"rgba(16,185,129,.50)",borderColor:"#10b981",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}
-        ]},
-        options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("double")},scales:{y:{position:"left",grace:"15%",title:{display:true,text:"Charge Max (kg)",color:"#93c5fd"},ticks:{color:"#93c5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Répétitions",color:"#6ee7b7"},ticks:{color:"#6ee7b7"}}}}
-      });
-      appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"),{
-        data:{labels,datasets:[
-          {type:"line",label:"1RM estimé (kg)",data:chartPoints.map(p=>p.best1RM),borderColor:"#8b5cf6",backgroundColor:"#8b5cf6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.25,yAxisID:"y",order:1},
-          {type:"bar",label:monthlyAgg?"Tonnage moy. (kg)":"Tonnage (kg)",data:chartPoints.map(p=>p.tonnage),backgroundColor:"rgba(56,189,248,.24)",hoverBackgroundColor:"rgba(56,189,248,.44)",borderColor:"#38bdf8",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}
-        ]},
-        options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("force")},scales:{y:{position:"left",grace:"15%",title:{display:true,text:"1RM estimé (kg)",color:"#c4b5fd"},ticks:{color:"#c4b5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Tonnage (kg)",color:"#7dd3fc"},ticks:{color:"#7dd3fc"}}}}
-      });
+      const sharedTooltip=mode=>({backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:12,callbacks:{title:i=>{const p=chartPoints[i[0].dataIndex];return p?p.title:"";},afterBody:i=>{const p=chartPoints[i[0].dataIndex];if(!p) return [];return [p.sub1,mode==="double"?`Tonnage : ${p.tonnage} kg • 1RM : ${p.best1RM||"—"} kg`:`Charge Max : ${p.maxWeight} kg • Reps : ${p.totalReps}`];}}});
+      appState.charts.doubleProg = new Chart(document.getElementById("chartDoubleProg"),{data:{labels,datasets:[{type:"line",label:"Charge Max (kg)",data:chartPoints.map(p=>p.maxWeight),borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.2,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Reps moy. / séance":"Répétitions totales",data:chartPoints.map(p=>p.totalReps),backgroundColor:"rgba(16,185,129,.30)",hoverBackgroundColor:"rgba(16,185,129,.50)",borderColor:"#10b981",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("double")},scales:{y:{position:"left",grace:"15%",title:{display:true,text:"Charge Max (kg)",color:"#93c5fd"},ticks:{color:"#93c5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Répétitions",color:"#6ee7b7"},ticks:{color:"#6ee7b7"}}}}});
+      appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"),{data:{labels,datasets:[{type:"line",label:"1RM estimé (kg)",data:chartPoints.map(p=>p.best1RM),borderColor:"#8b5cf6",backgroundColor:"#8b5cf6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.25,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Tonnage moy. (kg)":"Tonnage (kg)",data:chartPoints.map(p=>p.tonnage),backgroundColor:"rgba(56,189,248,.24)",hoverBackgroundColor:"rgba(56,189,248,.44)",borderColor:"#38bdf8",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("force")},scales:{y:{position:"left",grace:"15%",title:{display:true,text:"1RM estimé (kg)",color:"#c4b5fd"},ticks:{color:"#c4b5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Tonnage (kg)",color:"#7dd3fc"},ticks:{color:"#7dd3fc"}}}}});
     }
 
-    // ===== 3. MUSCLES =====
+    // ===== 3. MUSCLES (REFONTE COMPLÈTE : MÉTRIQUES + RATIOS + TABLEAU INTERACTIF) =====
     function setMuscleIncludeSec(flag){appState.muscleIncludeSec=flag;localStorage.setItem(KEYS.MUSCLE_SEC,flag?"1":"0");renderMuscles();}
+    function setMuscleMetric(m){appState.muscleMetric=m;localStorage.setItem(KEYS.MUSCLE_METRIC,m);renderMuscles();}
+    function toggleMuscleDetail(idx){const m=appState.lastMuscleList[idx];if(!m) return;appState.expandedMuscle=appState.expandedMuscle===m?null:m;renderMuscles();}
+
     function renderMuscles() {
-      const scopeInfo=getScopeInfo(), hist=filteredHistory(), includeSec=appState.muscleIncludeSec;
-      const directSets={}, indirectSets={}, muscleTonnage={}, allMuscles=new Set();
+      const scopeInfo=getScopeInfo(), hist=filteredHistory(), includeSec=appState.muscleIncludeSec, metric=appState.muscleMetric;
+
+      let weeksSpan=1;
+      if(scopeInfo.mode==="month") weeksSpan=new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate()/7;
+      else if(hist.length>1) weeksSpan=Math.max(1,(parseIso(hist[0].date)-parseIso(hist[hist.length-1].date))/(7*86400000));
+
+      const map={};
+      const ensure=m=>{if(!map[m]) map[m]={muscle:m,dirSets:0,indSets:0,dirTon:0,indTon:0,exos:{}};return map[m];};
       hist.forEach(h=>{
-        const sc=h.sets?.length||0, {primary,secondary}=parseMuscles(h.muscleGroup);
-        allMuscles.add(primary); directSets[primary]=(directSets[primary]||0)+sc; muscleTonnage[primary]=(muscleTonnage[primary]||0)+h.tonnage;
-        if(includeSec) secondary.forEach(sec=>{allMuscles.add(sec);indirectSets[sec]=(indirectSets[sec]||0)+sc*0.5;});
+        const sc=h.sets?.length||0, ton=h.tonnage||0, {primary,secondary}=parseMuscles(h.muscleGroup);
+        const mp=ensure(primary); mp.dirSets+=sc; mp.dirTon+=ton;
+        const pk=`P|${h.exercise}`;
+        if(!mp.exos[pk]) mp.exos[pk]={name:h.exercise,role:"Principal",sets:0,ton:0};
+        mp.exos[pk].sets+=sc; mp.exos[pk].ton+=ton;
+        if(includeSec){
+          secondary.forEach(sec=>{
+            const ms=ensure(sec); ms.indSets+=sc*0.5; ms.indTon+=ton*0.5;
+            const sk=`S|${h.exercise}`;
+            if(!ms.exos[sk]) ms.exos[sk]={name:h.exercise,role:"Secondaire (50 %)",sets:0,ton:0};
+            ms.exos[sk].sets+=sc*0.5; ms.exos[sk].ton+=ton*0.5;
+          });
+        }
       });
-      const rows=[...allMuscles].map(m=>{const d=directSets[m]||0,i=includeSec?(indirectSets[m]||0):0;return{muscle:m,direct:d,indirect:i,total:d+i,tonnage:muscleTonnage[m]||0};}).sort((a,b)=>b.total-a.total);
-      const labels=rows.map(x=>x.muscle), totalArr=rows.map(x=>Math.round(x.total*10)/10), directArr=rows.map(x=>x.direct), maxSets=rows.length?rows[0].total:1;
-      const active=(appState.data.exercises||[]).filter(e=>!e.archived);
-      const statusCounts={"PR / Hausse":0,"Palier / Stagn.":0,"Baisse":0,"Nouveau":0};
-      active.forEach(e=>{if(/🏆|🔥|💪/.test(e.status)) statusCounts["PR / Hausse"]++;else if(/🔻/.test(e.status)) statusCounts["Baisse"]++;else if(/⚠️|⏸️/.test(e.status)) statusCounts["Palier / Stagn."]++;else statusCounts["Nouveau"]++;});
+
+      const rows=Object.values(map).map(r=>{
+        const totSets=r.dirSets+(includeSec?r.indSets:0);
+        const totTon=r.dirTon+(includeSec?r.indTon:0);
+        const perWk=totSets/weeksSpan, dirPerWk=r.dirSets/weeksSpan;
+        const val = metric==="tonnage"?totTon:metric==="weekly"?perWk:totSets;
+        const dirVal = metric==="tonnage"?r.dirTon:metric==="weekly"?dirPerWk:r.dirSets;
+        const indVal = includeSec?(metric==="tonnage"?r.indTon:metric==="weekly"?(r.indSets/weeksSpan):r.indSets):0;
+        const exList=Object.values(r.exos).sort((a,b)=>b.sets-a.sets);
+        return {...r,totSets,totTon,perWk,dirPerWk,val,dirVal,indVal,exList};
+      }).sort((a,b)=>b.val-a.val);
+
+      appState.lastMuscleList=rows.map(r=>r.muscle);
+      const maxVal=rows.length?Math.max(rows[0].val,1):1;
+
+      // Ratios anatomiques (basés sur la métrique active)
+      const sumOf = list => rows.filter(r=>list.includes(r.muscle)).reduce((a,r)=>a+r.val,0);
+      const upper=sumOf(["Pectoraux","Dos","Épaules","Biceps","Triceps","Avant-bras"]);
+      const lower=sumOf(["Quadriceps","Ischios","Fessiers","Adducteurs","Mollets"]);
+      const push=sumOf(["Pectoraux","Épaules","Triceps"]);
+      const pull=sumOf(["Dos","Biceps","Avant-bras"]);
+      const quads=sumOf(["Quadriceps"]);
+      const postLeg=sumOf(["Ischios","Fessiers"]);
+
+      const pctPair=(a,b)=>{const t=a+b;if(t<=0) return [50,50,false];const pa=Math.round((a/t)*100);return [pa,100-pa,true];};
+      const [pUp,pLow,hasUL]=pctPair(upper,lower);
+      const [pPush,pPull,hasPP]=pctPair(push,pull);
+      const [pQuads,pPost,hasLeg]=pctPair(quads,postLeg);
+
+      const rankedWk=rows.filter(r=>r.muscle!=="Autre").sort((a,b)=>b.perWk-a.perWk);
+      const top3=rankedWk.slice(0,3);
+      const low3=[...rankedWk].reverse().slice(0,3);
+
+      const metricTitle = metric==="tonnage"?"Tonnage (kg)":metric==="weekly"?"Séries / semaine":"Séries totales";
+      const wkBadgeClass = w => w>=10&&w<=22?"up":w>=6?"blue":"warn";
 
       document.getElementById("contentRoot").innerHTML = `
-        <div class="card"><div class="card-head" style="margin-bottom:0;"><div><h3 class="card-title">Mode de calcul — ${esc(scopeInfo.label)}</h3><div class="card-sub">${includeSec?"Principal = 100 % • Secondaires = 50 % (norme hypertrophie)":"Seul le muscle principal (100 %) est comptabilisé"}</div></div><div class="pill-group"><button class="pill-btn ${includeSec?"active":""}" onclick="setMuscleIncludeSec(true)">Avec secondaires (50 %)</button><button class="pill-btn ${!includeSec?"active":""}" onclick="setMuscleIncludeSec(false)">Principal seul</button></div></div></div>
+        <div class="card"><div class="card-head" style="margin-bottom:0;">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div class="pill-group" title="Métrique de classement & radar">
+              <button class="pill-btn ${metric==="sets"?"active":""}" onclick="setMuscleMetric('sets')">Séries</button>
+              <button class="pill-btn ${metric==="weekly"?"active":""}" onclick="setMuscleMetric('weekly')">Séries / sem.</button>
+              <button class="pill-btn ${metric==="tonnage"?"active":""}" onclick="setMuscleMetric('tonnage')">Tonnage (kg)</button>
+            </div>
+            <div class="pill-group" title="Prise en compte des muscles secondaires">
+              <button class="pill-btn ${includeSec?"active":""}" onclick="setMuscleIncludeSec(true)">Avec secondaires (50 %)</button>
+              <button class="pill-btn ${!includeSec?"active":""}" onclick="setMuscleIncludeSec(false)">Principal seul</button>
+            </div>
+          </div>
+          <div class="card-sub">${esc(scopeInfo.label)} • ${weeksSpan.toFixed(1).replace(".",",")} sem.</div>
+        </div></div>
+
         <div class="grid-2-eq">
-          <div class="card"><div class="card-head"><div><h3 class="card-title">Radar d'équilibre musculaire</h3><div class="card-sub">${esc(scopeInfo.label)} • ${includeSec?"Total effectif vs directes seules":"Séries directes"}</div></div></div><div class="chart-box tall"><canvas id="chartRadar"></canvas></div></div>
-          <div class="card"><div class="card-head"><div><h3 class="card-title">Statut de tes ${active.length} exercices actifs</h3><div class="card-sub">Dynamique actuelle</div></div></div><div class="chart-box tall"><canvas id="chartStatus"></canvas></div></div>
+          <div class="card">
+            <div class="card-head"><div><h3 class="card-title">Radar d'équilibre — ${metricTitle}</h3><div class="card-sub">${includeSec?"Total effectif (bleu) vs direct seul (pointillés verts)":"Travail direct uniquement"}</div></div></div>
+            <div class="chart-box tall"><canvas id="chartRadar"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h3 class="card-title">⚖️ Équilibre & Ratios clés</h3><div class="card-sub">Basé sur : ${metricTitle} (${esc(scopeInfo.label)})</div></div></div>
+            <div class="ratio-box">
+              <div class="ratio-head"><span><b style="color:#93c5fd;">Haut du corps</b> (${hasUL?pUp+" %":"—"})</span><span>(${hasUL?pLow+" %":"—"}) <b style="color:#6ee7b7;">Bas du corps</b></span></div>
+              <div class="ratio-track"><div class="ratio-a" style="width:${pUp}%"></div><div class="ratio-b" style="width:${pLow}%"></div></div>
+            </div>
+            <div class="ratio-box">
+              <div class="ratio-head"><span><b style="color:#93c5fd;">Poussée (Push)</b> (${hasPP?pPush+" %":"—"})</span><span>(${hasPP?pPull+" %":"—"}) <b style="color:#c4b5fd;">Tirage (Pull)</b></span></div>
+              <div class="ratio-track"><div class="ratio-a" style="width:${pPush}%"></div><div class="ratio-c" style="width:${pPull}%"></div></div>
+            </div>
+            <div class="ratio-box">
+              <div class="ratio-head"><span><b style="color:#93c5fd;">Quadriceps</b> (${hasLeg?pQuads+" %":"—"})</span><span>(${hasLeg?pPost+" %":"—"}) <b style="color:#6ee7b7;">Ischios + Fessiers</b></span></div>
+              <div class="ratio-track"><div class="ratio-a" style="width:${pQuads}%"></div><div class="ratio-b" style="width:${pPost}%"></div></div>
+            </div>
+            <div style="padding-top:10px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div>
+                <div class="kpi-label" style="margin-bottom:8px;">💪 Les plus travaillés</div>
+                <div class="chips-wrap">${top3.map(r=>`<span class="chip up">${esc(r.muscle)} • ${formatNum(r.perWk)}/sem</span>`).join("")||'<span class="card-sub">—</span>'}</div>
+              </div>
+              <div>
+                <div class="kpi-label" style="margin-bottom:8px;">🎯 À renforcer</div>
+                <div class="chips-wrap">${low3.map(r=>`<span class="chip warn">${esc(r.muscle)} • ${formatNum(r.perWk)}/sem</span>`).join("")||'<span class="card-sub">—</span>'}</div>
+              </div>
+            </div>
+            <div class="card-sub" style="margin-top:12px;">Repère hypertrophie : <span class="chip up" style="font-size:10px;">10–20 sér./sem</span> optimal • <span class="chip warn" style="font-size:10px;">&lt; 6/sem</span> sous-entraîné</div>
+          </div>
         </div>
-        <div class="card"><div class="card-head"><div><h3 class="card-title">Volume détaillé — ${esc(scopeInfo.label)}</h3><div class="card-sub">${includeSec?"Barre bleu/vert = direct • Barre violette = indirect (50 %)":"Séries directes & tonnage cumulé"}</div></div></div>
-          ${rows.map(r=>{const dP=maxSets>0?(r.direct/maxSets)*100:0,iP=maxSets>0?(r.indirect/maxSets)*100:0,det=includeSec&&r.indirect>0?`${formatSetsVal(r.total)} séries (${r.direct} dir. + ${formatSetsVal(r.indirect)} indir.)`:`${formatSetsVal(r.total)} séries`,ton=r.tonnage>0?` • ${Math.round(r.tonnage).toLocaleString("fr-FR")} kg`:"";return `<div class="bar-item"><div class="bar-head"><span><b>${esc(r.muscle)}</b></span><span style="color:var(--muted);">${det}${ton}</span></div><div class="bar-track"><div class="bar-fill" style="width:${dP.toFixed(1)}%"></div>${iP>0?`<div class="bar-fill sec" style="width:${iP.toFixed(1)}%"></div>`:""}</div></div>`;}).join("")||'<div class="card-sub">Aucune donnée sur cette période.</div>'}
+
+        <div class="card">
+          <div class="card-head">
+            <div><h3 class="card-title">Détail par groupe musculaire</h3><div class="card-sub">Clique sur un muscle pour voir les exercices qui l'alimentent • Trié par ${metricTitle}</div></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Muscle</th><th style="width:28%;">Répartition</th><th class="num">Direct</th>${includeSec?'<th class="num">Secondaire</th>':''}<th class="num">Total</th><th class="num">Rythme / sem.</th><th class="num">Tonnage</th></tr></thead>
+              <tbody>
+                ${rows.map((r,idx)=>{
+                  const dP=(r.dirVal/maxVal)*100, iP=(r.indVal/maxVal)*100, isOpen=appState.expandedMuscle===r.muscle;
+                  const dirTxt=metric==="tonnage"?formatTon(r.dirTon):formatNum(r.dirSets);
+                  const indTxt=r.indSets>0?(metric==="tonnage"?"+ "+formatTon(r.indTon):"+ "+formatNum(r.indSets)):"—";
+                  const totTxt=metric==="tonnage"?formatTon(r.totTon):`${formatNum(r.totSets)} sér.`;
+                  return `
+                    <tr class="muscle-row-btn" onclick="toggleMuscleDetail(${idx})">
+                      <td><b>${isOpen?"▾":"▸"} ${esc(r.muscle)}</b></td>
+                      <td><div class="bar-track"><div class="bar-fill" style="width:${dP.toFixed(1)}%"></div>${iP>0?`<div class="bar-fill sec" style="width:${iP.toFixed(1)}%"></div>`:""}</div></td>
+                      <td class="num" style="color:#93c5fd;font-weight:700;">${dirTxt}</td>
+                      ${includeSec?`<td class="num" style="color:#c4b5fd;">${indTxt}</td>`:''}
+                      <td class="num"><b>${totTxt}</b></td>
+                      <td class="num"><span class="chip ${wkBadgeClass(r.perWk)}">${formatNum(r.perWk)} / sem</span></td>
+                      <td class="num"><b>${formatTon(r.totTon)}</b></td>
+                    </tr>
+                    ${isOpen?`<tr><td colspan="${includeSec?7:6}" class="muscle-detail-cell"><div class="muscle-sub-grid">${r.exList.map(ex=>`<div class="muscle-sub-item" onclick="openExercise('${esc(ex.name)}')"><div><b>${esc(ex.name)}</b><div style="margin-top:3px;"><span class="chip ${ex.role==="Principal"?"blue":"sec"}" style="font-size:10px;">${ex.role}</span></div></div><div style="text-align:right;"><b>${formatNum(ex.sets)} sér.</b><div class="card-sub">${formatTon(ex.ton)}</div></div></div>`).join("")}</div></td></tr>`:""}`;
+                }).join("")||`<tr><td colspan="${includeSec?7:6}" style="text-align:center;color:var(--muted);">Aucune donnée sur cette période.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
         </div>`;
 
-      const ds=[{label:includeSec?"Séries effectives (total)":"Séries directes",data:totalArr,backgroundColor:"rgba(59,130,246,.22)",borderColor:"#3b82f6",borderWidth:2.2,pointBackgroundColor:"#10b981"}];
-      if(includeSec) ds.push({label:"Séries directes seules",data:directArr,backgroundColor:"rgba(16,185,129,.08)",borderColor:"#10b981",borderDash:[5,4],borderWidth:1.6,pointRadius:2.5,pointBackgroundColor:"#10b981"});
-      appState.charts.radar = new Chart(document.getElementById("chartRadar"),{type:"radar",data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,scales:{r:{beginAtZero:true,grid:{color:"rgba(148,163,184,.15)"},angleLines:{color:"rgba(148,163,184,.15)"},pointLabels:{color:"#e2e8f0",font:{size:11,weight:"bold"}}}},plugins:{legend:{display:includeSec,position:"bottom",labels:{boxWidth:12,padding:12}}}}});
-      appState.charts.status = new Chart(document.getElementById("chartStatus"),{type:"bar",data:{labels:Object.keys(statusCounts),datasets:[{data:Object.values(statusCounts),backgroundColor:["#10b981","#f59e0b","#f43f5e","#3b82f6"],borderRadius:8}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+      const labels=rows.map(r=>r.muscle);
+      const totData=rows.map(r=>Math.round(r.val*10)/10), dirData=rows.map(r=>Math.round(r.dirVal*10)/10);
+      const ds=[{label:includeSec?`${metricTitle} (total)`:`${metricTitle} (direct)`,data:totData,backgroundColor:"rgba(59,130,246,.22)",borderColor:"#3b82f6",borderWidth:2.2,pointBackgroundColor:"#10b981"}];
+      if(includeSec) ds.push({label:`${metricTitle} (direct seul)`,data:dirData,backgroundColor:"rgba(16,185,129,.07)",borderColor:"#10b981",borderDash:[5,4],borderWidth:1.6,pointRadius:2.5,pointBackgroundColor:"#10b981"});
+
+      appState.charts.radar = new Chart(document.getElementById("chartRadar"),{
+        type:"radar",
+        data:{labels,datasets:ds},
+        options:{
+          responsive:true, maintainAspectRatio:false,
+          scales:{r:{beginAtZero:true,ticks:{backdropColor:"transparent",color:"#64748b",font:{size:10}},grid:{color:"rgba(148,163,184,.14)"},angleLines:{color:"rgba(148,163,184,.14)"},pointLabels:{color:"#e2e8f0",font:{size:11,weight:"bold"}}}},
+          plugins:{legend:{display:includeSec,position:"bottom",labels:{boxWidth:12,padding:12}},tooltip:{backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:10,callbacks:{label:i=>`${i.dataset.label} : ${metric==="tonnage"?formatTon(i.raw):formatNum(i.raw)}`}}}
+        }
+      });
     }
 
     // ===== 4. AGENDA =====
