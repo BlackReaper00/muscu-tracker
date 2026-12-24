@@ -36,16 +36,19 @@
     .page-title{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
     .page-sub{font-size:12px;color:var(--muted);margin-top:2px}
     .topbar-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-    .pill-group{display:flex;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+    .pill-group{display:flex;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap;align-items:center}
     .pill-btn{background:transparent;border:none;color:var(--muted);padding:6px 11px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer}
     .pill-btn.active{background:var(--accent);color:#fff}
+    .scope-nav{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:3px 6px}
+    .scope-nav button{background:transparent;border:none;color:var(--text);width:26px;height:26px;border-radius:7px;font-size:15px;font-weight:800;cursor:pointer;display:grid;place-items:center}
+    .scope-nav button:hover{background:rgba(148,163,184,.14)}
+    .scope-label{font-size:12px;font-weight:800;min-width:112px;text-align:center;color:var(--text);padding:0 4px}
     .status-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:700;background:var(--emerald-soft);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
     .status-badge.warn{background:var(--amber-soft);color:#fcd34d;border-color:rgba(245,158,11,.3)}
     .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
     .content{padding:24px 28px 40px;max-width:1480px;width:100%}
     #dashToast{position:fixed;bottom:22px;right:24px;z-index:150;background:#064e3b;border:1px solid rgba(16,185,129,.55);color:#ecfdf5;padding:12px 16px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 14px 36px rgba(0,0,0,.5);transform:translateY(120px);opacity:0;transition:all .25s ease;max-width:380px;pointer-events:none}
-    #dashToast.show{transform:translateY(0);opacity:1}
-    #dashToast.err{background:#4c0519;border-color:rgba(244,63,94,.6);color:#ffe4e6}
+    #dashToast.show{transform:translateY(0);opacity:1}#dashToast.err{background:#4c0519;border-color:rgba(244,63,94,.6);color:#ffe4e6}
     .kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:20px}
     .kpi-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
     .kpi-card{background:linear-gradient(180deg,rgba(21,32,56,.55),var(--card));border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden}
@@ -76,8 +79,7 @@
     .btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
     .btn.ico-only{padding:6px 9px;font-size:12px;border-radius:8px}
     .prog-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-radius:12px;background:var(--sidebar);border:1px solid var(--border);margin-bottom:8px;flex-wrap:wrap}
-    .prog-row:hover{border-color:var(--border-strong)}
-    .prog-row.archived{opacity:.65;background:rgba(11,17,32,.55)}
+    .prog-row:hover{border-color:var(--border-strong)}.prog-row.archived{opacity:.65;background:rgba(11,17,32,.55)}
     .prog-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
     .prog-num{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--card-elev);border:1px solid var(--border);font-size:12px;font-weight:800;color:var(--muted);flex-shrink:0}
     .prog-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
@@ -88,9 +90,7 @@
     .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
     .sec-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
     .sec-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--sidebar);border:1px solid var(--border-strong);color:var(--muted);cursor:pointer;user-select:none}
-    .sec-pill:hover{border-color:var(--violet);color:var(--text)}
-    .sec-pill.checked{background:var(--violet-soft);border-color:rgba(139,92,246,.6);color:#ddd6fe}
-    .sec-pill.disabled{opacity:.28;pointer-events:none}
+    .sec-pill:hover{border-color:var(--violet);color:var(--text)}.sec-pill.checked{background:var(--violet-soft);border-color:rgba(139,92,246,.6);color:#ddd6fe}.sec-pill.disabled{opacity:.28;pointer-events:none}
     .chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;background:rgba(148,163,184,.14);color:#e2e8f0}
     .chip.up{background:var(--emerald-soft);color:#6ee7b7}.chip.warn{background:var(--amber-soft);color:#fcd34d}.chip.down{background:var(--rose-soft);color:#fda4af}.chip.blue{background:var(--accent-soft);color:#93c5fd}.chip.sec{background:var(--violet-soft);color:#c4b5fd;font-size:10px}
     .chips-wrap{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
@@ -150,13 +150,19 @@
 
     <div class="main">
       <header class="topbar">
-        <div><h1 class="page-title" id="pageTitle">Vue d'ensemble</h1><div class="page-sub" id="pageSub">Chargement de tes performances...</div></div>
+        <div><h1 class="page-title" id="pageTitle">Vue d'ensemble</h1><div class="page-sub" id="pageSub">Synthèse globale de ta progression Muscu & Cardio</div></div>
         <div class="topbar-controls">
-          <div class="pill-group" id="periodFilter">
-            <button class="pill-btn" data-days="30" onclick="setPeriod(30)">30j</button>
-            <button class="pill-btn" data-days="90" onclick="setPeriod(90)">90j</button>
-            <button class="pill-btn" data-days="180" onclick="setPeriod(180)">6 mois</button>
-            <button class="pill-btn active" data-days="0" onclick="setPeriod(0)">Tout</button>
+          <div id="periodFilter" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="scope-nav hidden" id="scopeNav">
+              <button onclick="shiftScope(-1)" title="Période précédente">‹</button>
+              <span class="scope-label" id="scopeLabel">—</span>
+              <button onclick="shiftScope(1)" title="Période suivante">›</button>
+            </div>
+            <div class="pill-group" id="scopeModeGroup">
+              <button class="pill-btn" data-scope="month" onclick="setScopeMode('month')">Mois</button>
+              <button class="pill-btn" data-scope="year" onclick="setScopeMode('year')">Année</button>
+              <button class="pill-btn active" data-scope="all" onclick="setScopeMode('all')">Tout</button>
+            </div>
           </div>
           <span class="status-badge" id="statusBadge"><span class="dot"></span>Connexion...</span>
         </div>
@@ -200,7 +206,7 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbyvTpEZ-nhp_4-IY87UWUCG3qVRv-ECYiC3YwOXZU52nxqJO_zfJbYV1CdSLpH3fI7-/exec";
-    const KEYS = { TOKEN:"muscu_api_token", CACHE:"muscu_cache_dash_v5", PROG_GROUP:"muscu_prog_groupby", MUSCLE_SEC:"muscu_include_secondary", TONNAGE_MODE:"muscu_tonnage_mode" };
+    const KEYS = { TOKEN:"muscu_api_token", CACHE:"muscu_cache_dash_v5", PROG_GROUP:"muscu_prog_groupby", PROG_RANGE:"muscu_prog_range", MUSCLE_SEC:"muscu_include_secondary", TONNAGE_MODE:"muscu_tonnage_mode", SCOPE_MODE:"muscu_scope_mode" };
     const DEFAULT_CATEGORIES = ["Machine guidée","Haltères","Barre libre","Poulie","Poids du corps","Autre"];
     const DEFAULT_MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Avant-bras","Quadriceps","Ischios","Fessiers","Adducteurs","Abdos","Mollets","Autre"];
     const MONTHS_SHORT = ["jan.","fév.","mar.","avr.","mai","juin","juil.","aoû.","sep.","oct.","nov.","déc."];
@@ -212,12 +218,16 @@
     Chart.defaults.borderColor = "rgba(148,163,184,0.09)";
 
     let toastTimer = null;
+    const nowD = new Date();
     let appState = {
-      view:"overview", periodDays:0, data:null, charts:{}, selectedExercise:"",
-      tonnageMode: localStorage.getItem(KEYS.TONNAGE_MODE) || "week",
+      view:"overview", data:null, charts:{}, selectedExercise:"",
+      scopeMode: localStorage.getItem(KEYS.SCOPE_MODE) || "all",
+      scopeYear: nowD.getFullYear(), scopeMonth: nowD.getMonth(), scopeInit:false,
+      tonnageMode: localStorage.getItem(KEYS.TONNAGE_MODE) || "period",
       progGroupBy: localStorage.getItem(KEYS.PROG_GROUP) || "session",
+      progRange: localStorage.getItem(KEYS.PROG_RANGE) || "12",
       muscleIncludeSec: localStorage.getItem(KEYS.MUSCLE_SEC) !== "0",
-      showArchived:false, calYear:new Date().getFullYear(), calMonth:new Date().getMonth(),
+      showArchived:false, calYear:nowD.getFullYear(), calMonth:nowD.getMonth(),
       selectedDate:null, histSearch:"", histSession:"Tous", histMuscle:"Tous",
       histSort:{col:"date",dir:-1}, progSession:"", progBusy:false, modalSecondaries:new Set()
     };
@@ -226,6 +236,8 @@
     const parseIso = iso => { const [y,m,d]=String(iso||"").split("-").map(Number); return new Date(y||2026,(m||1)-1,d||1); };
     const toIso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     const shortFrDate = iso => { const d=parseIso(iso); return `${String(d.getDate()).padStart(2,"0")} ${MONTHS_SHORT[d.getMonth()]}`; };
+    const monthLabelShort = ym => { const [y,m]=ym.split("-").map(Number); return `${MONTHS_SHORT[(m||1)-1]} ${String(y).slice(-2)}`; };
+    const monthLabelFull = ym => { const [y,m]=ym.split("-").map(Number); return `${MONTHS_FR[(m||1)-1]} ${y}`; };
     const weekStartIso = iso => { const d=parseIso(iso); d.setDate(d.getDate()-((d.getDay()+6)%7)); return toIso(d); };
     const weekRangeLabel = mon => { const s=parseIso(mon); s.setDate(s.getDate()+6); return `${shortFrDate(mon)} – ${shortFrDate(toIso(s))}`; };
     const cleanTime = v => { const m=String(v||"").match(/(\d{1,2}:\d{2})/); return m?m[1]:""; };
@@ -233,42 +245,66 @@
     const formatSetsVal = n => { const r=Math.round((n||0)*10)/10; return Number.isInteger(r)?String(r):r.toFixed(1).replace(".",","); };
 
     function sessionColor(name) {
-      const s = String(name||"").toLowerCase();
-      if (s.includes("séance 1") || s.includes("pec")) return "#f59e0b";
-      if (s.includes("séance 2") || s.includes("dos")) return "#8b5cf6";
-      if (s.includes("séance 3") || s.includes("jambe")) return "#10b981";
-      if (s.includes("séance 4") || s.includes("full")) return "#3b82f6";
+      const s=String(name||"").toLowerCase();
+      if(s.includes("séance 1")||s.includes("pec")) return "#f59e0b";
+      if(s.includes("séance 2")||s.includes("dos")) return "#8b5cf6";
+      if(s.includes("séance 3")||s.includes("jambe")) return "#10b981";
+      if(s.includes("séance 4")||s.includes("full")) return "#3b82f6";
       return "#38bdf8";
     }
     function parseMuscles(str) {
-      const parts = String(str||"Autre").split(",").map(s=>s.trim()).filter(Boolean);
-      if (!parts.length) return { primary:"Autre", secondary:[], all:["Autre"] };
-      const primary = parts[0];
-      const secondary = [...new Set(parts.slice(1).filter(m=>m.toLowerCase()!==primary.toLowerCase()))];
-      return { primary, secondary, all:[primary,...secondary] };
+      const parts=String(str||"Autre").split(",").map(s=>s.trim()).filter(Boolean);
+      if(!parts.length) return {primary:"Autre",secondary:[],all:["Autre"]};
+      const primary=parts[0], secondary=[...new Set(parts.slice(1).filter(m=>m.toLowerCase()!==primary.toLowerCase()))];
+      return {primary,secondary,all:[primary,...secondary]};
     }
-    function formatMusclesText(str) { const {primary,secondary}=parseMuscles(str); return secondary.length?`${primary} (+ ${secondary.join(", ")})`:primary; }
-    function renderMuscleChips(str, showSec=true) {
-      const {primary,secondary}=parseMuscles(str);
-      return `<span class="chip blue" title="Principal (100 %)">${esc(primary)}</span>` + (showSec?secondary.map(m=>`<span class="chip sec" title="Secondaire (50 %)">+ ${esc(m)}</span>`).join(""):"");
-    }
+    const formatMusclesText = str => { const {primary,secondary}=parseMuscles(str); return secondary.length?`${primary} (+ ${secondary.join(", ")})`:primary; };
+    const renderMuscleChips = (str,showSec=true) => { const {primary,secondary}=parseMuscles(str); return `<span class="chip blue" title="Principal (100 %)">${esc(primary)}</span>`+(showSec?secondary.map(m=>`<span class="chip sec" title="Secondaire (50 %)">+ ${esc(m)}</span>`).join(""):""); };
     function statusChipClass(st) {
       const t=String(st||"").toLowerCase();
-      if (t.includes("record")||t.includes("hausse")||t.includes("progression")) return "up";
-      if (t.includes("baisse")||t.includes("régression")) return "down";
-      if (t.includes("palier")||t.includes("stagnation")) return "warn";
+      if(t.includes("record")||t.includes("hausse")||t.includes("progression")) return "up";
+      if(t.includes("baisse")||t.includes("régression")) return "down";
+      if(t.includes("palier")||t.includes("stagnation")) return "warn";
       return "";
     }
     function destroyCharts() { Object.values(appState.charts).forEach(c=>{try{c.destroy();}catch{}}); appState.charts={}; }
-    function cutoffIso() { if(!appState.periodDays) return ""; const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-appState.periodDays+1); return toIso(d); }
-    const filteredHistory = () => { const c=cutoffIso(), h=appState.data?.history||[]; return c?h.filter(r=>r.date>=c):h; };
-    const filteredCardio = () => { const c=cutoffIso(), a=appState.data?.cardio||[]; return c?a.filter(r=>r.date>=c):a; };
+
+    // ===== GLOBAL TIME SCOPE (MOIS / ANNÉE / TOUT) =====
+    function getScopeInfo() {
+      const y=appState.scopeYear, m=appState.scopeMonth;
+      if(appState.scopeMode==="month"){
+        const ym=`${y}-${String(m+1).padStart(2,"0")}`;
+        return { mode:"month", start:`${ym}-01`, end:`${ym}-31`, label:`${MONTHS_FR[m]} ${y}`, navText:`${MONTHS_FR[m]} ${y}` };
+      }
+      if(appState.scopeMode==="year"){
+        return { mode:"year", start:`${y}-01-01`, end:`${y}-12-31`, label:`Année ${y}`, navText:String(y) };
+      }
+      return { mode:"all", start:"", end:"", label:"Tout l'historique", navText:"" };
+    }
+    function updateScopeUI() {
+      const info=getScopeInfo();
+      document.querySelectorAll("#scopeModeGroup .pill-btn").forEach(b=>b.classList.toggle("active",b.dataset.scope===appState.scopeMode));
+      const nav=document.getElementById("scopeNav");
+      nav.classList.toggle("hidden", appState.scopeMode==="all");
+      document.getElementById("scopeLabel").textContent=info.navText;
+    }
+    function setScopeMode(mode) { appState.scopeMode=mode; localStorage.setItem(KEYS.SCOPE_MODE,mode); updateScopeUI(); render(); }
+    function shiftScope(delta) {
+      if(appState.scopeMode==="month"){
+        appState.scopeMonth+=delta;
+        if(appState.scopeMonth<0){appState.scopeMonth=11;appState.scopeYear--;}
+        if(appState.scopeMonth>11){appState.scopeMonth=0;appState.scopeYear++;}
+      } else if(appState.scopeMode==="year"){
+        appState.scopeYear+=delta;
+      }
+      updateScopeUI(); render();
+    }
+    const filteredHistory = () => { const s=getScopeInfo(), h=appState.data?.history||[]; return s.start?h.filter(r=>r.date>=s.start&&r.date<=s.end):h; };
+    const filteredCardio = () => { const s=getScopeInfo(), c=appState.data?.cardio||[]; return s.start?c.filter(r=>r.date>=s.start&&r.date<=s.end):c; };
 
     function showDashToast(msg, isErr=false) {
-      const el=document.getElementById("dashToast"); el.textContent=msg;
-      el.className="show"+(isErr?" err":"");
-      if(toastTimer) clearTimeout(toastTimer);
-      toastTimer=setTimeout(()=>el.classList.remove("show"),3500);
+      const el=document.getElementById("dashToast"); el.textContent=msg; el.className="show"+(isErr?" err":"");
+      if(toastTimer) clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3500);
     }
 
     const getToken = () => localStorage.getItem(KEYS.TOKEN) || "";
@@ -279,12 +315,11 @@
     async function apiPostDash(action, payload) {
       const token=getToken(); if(!token){openTokenModal();throw new Error("Code secret requis.");}
       setBadge("Enregistrement...", true);
-      const res = await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token,action,payload})});
-      const json = await res.json();
+      const res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token,action,payload})});
+      const json=await res.json();
       if(json.error){if(/token/i.test(json.error)) openTokenModal(); setBadge("Erreur",true); throw new Error(json.error);}
       if(json.dashboard){
-        appState.data=json.dashboard;
-        localStorage.setItem(KEYS.CACHE, JSON.stringify(json.dashboard));
+        appState.data=json.dashboard; localStorage.setItem(KEYS.CACHE,JSON.stringify(json.dashboard));
         try{Object.keys(localStorage).forEach(k=>{if((k.startsWith("muscu_cache_init_")||k.startsWith("muscu_cache_dash_"))&&k!==KEYS.CACHE) localStorage.removeItem(k);});}catch{}
         initDefaultsAfterData();
       }
@@ -299,8 +334,8 @@
         try{const c=JSON.parse(localStorage.getItem(KEYS.CACHE)||"null");if(c&&c.history){appState.data=c;initDefaultsAfterData();setBadge("Cache local",true);render();}}catch{}
       } else setBadge("Synchro...", true);
       try {
-        const res = await fetch(`${API_URL}?token=${encodeURIComponent(getToken())}&action=dashboard`);
-        const json = await res.json();
+        const res=await fetch(`${API_URL}?token=${encodeURIComponent(getToken())}&action=dashboard`);
+        const json=await res.json();
         if(json.error){if(/token/i.test(json.error)) openTokenModal(); throw new Error(json.error);}
         appState.data=json; localStorage.setItem(KEYS.CACHE,JSON.stringify(json)); initDefaultsAfterData();
         const dt=new Date(json.generatedAt||Date.now());
@@ -315,9 +350,14 @@
     function initDefaultsAfterData() {
       const exos=(appState.data?.exercises||[]).filter(e=>!e.archived);
       if(!appState.selectedExercise&&exos.length) appState.selectedExercise=[...exos].sort((a,b)=>b.sessionsCount-a.sessionsCount)[0].name;
-      if(!appState.selectedDate&&appState.data?.history?.length){const l=appState.data.history[0].date,d=parseIso(l);appState.calYear=d.getFullYear();appState.calMonth=d.getMonth();appState.selectedDate=l;}
+      if(appState.data?.history?.length){
+        const l=appState.data.history[0].date, d=parseIso(l);
+        if(!appState.selectedDate){appState.calYear=d.getFullYear();appState.calMonth=d.getMonth();appState.selectedDate=l;}
+        if(!appState.scopeInit){appState.scopeYear=d.getFullYear();appState.scopeMonth=d.getMonth();appState.scopeInit=true;}
+      }
       const sessions=appState.data?.sessions||[];
       if(sessions.length&&(!appState.progSession||!sessions.includes(appState.progSession))) appState.progSession=sessions[0];
+      updateScopeUI();
     }
 
     const TITLES = {
@@ -338,23 +378,85 @@
       document.getElementById("periodFilter").classList.toggle("hidden",["agenda","progression","program"].includes(v));
       render();
     }
-    function setPeriod(days) {
-      appState.periodDays=days;
-      document.querySelectorAll("#periodFilter .pill-btn").forEach(b=>b.classList.toggle("active",Number(b.dataset.days)===days));
-      render();
-    }
-    function setTonnageMode(mode) { appState.tonnageMode=mode; localStorage.setItem(KEYS.TONNAGE_MODE,mode); renderOverview(); }
+    function setTonnageMode(mode){appState.tonnageMode=mode;localStorage.setItem(KEYS.TONNAGE_MODE,mode);renderOverview();}
 
     function render() {
       if(!appState.data) return;
       destroyCharts();
+      updateScopeUI();
       const map={overview:renderOverview,program:renderProgram,progression:renderProgression,muscles:renderMuscles,agenda:renderAgenda,cardio:renderCardio,history:renderHistory};
       if(map[appState.view]) map[appState.view]();
     }
 
+    // ===== CALCUL STREAK GLOBAL (SUR TOUT L'HISTORIQUE) =====
+    function computeGlobalWeekStreak() {
+      const allDates=[...(appState.data?.history||[]).map(h=>h.date),...(appState.data?.cardio||[]).map(c=>c.date)].filter(Boolean);
+      if(!allDates.length) return 0;
+      const wks=new Set(allDates.map(weekStartIso));
+      const sorted=[...wks].sort();
+      let cur=parseIso(sorted[sorted.length-1]), streak=0;
+      while(wks.has(toIso(cur))){streak++;cur.setDate(cur.getDate()-7);}
+      return streak;
+    }
+
+    // ===== AGRÉGATION ADAPTATIVE (SEMAINE / MOIS / ANNÉE) =====
+    function buildOverviewBuckets(allSessionsAsc, cardio, scopeInfo) {
+      let gran="week";
+      if(scopeInfo.mode==="year") gran="month";
+      else if(scopeInfo.mode==="all"){
+        const allDates=[...allSessionsAsc.map(s=>s.date),...cardio.map(c=>c.date)].sort();
+        if(allDates.length>1){
+          const spanDays=(parseIso(allDates[allDates.length-1])-parseIso(allDates[0]))/86400000;
+          if(spanDays>730) gran="year";
+          else if(spanDays>120) gran="month";
+        }
+      }
+
+      const keyOf = iso => gran==="year"?iso.slice(0,4):gran==="month"?iso.slice(0,7):weekStartIso(iso);
+      const map={};
+      const ensure = k => { if(!map[k]) map[k]={key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0}; return map[k]; };
+      allSessionsAsc.forEach(s=>{const b=ensure(keyOf(s.date));b.tonnage+=s.tonnage;b.reps+=s.reps;b.sets+=s.sets;b.muscu.push(s);});
+      cardio.forEach(c=>{ensure(keyOf(c.date)).cardio+=1;});
+
+      const buckets=[];
+      if(gran==="month"&&scopeInfo.mode==="year"){
+        for(let m=0;m<12;m++){
+          const k=`${appState.scopeYear}-${String(m+1).padStart(2,"0")}`;
+          const b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};
+          buckets.push({...b,label:MONTHS_SHORT[m],title:monthLabelFull(k)});
+        }
+      } else {
+        const keys=Object.keys(map).sort();
+        if(keys.length){
+          if(gran==="week"){
+            const cur=parseIso(keys[0]), last=parseIso(keys[keys.length-1]);
+            while(cur<=last){
+              const k=toIso(cur), b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};
+              buckets.push({...b,label:shortFrDate(k),title:`Semaine du ${weekRangeLabel(k)}`});
+              cur.setDate(cur.getDate()+7);
+            }
+          } else if(gran==="month"){
+            let [y,m]=keys[0].split("-").map(Number), [ey,em]=keys[keys.length-1].split("-").map(Number);
+            while(y<ey||(y===ey&&m<=em)){
+              const k=`${y}-${String(m).padStart(2,"0")}`, b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};
+              buckets.push({...b,label:monthLabelShort(k),title:monthLabelFull(k)});
+              m++; if(m>12){m=1;y++;}
+            }
+          } else {
+            for(let y=Number(keys[0]);y<=Number(keys[keys.length-1]);y++){
+              const k=String(y), b=map[k]||{key:k,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};
+              buckets.push({...b,label:k,title:`Année ${k}`});
+            }
+          }
+        }
+      }
+      const granMeta = gran==="year"?{unit:"par an",btn:"Par an"}:gran==="month"?{unit:"par mois",btn:"Par mois"}:{unit:"par semaine",btn:"Par semaine"};
+      return { gran, granMeta, buckets };
+    }
+
     // ===== 1. OVERVIEW =====
     function renderOverview() {
-      const hist=filteredHistory(), cardio=filteredCardio();
+      const scopeInfo=getScopeInfo(), hist=filteredHistory(), cardio=filteredCardio();
       const exCatalog=(appState.data.exercises||[]).filter(e=>!e.archived);
       const sessionsSet=new Set(hist.map(h=>`${h.date}|${h.session}`));
       const activeDays=new Set([...hist.map(h=>h.date),...cardio.map(c=>c.date)]);
@@ -371,7 +473,8 @@
       const toRelauch=exCatalog.filter(e=>/⚠️|⏸️|🔻/.test(e.status));
 
       let weeksSpan=1;
-      if(hist.length>1) weeksSpan=Math.max(1,(parseIso(hist[0].date)-parseIso(hist[hist.length-1].date))/(7*86400000));
+      if(scopeInfo.mode==="month") weeksSpan=new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate()/7;
+      else if(hist.length>1) weeksSpan=Math.max(1,(parseIso(hist[0].date)-parseIso(hist[hist.length-1].date))/(7*86400000));
       const freqWeek=((sessionsSet.size+cardio.length)/weeksSpan).toFixed(1);
 
       const sessionMap={};
@@ -384,50 +487,26 @@
       });
       const allSessionsAsc=Object.values(sessionMap).sort((a,b)=>a.date.localeCompare(b.date)||a.session.localeCompare(b.session));
 
-      const weekData={};
-      allSessionsAsc.forEach(s=>{
-        const wk=weekStartIso(s.date);
-        if(!weekData[wk]) weekData[wk]={monday:wk,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};
-        weekData[wk].tonnage+=s.tonnage; weekData[wk].reps+=s.reps; weekData[wk].sets+=s.sets; weekData[wk].muscu.push(s);
-      });
-      cardio.forEach(c=>{
-        const wk=weekStartIso(c.date);
-        if(!weekData[wk]) weekData[wk]={monday:wk,tonnage:0,reps:0,sets:0,muscu:[],cardio:0};
-        weekData[wk].cardio+=1;
-      });
-
-      const wkKeys=Object.keys(weekData).sort();
-      const regWeeks=[];
-      if(wkKeys.length){
-        const cur=parseIso(wkKeys[0]), lastWk=parseIso(wkKeys[wkKeys.length-1]);
-        while(cur<=lastWk){
-          const iso=toIso(cur);
-          regWeeks.push(weekData[iso]||{monday:iso,tonnage:0,reps:0,sets:0,muscu:[],cardio:0});
-          cur.setDate(cur.getDate()+7);
-        }
-      }
-      const regSlice=regWeeks.slice(-12);
-      let streakWeeks=0;
-      for(let i=regWeeks.length-1;i>=0;i--){if(regWeeks[i].muscu.length+regWeeks[i].cardio>0) streakWeeks++; else break;}
+      const {gran,granMeta,buckets}=buildOverviewBuckets(allSessionsAsc,cardio,scopeInfo);
+      const streakWeeks=computeGlobalWeekStreak();
 
       const dowMuscu=[0,0,0,0,0,0,0], dowCardio=[0,0,0,0,0,0,0];
       allSessionsAsc.forEach(s=>{dowMuscu[(parseIso(s.date).getDay()+6)%7]++;});
       cardio.forEach(c=>{dowCardio[(parseIso(c.date).getDay()+6)%7]++;});
-      const dowTotal=dowMuscu.map((v,i)=>v+dowCardio[i]);
-      const maxDow=Math.max(...dowTotal,0);
+      const dowTotal=dowMuscu.map((v,i)=>v+dowCardio[i]), maxDow=Math.max(...dowTotal,0);
       const topDays=maxDow>0?DAYS_FR.filter((_,i)=>dowTotal[i]>=maxDow-1&&dowTotal[i]>0).slice(0,3):[];
 
       const sessCounts={};
       allSessionsAsc.forEach(s=>{const n=s.session||"Autre"; sessCounts[n]=(sessCounts[n]||0)+1;});
-      const recentPRs=(appState.data.history||[]).filter(h=>/record/i.test(h.progression)).slice(0,6);
+      const totalDonut=Object.values(sessCounts).reduce((a,b)=>a+b,0);
+      const recentPRs=hist.filter(h=>/record/i.test(h.progression)).slice(0,6);
 
-      const isWeekMode=appState.tonnageMode==="week";
-      const tonnageWeeks=wkKeys.filter(k=>weekData[k].tonnage>0).map(k=>weekData[k]);
+      const isPeriodMode=appState.tonnageMode!=="session";
       const recentSessions=allSessionsAsc.slice(-12);
 
       document.getElementById("contentRoot").innerHTML = `
         <div class="kpi-grid">
-          <div class="kpi-card"><div class="kpi-label">Tonnage cumulé</div><div class="kpi-val">${(tonnage/1000).toFixed(1)} t</div><div class="kpi-sub">${totalReps.toLocaleString("fr-FR")} reps • ${totalSets} séries</div></div>
+          <div class="kpi-card"><div class="kpi-label">Tonnage (${esc(scopeInfo.label)})</div><div class="kpi-val">${(tonnage/1000).toFixed(1)} t</div><div class="kpi-sub">${totalReps.toLocaleString("fr-FR")} reps • ${totalSets} séries</div></div>
           <div class="kpi-card green"><div class="kpi-label">Séances Muscu</div><div class="kpi-val">${sessionsSet.size}</div><div class="kpi-sub">${activeDays.size} jours actifs • ${freqWeek} / sem</div></div>
           <div class="kpi-card violet"><div class="kpi-label">Volume horaire</div><div class="kpi-val">${formatDur(muscuMin)}</div><div class="kpi-sub">Moy. ${sessionsSet.size?Math.round(muscuMin/sessionsSet.size):0} min / séance</div></div>
           <div class="kpi-card amber"><div class="kpi-label">Cardio cumulé</div><div class="kpi-val">${cardioKm.toFixed(1)} km</div><div class="kpi-sub">${cardio.length} séances • ${formatDur(cardioMin)}</div></div>
@@ -436,30 +515,30 @@
         <div class="grid-2">
           <div class="card">
             <div class="card-head">
-              <div><h3 class="card-title">${isWeekMode?"Tonnage par semaine":"Tonnage des 12 dernières séances"}</h3><div class="card-sub">${isWeekMode?"Semaine civile (Lun → Dim) • Survole pour voir le détail des séances":"Coloré par type de séance • Clique sur une barre pour ouvrir l'Agenda"}</div></div>
+              <div><h3 class="card-title">${isPeriodMode?`Tonnage ${granMeta.unit}`:"Tonnage des 12 dernières séances"}</h3><div class="card-sub">${esc(scopeInfo.label)} • ${isPeriodMode?"Survole une barre pour le détail complet":"Clique sur une barre pour ouvrir dans l'Agenda"}</div></div>
               <div class="pill-group">
-                <button class="pill-btn ${isWeekMode?"active":""}" onclick="setTonnageMode('week')">Par semaine</button>
-                <button class="pill-btn ${!isWeekMode?"active":""}" onclick="setTonnageMode('session')">Dernières séances</button>
+                <button class="pill-btn ${isPeriodMode?"active":""}" onclick="setTonnageMode('period')">${granMeta.btn}</button>
+                <button class="pill-btn ${!isPeriodMode?"active":""}" onclick="setTonnageMode('session')">Dernières séances</button>
               </div>
             </div>
             <div class="chart-box"><canvas id="chartWeekTonnage"></canvas></div>
           </div>
           <div class="card">
-            <div class="card-head"><div><h3 class="card-title">Répartition des séances</h3><div class="card-sub">Nombre de séances par type</div></div></div>
+            <div class="card-head"><div><h3 class="card-title">Répartition des séances</h3><div class="card-sub">${esc(scopeInfo.label)} • ${totalDonut} séance(s)</div></div></div>
             <div class="chart-box"><canvas id="chartSessionSplit"></canvas></div>
           </div>
         </div>
         <div class="grid-2-eq">
           <div class="card">
             <div class="card-head">
-              <div><h3 class="card-title">📅 Régularité — Séances par semaine</h3><div class="card-sub">Nombre de séances Muscu + Cardio (Lun → Dim)</div></div>
+              <div><h3 class="card-title">📅 Régularité — Séances ${granMeta.unit}</h3><div class="card-sub">${esc(scopeInfo.label)} • Muscu + Cardio</div></div>
               <span class="chip up">🔥 ${streakWeeks} sem. d'affilée</span>
             </div>
             <div class="chart-box sm"><canvas id="chartWeeklyFreq"></canvas></div>
           </div>
           <div class="card">
             <div class="card-head">
-              <div><h3 class="card-title">📆 Jours d'entraînement favoris</h3><div class="card-sub">Répartition de tes séances du Lundi au Dimanche</div></div>
+              <div><h3 class="card-title">📆 Jours d'entraînement favoris</h3><div class="card-sub">${esc(scopeInfo.label)} • Lundi → Dimanche</div></div>
               ${topDays.length?`<span class="chip blue">⭐ Top : ${topDays.join(", ")}</span>`:""}
             </div>
             <div class="chart-box sm"><canvas id="chartFavDays"></canvas></div>
@@ -467,8 +546,8 @@
         </div>
         <div class="grid-2-eq">
           <div class="card">
-            <div class="card-head"><h3 class="card-title">🏆 Derniers Records (PR)</h3></div>
-            <div class="mini-list">${recentPRs.map(p=>`<div class="mini-row clickable" onclick="openExercise('${esc(p.exercise)}')"><div><b>${esc(p.exercise)}</b><div class="card-sub">${esc(p.date)} • ${esc(p.format)}</div></div><div style="text-align:right;"><b>${p.maxWeight} kg</b><div class="card-sub">1RM ${p.best1RM} kg</div></div></div>`).join("")||'<div class="card-sub">Aucun PR enregistré pour le moment.</div>'}</div>
+            <div class="card-head"><h3 class="card-title">🏆 Records (PR) — ${esc(scopeInfo.label)}</h3></div>
+            <div class="mini-list">${recentPRs.map(p=>`<div class="mini-row clickable" onclick="openExercise('${esc(p.exercise)}')"><div><b>${esc(p.exercise)}</b><div class="card-sub">${esc(p.date)} • ${esc(p.format)}</div></div><div style="text-align:right;"><b>${p.maxWeight} kg</b><div class="card-sub">1RM ${p.best1RM} kg</div></div></div>`).join("")||'<div class="card-sub">Aucun PR sur cette période.</div>'}</div>
           </div>
           <div class="card">
             <div class="card-head"><h3 class="card-title">⚠️ Exercices à relancer</h3></div>
@@ -477,18 +556,23 @@
         </div>`;
 
       const ttStyle = { backgroundColor:"rgba(11,17,32,.96)", borderColor:"rgba(148,163,184,.28)", borderWidth:1, padding:12 };
-      if(isWeekMode){
+      if(isPeriodMode){
         appState.charts.wkTonnage = new Chart(document.getElementById("chartWeekTonnage"),{
           type:"bar",
-          data:{labels:tonnageWeeks.map(w=>shortFrDate(w.monday)),datasets:[{label:"Tonnage (kg)",data:tonnageWeeks.map(w=>Math.round(w.tonnage)),backgroundColor:"rgba(59,130,246,.72)",hoverBackgroundColor:"#10b981",borderRadius:7,borderSkipped:false}]},
+          data:{labels:buckets.map(b=>b.label),datasets:[{label:"Tonnage (kg)",data:buckets.map(b=>Math.round(b.tonnage)),backgroundColor:"rgba(59,130,246,.72)",hoverBackgroundColor:"#10b981",borderRadius:7,borderSkipped:false}]},
           options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...ttStyle,callbacks:{
-            title:i=>{const w=tonnageWeeks[i[0].dataIndex];return w?`Semaine du ${weekRangeLabel(w.monday)}`:"";},
+            title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},
             label:i=>`Tonnage total : ${Number(i.raw).toLocaleString("fr-FR")} kg`,
             afterBody:i=>{
-              const w=tonnageWeeks[i[0].dataIndex]; if(!w) return [];
-              const avg=w.muscu.length?Math.round(w.tonnage/w.muscu.length):0;
-              const lines=[`Séances muscu : ${w.muscu.length} (moy. ${avg.toLocaleString("fr-FR")} kg / séance)`,`Volume : ${w.reps.toLocaleString("fr-FR")} reps • ${w.sets} séries`];
-              if(w.muscu.length){lines.push("—");w.muscu.forEach(s=>lines.push(`• ${shortFrDate(s.date)} : ${s.session.replace(/^Séance\s+\d+\s*:\s*/i,"")} (${Math.round(s.tonnage).toLocaleString("fr-FR")} kg)`));}
+              const b=buckets[i[0].dataIndex]; if(!b||!b.muscu.length) return ["Aucune séance muscu"];
+              const avg=Math.round(b.tonnage/b.muscu.length);
+              const lines=[`Séances muscu : ${b.muscu.length} (moy. ${avg.toLocaleString("fr-FR")} kg / séance)`,`Volume : ${b.reps.toLocaleString("fr-FR")} reps • ${b.sets} séries`,"—"];
+              if(gran==="week"){
+                b.muscu.forEach(s=>lines.push(`• ${shortFrDate(s.date)} : ${s.session.replace(/^Séance\s+\d+\s*:\s*/i,"")} (${Math.round(s.tonnage).toLocaleString("fr-FR")} kg)`));
+              } else {
+                const byT={}; b.muscu.forEach(s=>{const n=s.session.replace(/^Séance\s+\d+\s*:\s*/i,"");byT[n]=(byT[n]||0)+1;});
+                Object.entries(byT).forEach(([n,c])=>lines.push(`• ${n} : ${c} séance(s)`));
+              }
               return lines;
             }
           }}},scales:{y:{beginAtZero:true}}}
@@ -496,7 +580,7 @@
       } else {
         appState.charts.wkTonnage = new Chart(document.getElementById("chartWeekTonnage"),{
           type:"bar",
-          data:{labels:recentSessions.map(s=>shortFrDate(s.date)),datasets:[{label:"Tonnage séance (kg)",data:recentSessions.map(s=>Math.round(s.tonnage)),backgroundColor:recentSessions.map(s=>sessionColor(s.session)),borderRadius:7,borderSkipped:false}]},
+          data:{labels:recentSessions.map(s=>shortFrDate(s.date)),datasets:[{label:"Tonnage (kg)",data:recentSessions.map(s=>Math.round(s.tonnage)),backgroundColor:recentSessions.map(s=>sessionColor(s.session)),borderRadius:7,borderSkipped:false}]},
           options:{responsive:true,maintainAspectRatio:false,onClick:(_,els)=>{if(els.length&&recentSessions[els[0].index]) jumpToDate(recentSessions[els[0].index].date);},plugins:{legend:{display:false},tooltip:{...ttStyle,callbacks:{
             title:i=>{const s=recentSessions[i[0].dataIndex];return s?`${shortFrDate(s.date)} — ${s.session}`:"";},
             label:i=>`Tonnage : ${Number(i.raw).toLocaleString("fr-FR")} kg`,
@@ -509,13 +593,15 @@
       appState.charts.sessSplit = new Chart(document.getElementById("chartSessionSplit"),{
         type:"doughnut",
         data:{labels:sLabels,datasets:[{data:sLabels.map(k=>sessCounts[k]),backgroundColor:sLabels.map(k=>sessionColor(k)),borderColor:"#101829",borderWidth:3}]},
-        options:{responsive:true,maintainAspectRatio:false,cutout:"66%",plugins:{legend:{position:"bottom",labels:{padding:14,boxWidth:11}}}}
+        options:{responsive:true,maintainAspectRatio:false,cutout:"66%",plugins:{legend:{position:"bottom",labels:{padding:14,boxWidth:11}},tooltip:{...ttStyle,callbacks:{
+          label:i=>{const v=Number(i.raw)||0, pct=totalDonut?Math.round((v/totalDonut)*100):0; return `${i.label} : ${v} séance(s) (${pct} %)`; }
+        }}}}
       });
 
       appState.charts.weeklyFreq = new Chart(document.getElementById("chartWeeklyFreq"),{
         type:"bar",
-        data:{labels:regSlice.map(w=>shortFrDate(w.monday)),datasets:[{label:"Muscu",data:regSlice.map(w=>w.muscu.length),backgroundColor:"#10b981",borderRadius:5,stack:"s"},{label:"Cardio",data:regSlice.map(w=>w.cardio),backgroundColor:"#3b82f6",borderRadius:5,stack:"s"}]},
-        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{title:i=>{const w=regSlice[i[0].dataIndex];return w?`Semaine du ${weekRangeLabel(w.monday)}`:"";},afterBody:i=>{const w=regSlice[i[0].dataIndex];return w?[`Total : ${w.muscu.length+w.cardio} séance(s)`]:[];}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
+        data:{labels:buckets.map(b=>b.label),datasets:[{label:"Muscu",data:buckets.map(b=>b.muscu.length),backgroundColor:"#10b981",borderRadius:5,stack:"s"},{label:"Cardio",data:buckets.map(b=>b.cardio),backgroundColor:"#3b82f6",borderRadius:5,stack:"s"}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},afterBody:i=>{const b=buckets[i[0].dataIndex];return b?[`Total : ${b.muscu.length+b.cardio} séance(s)`]:[];}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
       });
 
       appState.charts.favDays = new Chart(document.getElementById("chartFavDays"),{
@@ -528,8 +614,10 @@
     function openExercise(name){appState.selectedExercise=name;switchView("progression");}
     function jumpToDate(iso){const d=parseIso(iso);appState.calYear=d.getFullYear();appState.calMonth=d.getMonth();appState.selectedDate=iso;switchView("agenda");}
 
-    // ===== 2. PROGRESSION =====
+    // ===== 2. PROGRESSION (AVEC FILTRE TEMPOREL + AGRÉGATION MENSUELLE AUTO) =====
     function setProgGroupBy(mode){appState.progGroupBy=mode;localStorage.setItem(KEYS.PROG_GROUP,mode);renderProgression();}
+    function setProgRange(r){appState.progRange=r;localStorage.setItem(KEYS.PROG_RANGE,r);renderProgression();}
+
     function buildProgressionSelectOptions(catalog) {
       let selectedMarked=false;
       if(appState.progGroupBy==="session"&&Array.isArray(appState.data?.program)&&appState.data.program.length){
@@ -555,42 +643,77 @@
       const catalog=(appState.data.exercises||[]).filter(e=>appState.showArchived||!e.archived);
       if(!catalog.some(e=>e.name===appState.selectedExercise)&&catalog.length) appState.selectedExercise=catalog[0].name;
       const exMeta=catalog.find(e=>e.name===appState.selectedExercise)||{};
-      const rowsAsc=(appState.data.history||[]).filter(h=>h.exercise.toLowerCase()===(appState.selectedExercise||"").toLowerCase()).sort((a,b)=>a.date.localeCompare(b.date));
-      const latest=rowsAsc[rowsAsc.length-1], first=rowsAsc[0];
+      const allRowsAsc=(appState.data.history||[]).filter(h=>h.exercise.toLowerCase()===(appState.selectedExercise||"").toLowerCase()).sort((a,b)=>a.date.localeCompare(b.date));
+
+      let rowsAsc=allRowsAsc;
+      if(appState.progRange==="12") rowsAsc=allRowsAsc.slice(-12);
+      else if(appState.progRange==="90"||appState.progRange==="365"){
+        const d=new Date(); d.setDate(d.getDate()-Number(appState.progRange));
+        rowsAsc=allRowsAsc.filter(r=>r.date>=toIso(d));
+      }
+
+      // Agrégation mensuelle automatique si > 24 séances dans la fenêtre choisie
+      const monthlyAgg = rowsAsc.length > 24;
+      let chartPoints = rowsAsc.map(r=>({label:shortFrDate(r.date),title:`${r.date} — ${r.session}`,maxWeight:r.maxWeight,totalReps:r.totalReps,best1RM:r.best1RM,tonnage:r.tonnage,sub1:`Format : ${r.format}`,sub2:""}));
+      if(monthlyAgg){
+        const byM={};
+        rowsAsc.forEach(r=>{
+          const k=r.date.slice(0,7);
+          if(!byM[k]) byM[k]={k,maxW:0,max1RM:0,reps:0,ton:0,n:0};
+          byM[k].maxW=Math.max(byM[k].maxW,r.maxWeight);
+          byM[k].max1RM=Math.max(byM[k].max1RM,r.best1RM);
+          byM[k].reps+=r.totalReps; byM[k].ton+=r.tonnage; byM[k].n++;
+        });
+        chartPoints=Object.values(byM).sort((a,b)=>a.k.localeCompare(b.k)).map(b=>({
+          label:monthLabelShort(b.k), title:`${monthLabelFull(b.k)} (${b.n} séances)`,
+          maxWeight:b.maxW, totalReps:Math.round(b.reps/b.n), best1RM:b.max1RM, tonnage:Math.round(b.ton/b.n),
+          sub1:`Moy. par séance sur ${b.n} séance(s)`, sub2:""
+        }));
+      }
+
+      const latest=allRowsAsc[allRowsAsc.length-1], first=allRowsAsc[0];
       const delta1RM=(latest&&first&&first.best1RM>0)?(latest.best1RM-first.best1RM).toFixed(1):null;
 
       document.getElementById("contentRoot").innerHTML = `
-        <div class="card"><div class="card-head" style="margin-bottom:0;"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-          <div class="pill-group"><button class="pill-btn ${appState.progGroupBy==="session"?"active":""}" onclick="setProgGroupBy('session')">Par séance</button><button class="pill-btn ${appState.progGroupBy==="muscle"?"active":""}" onclick="setProgGroupBy('muscle')">Par muscle</button></div>
-          <select style="min-width:290px;" onchange="appState.selectedExercise=this.value;renderProgression();">${buildProgressionSelectOptions(catalog)}</select>
-          <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${appState.showArchived?"checked":""} onchange="appState.showArchived=this.checked;renderProgression();">Inclure archivés</label>
-        </div><div class="card-sub">Clique sur une légende pour afficher / masquer une série</div></div></div>
+        <div class="card"><div class="card-head" style="margin-bottom:0;">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div class="pill-group"><button class="pill-btn ${appState.progGroupBy==="session"?"active":""}" onclick="setProgGroupBy('session')">Par séance</button><button class="pill-btn ${appState.progGroupBy==="muscle"?"active":""}" onclick="setProgGroupBy('muscle')">Par muscle</button></div>
+            <select style="min-width:280px;" onchange="appState.selectedExercise=this.value;renderProgression();">${buildProgressionSelectOptions(catalog)}</select>
+            <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${appState.showArchived?"checked":""} onchange="appState.showArchived=this.checked;renderProgression();">Inclure archivés</label>
+          </div>
+          <div class="pill-group">
+            <button class="pill-btn ${appState.progRange==="12"?"active":""}" onclick="setProgRange('12')">12 dern.</button>
+            <button class="pill-btn ${appState.progRange==="90"?"active":""}" onclick="setProgRange('90')">3 mois</button>
+            <button class="pill-btn ${appState.progRange==="365"?"active":""}" onclick="setProgRange('365')">1 an</button>
+            <button class="pill-btn ${appState.progRange==="all"?"active":""}" onclick="setProgRange('all')">Tout</button>
+          </div>
+        </div></div>
         <div class="kpi-grid cols-4">
           <div class="kpi-card"><div class="kpi-label">Record Charge Max</div><div class="kpi-val">${esc(exMeta.maxLoad||"—")}</div><div class="kpi-sub">${esc(exMeta.category||"")}${exMeta.muscleGroup?" • "+esc(formatMusclesText(exMeta.muscleGroup)):""}</div></div>
           <div class="kpi-card violet"><div class="kpi-label">Meilleur 1RM estimé</div><div class="kpi-val">${exMeta.best1RM?exMeta.best1RM+" kg":"—"}</div><div class="kpi-sub">${delta1RM!==null?(Number(delta1RM)>=0?"+":"")+delta1RM+" kg vs 1ère séance":"Formule d'Epley"}</div></div>
-          <div class="kpi-card green"><div class="kpi-label">Séances réalisées</div><div class="kpi-val">${rowsAsc.length}</div><div class="kpi-sub">Dernière : ${latest?latest.date:"—"}</div></div>
+          <div class="kpi-card green"><div class="kpi-label">Séances réalisées</div><div class="kpi-val">${allRowsAsc.length}</div><div class="kpi-sub">Dernière : ${latest?latest.date:"—"}</div></div>
           <div class="kpi-card amber"><div class="kpi-label">Statut actuel</div><div class="kpi-val" style="font-size:17px;margin-top:11px;">${esc(exMeta.status||"—")}</div><div class="kpi-sub">${esc(exMeta.lastFormat||"—")}</div></div>
         </div>
-        <div class="card"><div class="card-head"><div><h3 class="card-title">Double Progression — Charge Max (kg) & Répétitions</h3><div class="card-sub">${esc(appState.selectedExercise)} • Courbe bleue = poids soulevé • Barres vertes = reps totales à cette charge</div></div></div><div class="chart-box tall"><canvas id="chartDoubleProg"></canvas></div></div>
-        <div class="card"><div class="card-head"><div><h3 class="card-title">Force & Volume — 1RM estimé (kg) & Tonnage (kg)</h3><div class="card-sub">${esc(appState.selectedExercise)} • Courbe violette = force nette (1RM) • Barres cyan = volume total soulevé</div></div></div><div class="chart-box"><canvas id="chartForceVol"></canvas></div></div>
-        <div class="card"><div class="card-head"><h3 class="card-title">Historique détaillé de l'exercice</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th>Format</th><th class="num">Charge Max</th><th class="num">Reps</th><th class="num">Tonnage</th><th class="num">1RM est.</th><th>Statut</th></tr></thead><tbody>${[...rowsAsc].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td>${esc(r.format)}</td><td class="num"><b>${r.maxWeight} kg</b></td><td class="num">${r.totalReps}</td><td class="num">${r.tonnage} kg</td><td class="num">${r.best1RM?r.best1RM+" kg":"—"}</td><td><span class="chip ${statusChipClass(r.progression)}">${esc(r.progression||"—")}</span></td></tr>`).join("")||'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucune entrée trouvée.</td></tr>'}</tbody></table></div></div>`;
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Double Progression — Charge Max (kg) & Répétitions</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${monthlyAgg?"Regroupé par mois (pic de charge + moy. reps/séance)":"Courbe bleue = poids • Barres vertes = reps"}</div></div></div><div class="chart-box tall"><canvas id="chartDoubleProg"></canvas></div></div>
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Force & Volume — 1RM estimé (kg) & Tonnage (kg)</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${monthlyAgg?"Pic 1RM mensuel + tonnage moyen / séance":"Courbe violette = force nette (1RM) • Barres cyan = tonnage"}</div></div></div><div class="chart-box"><canvas id="chartForceVol"></canvas></div></div>
+        <div class="card"><div class="card-head"><h3 class="card-title">Historique détaillé (${rowsAsc.length} séance${rowsAsc.length>1?"s":""})</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th>Format</th><th class="num">Charge Max</th><th class="num">Reps</th><th class="num">Tonnage</th><th class="num">1RM est.</th><th>Statut</th></tr></thead><tbody>${[...rowsAsc].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td>${esc(r.format)}</td><td class="num"><b>${r.maxWeight} kg</b></td><td class="num">${r.totalReps}</td><td class="num">${r.tonnage} kg</td><td class="num">${r.best1RM?r.best1RM+" kg":"—"}</td><td><span class="chip ${statusChipClass(r.progression)}">${esc(r.progression||"—")}</span></td></tr>`).join("")||'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucune entrée sur cette plage.</td></tr>'}</tbody></table></div></div>`;
 
-      const labels=rowsAsc.map(r=>shortFrDate(r.date));
+      const labels=chartPoints.map(p=>p.label);
       const sharedTooltip=mode=>({backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:12,callbacks:{
-        title:i=>{const r=rowsAsc[i[0].dataIndex];return r?`${r.date} — ${r.session}`:"";},
-        afterBody:i=>{const r=rowsAsc[i[0].dataIndex];if(!r) return [];return [`Format : ${r.format}`,mode==="double"?`Tonnage : ${r.tonnage} kg • 1RM est. : ${r.best1RM||"—"} kg`:`Charge Max : ${r.maxWeight} kg • Reps : ${r.totalReps}`];}
+        title:i=>{const p=chartPoints[i[0].dataIndex];return p?p.title:"";},
+        afterBody:i=>{const p=chartPoints[i[0].dataIndex];if(!p) return [];return [p.sub1,mode==="double"?`Tonnage : ${p.tonnage} kg • 1RM : ${p.best1RM||"—"} kg`:`Charge Max : ${p.maxWeight} kg • Reps : ${p.totalReps}`];}
       }});
       appState.charts.doubleProg = new Chart(document.getElementById("chartDoubleProg"),{
         data:{labels,datasets:[
-          {type:"line",label:"Charge Max (kg)",data:rowsAsc.map(r=>r.maxWeight),borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.2,yAxisID:"y",order:1},
-          {type:"bar",label:"Répétitions totales",data:rowsAsc.map(r=>r.totalReps),backgroundColor:"rgba(16,185,129,.30)",hoverBackgroundColor:"rgba(16,185,129,.50)",borderColor:"#10b981",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}
+          {type:"line",label:"Charge Max (kg)",data:chartPoints.map(p=>p.maxWeight),borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.2,yAxisID:"y",order:1},
+          {type:"bar",label:monthlyAgg?"Reps moy. / séance":"Répétitions totales",data:chartPoints.map(p=>p.totalReps),backgroundColor:"rgba(16,185,129,.30)",hoverBackgroundColor:"rgba(16,185,129,.50)",borderColor:"#10b981",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}
         ]},
         options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("double")},scales:{y:{position:"left",grace:"15%",title:{display:true,text:"Charge Max (kg)",color:"#93c5fd"},ticks:{color:"#93c5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Répétitions",color:"#6ee7b7"},ticks:{color:"#6ee7b7"}}}}
       });
       appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"),{
         data:{labels,datasets:[
-          {type:"line",label:"1RM estimé (kg)",data:rowsAsc.map(r=>r.best1RM),borderColor:"#8b5cf6",backgroundColor:"#8b5cf6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.25,yAxisID:"y",order:1},
-          {type:"bar",label:"Tonnage (kg)",data:rowsAsc.map(r=>r.tonnage),backgroundColor:"rgba(56,189,248,.24)",hoverBackgroundColor:"rgba(56,189,248,.44)",borderColor:"#38bdf8",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}
+          {type:"line",label:"1RM estimé (kg)",data:chartPoints.map(p=>p.best1RM),borderColor:"#8b5cf6",backgroundColor:"#8b5cf6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.25,yAxisID:"y",order:1},
+          {type:"bar",label:monthlyAgg?"Tonnage moy. (kg)":"Tonnage (kg)",data:chartPoints.map(p=>p.tonnage),backgroundColor:"rgba(56,189,248,.24)",hoverBackgroundColor:"rgba(56,189,248,.44)",borderColor:"#38bdf8",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}
         ]},
         options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("force")},scales:{y:{position:"left",grace:"15%",title:{display:true,text:"1RM estimé (kg)",color:"#c4b5fd"},ticks:{color:"#c4b5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Tonnage (kg)",color:"#7dd3fc"},ticks:{color:"#7dd3fc"}}}}
       });
@@ -599,7 +722,7 @@
     // ===== 3. MUSCLES =====
     function setMuscleIncludeSec(flag){appState.muscleIncludeSec=flag;localStorage.setItem(KEYS.MUSCLE_SEC,flag?"1":"0");renderMuscles();}
     function renderMuscles() {
-      const hist=filteredHistory(), includeSec=appState.muscleIncludeSec;
+      const scopeInfo=getScopeInfo(), hist=filteredHistory(), includeSec=appState.muscleIncludeSec;
       const directSets={}, indirectSets={}, muscleTonnage={}, allMuscles=new Set();
       hist.forEach(h=>{
         const sc=h.sets?.length||0, {primary,secondary}=parseMuscles(h.muscleGroup);
@@ -613,13 +736,13 @@
       active.forEach(e=>{if(/🏆|🔥|💪/.test(e.status)) statusCounts["PR / Hausse"]++;else if(/🔻/.test(e.status)) statusCounts["Baisse"]++;else if(/⚠️|⏸️/.test(e.status)) statusCounts["Palier / Stagn."]++;else statusCounts["Nouveau"]++;});
 
       document.getElementById("contentRoot").innerHTML = `
-        <div class="card"><div class="card-head" style="margin-bottom:0;"><div><h3 class="card-title">Mode de calcul du volume musculaire</h3><div class="card-sub">${includeSec?"Principal = 100 % • Secondaires = 50 % (norme hypertrophie)":"Seul le muscle principal (100 %) est comptabilisé"}</div></div><div class="pill-group"><button class="pill-btn ${includeSec?"active":""}" onclick="setMuscleIncludeSec(true)">Avec secondaires (50 %)</button><button class="pill-btn ${!includeSec?"active":""}" onclick="setMuscleIncludeSec(false)">Principal seul</button></div></div></div>
+        <div class="card"><div class="card-head" style="margin-bottom:0;"><div><h3 class="card-title">Mode de calcul — ${esc(scopeInfo.label)}</h3><div class="card-sub">${includeSec?"Principal = 100 % • Secondaires = 50 % (norme hypertrophie)":"Seul le muscle principal (100 %) est comptabilisé"}</div></div><div class="pill-group"><button class="pill-btn ${includeSec?"active":""}" onclick="setMuscleIncludeSec(true)">Avec secondaires (50 %)</button><button class="pill-btn ${!includeSec?"active":""}" onclick="setMuscleIncludeSec(false)">Principal seul</button></div></div></div>
         <div class="grid-2-eq">
-          <div class="card"><div class="card-head"><div><h3 class="card-title">Radar d'équilibre musculaire</h3><div class="card-sub">${includeSec?"Total effectif (bleu/vert) vs séries directes seules (pointillés)":"Séries directes sur la période choisie"}</div></div></div><div class="chart-box tall"><canvas id="chartRadar"></canvas></div></div>
+          <div class="card"><div class="card-head"><div><h3 class="card-title">Radar d'équilibre musculaire</h3><div class="card-sub">${esc(scopeInfo.label)} • ${includeSec?"Total effectif vs directes seules":"Séries directes"}</div></div></div><div class="chart-box tall"><canvas id="chartRadar"></canvas></div></div>
           <div class="card"><div class="card-head"><div><h3 class="card-title">Statut de tes ${active.length} exercices actifs</h3><div class="card-sub">Dynamique actuelle</div></div></div><div class="chart-box tall"><canvas id="chartStatus"></canvas></div></div>
         </div>
-        <div class="card"><div class="card-head"><div><h3 class="card-title">Volume détaillé par groupe musculaire</h3><div class="card-sub">${includeSec?"Barre bleu/vert = direct • Barre violette = indirect (50 %)":"Séries directes & tonnage cumulé"}</div></div></div>
-          ${rows.map(r=>{const dP=maxSets>0?(r.direct/maxSets)*100:0,iP=maxSets>0?(r.indirect/maxSets)*100:0,det=includeSec&&r.indirect>0?`${formatSetsVal(r.total)} séries (${r.direct} dir. + ${formatSetsVal(r.indirect)} indir.)`:`${formatSetsVal(r.total)} séries`,ton=r.tonnage>0?` • ${Math.round(r.tonnage).toLocaleString("fr-FR")} kg`:"";return `<div class="bar-item"><div class="bar-head"><span><b>${esc(r.muscle)}</b></span><span style="color:var(--muted);">${det}${ton}</span></div><div class="bar-track"><div class="bar-fill" style="width:${dP.toFixed(1)}%"></div>${iP>0?`<div class="bar-fill sec" style="width:${iP.toFixed(1)}%"></div>`:""}</div></div>`;}).join("")}
+        <div class="card"><div class="card-head"><div><h3 class="card-title">Volume détaillé — ${esc(scopeInfo.label)}</h3><div class="card-sub">${includeSec?"Barre bleu/vert = direct • Barre violette = indirect (50 %)":"Séries directes & tonnage cumulé"}</div></div></div>
+          ${rows.map(r=>{const dP=maxSets>0?(r.direct/maxSets)*100:0,iP=maxSets>0?(r.indirect/maxSets)*100:0,det=includeSec&&r.indirect>0?`${formatSetsVal(r.total)} séries (${r.direct} dir. + ${formatSetsVal(r.indirect)} indir.)`:`${formatSetsVal(r.total)} séries`,ton=r.tonnage>0?` • ${Math.round(r.tonnage).toLocaleString("fr-FR")} kg`:"";return `<div class="bar-item"><div class="bar-head"><span><b>${esc(r.muscle)}</b></span><span style="color:var(--muted);">${det}${ton}</span></div><div class="bar-track"><div class="bar-fill" style="width:${dP.toFixed(1)}%"></div>${iP>0?`<div class="bar-fill sec" style="width:${iP.toFixed(1)}%"></div>`:""}</div></div>`;}).join("")||'<div class="card-sub">Aucune donnée sur cette période.</div>'}
         </div>`;
 
       const ds=[{label:includeSec?"Séries effectives (total)":"Séries directes",data:totalArr,backgroundColor:"rgba(59,130,246,.22)",borderColor:"#3b82f6",borderWidth:2.2,pointBackgroundColor:"#10b981"}];
@@ -648,7 +771,6 @@
       }
       const sel=appState.selectedDate, selM=sel?(muscuByDay[sel]||[]):[], selC=sel?(cardioByDay[sel]||[]):[], selG={};
       selM.forEach(r=>{if(!selG[r.session]) selG[r.session]=[];selG[r.session].push(r);});
-
       document.getElementById("contentRoot").innerHTML = `
         <div class="kpi-grid cols-4">
           <div class="kpi-card green"><div class="kpi-label">Jours actifs (${MONTHS_FR[m]})</div><div class="kpi-val">${mAct}</div><div class="kpi-sub">Objectif : 16 jours / mois</div></div>
@@ -668,12 +790,12 @@
 
     // ===== 5. CARDIO =====
     function renderCardio() {
-      const rows=[...filteredCardio()].sort((a,b)=>a.date.localeCompare(b.date));
+      const scopeInfo=getScopeInfo(), rows=[...filteredCardio()].sort((a,b)=>a.date.localeCompare(b.date));
       const tMin=Math.round(rows.reduce((a,r)=>a+r.duration,0)), tKm=rows.reduce((a,r)=>a+r.distance,0), tCal=rows.reduce((a,r)=>a+(r.calories||0),0);
       const hrR=rows.filter(r=>r.hr>0), avgHr=hrR.length?Math.round(hrR.reduce((a,r)=>a+r.hr,0)/hrR.length):0;
       document.getElementById("contentRoot").innerHTML = `
         <div class="kpi-grid cols-4">
-          <div class="kpi-card"><div class="kpi-label">Séances cardio</div><div class="kpi-val">${rows.length}</div><div class="kpi-sub">Total période</div></div>
+          <div class="kpi-card"><div class="kpi-label">Séances (${esc(scopeInfo.label)})</div><div class="kpi-val">${rows.length}</div><div class="kpi-sub">Total période</div></div>
           <div class="kpi-card green"><div class="kpi-label">Distance totale</div><div class="kpi-val">${tKm.toFixed(2)} km</div><div class="kpi-sub">Moy. ${rows.length?(tKm/rows.length).toFixed(2):0} km / séance</div></div>
           <div class="kpi-card amber"><div class="kpi-label">Temps total</div><div class="kpi-val">${formatDur(tMin)}</div><div class="kpi-sub">${tCal?tCal+" kcal brûlées":"Calories partielles"}</div></div>
           <div class="kpi-card rose"><div class="kpi-label">FC Moyenne</div><div class="kpi-val">${avgHr?avgHr+" bpm":"—"}</div><div class="kpi-sub">Sur ${hrR.length} séance(s) mesurée(s)</div></div>
@@ -682,7 +804,7 @@
           <div class="card"><div class="card-head"><h3 class="card-title">Distance (km) par séance</h3></div><div class="chart-box"><canvas id="chartCardioDist"></canvas></div></div>
           <div class="card"><div class="card-head"><h3 class="card-title">Vitesse (km/h) & FC Moyenne</h3></div><div class="chart-box"><canvas id="chartCardioHr"></canvas></div></div>
         </div>
-        <div class="card"><div class="card-head"><h3 class="card-title">Historique Cardio</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activité</th><th class="num">Durée</th><th class="num">Distance</th><th class="num">Pente</th><th class="num">Vitesse</th><th>Allure</th><th class="num">Calories</th><th class="num">FC</th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td>${esc(r.activity)}</td><td class="num">${r.duration} min</td><td class="num">${r.distance?Number(r.distance).toFixed(2)+" km":"—"}</td><td class="num">${esc(r.incline||"—")}</td><td class="num">${r.speed?Number(r.speed).toFixed(1)+" km/h":"—"}</td><td>${esc(r.pace||"—")}</td><td class="num">${r.calories||"—"}</td><td class="num">${r.hr?r.hr+" bpm":"—"}</td></tr>`).join("")||'<tr><td colspan="9" style="text-align:center;color:var(--muted);">Aucune séance cardio.</td></tr>'}</tbody></table></div></div>`;
+        <div class="card"><div class="card-head"><h3 class="card-title">Historique Cardio — ${esc(scopeInfo.label)}</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activité</th><th class="num">Durée</th><th class="num">Distance</th><th class="num">Pente</th><th class="num">Vitesse</th><th>Allure</th><th class="num">Calories</th><th class="num">FC</th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td>${esc(r.activity)}</td><td class="num">${r.duration} min</td><td class="num">${r.distance?Number(r.distance).toFixed(2)+" km":"—"}</td><td class="num">${esc(r.incline||"—")}</td><td class="num">${r.speed?Number(r.speed).toFixed(1)+" km/h":"—"}</td><td>${esc(r.pace||"—")}</td><td class="num">${r.calories||"—"}</td><td class="num">${r.hr?r.hr+" bpm":"—"}</td></tr>`).join("")||'<tr><td colspan="9" style="text-align:center;color:var(--muted);">Aucune séance cardio sur cette période.</td></tr>'}</tbody></table></div></div>`;
       appState.charts.cDist = new Chart(document.getElementById("chartCardioDist"),{type:"bar",data:{labels:rows.map(r=>shortFrDate(r.date)),datasets:[{label:"Distance (km)",data:rows.map(r=>Number(r.distance.toFixed(2))),backgroundColor:"#3b82f6",borderRadius:7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
       appState.charts.cHr = new Chart(document.getElementById("chartCardioHr"),{type:"line",data:{labels:rows.map(r=>shortFrDate(r.date)),datasets:[{label:"Vitesse (km/h)",data:rows.map(r=>r.speed||null),borderColor:"#10b981",backgroundColor:"#10b981",yAxisID:"y",tension:.3},{label:"FC (bpm)",data:rows.map(r=>r.hr||null),borderColor:"#f43f5e",backgroundColor:"#f43f5e",yAxisID:"y1",tension:.3}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{position:"left",title:{display:true,text:"km/h"}},y1:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"bpm"}}}}});
     }
@@ -699,7 +821,7 @@
       }).sort((a,b)=>{const c=appState.histSort.col,d=appState.histSort.dir;return typeof a[c]==="number"&&typeof b[c]==="number"?(a[c]-b[c])*d:String(a[c]||"").localeCompare(String(b[c]||""),"fr")*d;});
     }
     function renderHistory() {
-      const all=filteredHistory(), sessions=["Tous",...new Set(all.map(r=>r.session))], mSet=new Set();
+      const scopeInfo=getScopeInfo(), all=filteredHistory(), sessions=["Tous",...new Set(all.map(r=>r.session))], mSet=new Set();
       all.forEach(r=>parseMuscles(r.muscleGroup).all.forEach(m=>mSet.add(m)));
       const muscles=["Tous",...[...mSet].sort((a,b)=>a.localeCompare(b,"fr"))];
       if(!muscles.includes(appState.histMuscle)) appState.histMuscle="Tous";
@@ -710,10 +832,10 @@
           <select onchange="appState.histSession=this.value;renderHistory();">${sessions.map(s=>`<option value="${esc(s)}" ${s===appState.histSession?"selected":""}>${esc(s)}</option>`).join("")}</select>
           <select onchange="appState.histMuscle=this.value;renderHistory();">${muscles.map(m=>`<option value="${esc(m)}" ${m===appState.histMuscle?"selected":""}>${esc(m)}</option>`).join("")}</select>
         </div><div style="display:flex;gap:8px;"><button class="btn ghost" onclick="exportCSV()">⬇ Export CSV</button><button class="btn ghost" onclick="exportJSON()">⬇ Export JSON</button></div></div></div>
-        <div class="card"><div class="card-head"><h3 class="card-title" id="histCount">${rows.length} entrées</h3></div><div class="table-wrap" id="histTableWrap">${buildHistTable(rows)}</div></div>`;
+        <div class="card"><div class="card-head"><h3 class="card-title" id="histCount">${rows.length} entrées (${esc(scopeInfo.label)})</h3></div><div class="table-wrap" id="histTableWrap">${buildHistTable(rows)}</div></div>`;
     }
-    function renderHistoryTableOnly(){const rows=getHistoryFilteredRows();document.getElementById("histCount").textContent=`${rows.length} entrées`;document.getElementById("histTableWrap").innerHTML=buildHistTable(rows);}
-    function buildHistTable(rows){return `<table><thead><tr><th onclick="sortHistory('date')">Date ↕</th><th onclick="sortHistory('session')">Séance ↕</th><th onclick="sortHistory('exercise')">Exercice ↕</th><th onclick="sortHistory('muscleGroup')">Muscles ↕</th><th>Format</th><th class="num" onclick="sortHistory('maxWeight')">Max ↕</th><th class="num" onclick="sortHistory('totalReps')">Reps ↕</th><th class="num" onclick="sortHistory('tonnage')">Tonnage ↕</th><th class="num" onclick="sortHistory('best1RM')">1RM ↕</th><th>Statut</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td><b style="cursor:pointer;color:#93c5fd;" onclick="openExercise('${esc(r.exercise)}')">${esc(r.exercise)}</b></td><td><div class="chips-wrap">${renderMuscleChips(r.muscleGroup)}</div></td><td>${esc(r.format)}</td><td class="num"><b>${r.maxWeight} kg</b></td><td class="num">${r.totalReps}</td><td class="num">${r.tonnage} kg</td><td class="num">${r.best1RM?r.best1RM+" kg":"—"}</td><td><span class="chip ${statusChipClass(r.progression)}">${esc(r.progression||"—")}</span></td></tr>`).join("")||'<tr><td colspan="10" style="text-align:center;color:var(--muted);">Aucun résultat.</td></tr>'}</tbody></table>`;}
+    function renderHistoryTableOnly(){const rows=getHistoryFilteredRows();document.getElementById("histCount").textContent=`${rows.length} entrées (${getScopeInfo().label})`;document.getElementById("histTableWrap").innerHTML=buildHistTable(rows);}
+    function buildHistTable(rows){return `<table><thead><tr><th onclick="sortHistory('date')">Date ↕</th><th onclick="sortHistory('session')">Séance ↕</th><th onclick="sortHistory('exercise')">Exercice ↕</th><th onclick="sortHistory('muscleGroup')">Muscles ↕</th><th>Format</th><th class="num" onclick="sortHistory('maxWeight')">Max ↕</th><th class="num" onclick="sortHistory('totalReps')">Reps ↕</th><th class="num" onclick="sortHistory('tonnage')">Tonnage ↕</th><th class="num" onclick="sortHistory('best1RM')">1RM ↕</th><th>Statut</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td><b style="cursor:pointer;color:#93c5fd;" onclick="openExercise('${esc(r.exercise)}')">${esc(r.exercise)}</b></td><td><div class="chips-wrap">${renderMuscleChips(r.muscleGroup)}</div></td><td>${esc(r.format)}</td><td class="num"><b>${r.maxWeight} kg</b></td><td class="num">${r.totalReps}</td><td class="num">${r.tonnage} kg</td><td class="num">${r.best1RM?r.best1RM+" kg":"—"}</td><td><span class="chip ${statusChipClass(r.progression)}">${esc(r.progression||"—")}</span></td></tr>`).join("")||'<tr><td colspan="10" style="text-align:center;color:var(--muted);">Aucun résultat sur cette période.</td></tr>'}</tbody></table>`;}
     function downloadFile(name,content,mime){const b=new Blob([content],{type:mime}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();URL.revokeObjectURL(a.href);}
     function exportCSV(){const rows=getHistoryFilteredRows(),head=["Date","Séance","Exercice","Muscles","Format","Charge Max (kg)","Reps","Tonnage (kg)","1RM estimé (kg)","Durée (min)","Statut"];downloadFile(`muscu-historique-${toIso(new Date())}.csv`,"\uFEFF"+[head.join(";"),...rows.map(r=>[r.date,r.session,r.exercise,r.muscleGroup,r.format,r.maxWeight,r.totalReps,r.tonnage,r.best1RM,r.duration,r.progression].map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";"))].join("\n"),"text/csv;charset=utf-8;");}
     function exportJSON(){downloadFile(`muscu-backup-${toIso(new Date())}.json`,JSON.stringify(appState.data,null,2),"application/json");}
@@ -743,38 +865,15 @@
     }
 
     function getAllMuscleChoices(){const s=new Set(DEFAULT_MUSCLES);(appState.data?.program||[]).forEach(p=>parseMuscles(p.muscleGroup).all.forEach(m=>s.add(m)));return [...s];}
-    function renderSecondaryPills(){
-      const primary=document.getElementById("exoMuscle").value; appState.modalSecondaries.delete(primary);
-      const choices=getAllMuscleChoices().filter(m=>m!=="Autre");
-      document.getElementById("exoSecGrid").innerHTML=choices.map((m,i)=>{const p=m===primary,c=!p&&appState.modalSecondaries.has(m);return `<span class="sec-pill ${c?"checked":""} ${p?"disabled":""}" onclick="toggleSecondaryPill(${i})">${c?"✓ ":"+ "}${esc(m)}</span>`;}).join("");
-    }
+    function renderSecondaryPills(){const primary=document.getElementById("exoMuscle").value;appState.modalSecondaries.delete(primary);const choices=getAllMuscleChoices().filter(m=>m!=="Autre");document.getElementById("exoSecGrid").innerHTML=choices.map((m,i)=>{const p=m===primary,c=!p&&appState.modalSecondaries.has(m);return `<span class="sec-pill ${c?"checked":""} ${p?"disabled":""}" onclick="toggleSecondaryPill(${i})">${c?"✓ ":"+ "}${esc(m)}</span>`;}).join("");}
     function toggleSecondaryPill(i){const m=getAllMuscleChoices().filter(x=>x!=="Autre")[i];if(!m||m===document.getElementById("exoMuscle").value) return;if(appState.modalSecondaries.has(m)) appState.modalSecondaries.delete(m);else appState.modalSecondaries.add(m);renderSecondaryPills();}
     function syncSecondaryPills(){renderSecondaryPills();}
     function onExoNameInput(val){if(document.getElementById("exoRowIndex").value) return;const f=(appState.data?.program||[]).find(p=>p.name.toLowerCase()===String(val||"").trim().toLowerCase());if(!f) return;const pm=parseMuscles(f.muscleGroup);if(f.category) document.getElementById("exoCategory").value=f.category;document.getElementById("exoMuscle").value=pm.primary;appState.modalSecondaries=new Set(pm.secondary);renderSecondaryPills();}
-    function populateExoModalSelects(sess,cat,mStr){
-      const sessions=appState.data?.sessions||[], prog=appState.data?.program||[], pm=parseMuscles(mStr);
-      const cats=[...new Set([...DEFAULT_CATEGORIES,...prog.map(p=>p.category).filter(Boolean)])];
-      const names=[...new Set(prog.map(p=>p.name))].sort((a,b)=>a.localeCompare(b,"fr"));
-      document.getElementById("exoSession").innerHTML=sessions.map(s=>`<option value="${esc(s)}" ${s===sess?"selected":""}>${esc(s)}</option>`).join("");
-      document.getElementById("exoCategory").innerHTML=cats.map(c=>`<option value="${esc(c)}" ${c===cat?"selected":""}>${esc(c)}</option>`).join("");
-      document.getElementById("exoMuscle").innerHTML=getAllMuscleChoices().map(m=>`<option value="${esc(m)}" ${m===pm.primary?"selected":""}>${esc(m)}</option>`).join("");
-      document.getElementById("exoCatalogSuggestions").innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join("");
-      appState.modalSecondaries=new Set(pm.secondary); renderSecondaryPills();
-    }
+    function populateExoModalSelects(sess,cat,mStr){const sessions=appState.data?.sessions||[],prog=appState.data?.program||[],pm=parseMuscles(mStr),cats=[...new Set([...DEFAULT_CATEGORIES,...prog.map(p=>p.category).filter(Boolean)])],names=[...new Set(prog.map(p=>p.name))].sort((a,b)=>a.localeCompare(b,"fr"));document.getElementById("exoSession").innerHTML=sessions.map(s=>`<option value="${esc(s)}" ${s===sess?"selected":""}>${esc(s)}</option>`).join("");document.getElementById("exoCategory").innerHTML=cats.map(c=>`<option value="${esc(c)}" ${c===cat?"selected":""}>${esc(c)}</option>`).join("");document.getElementById("exoMuscle").innerHTML=getAllMuscleChoices().map(m=>`<option value="${esc(m)}" ${m===pm.primary?"selected":""}>${esc(m)}</option>`).join("");document.getElementById("exoCatalogSuggestions").innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join("");appState.modalSecondaries=new Set(pm.secondary);renderSecondaryPills();}
     function openAddExerciseModal(){document.getElementById("exoModalTitle").textContent="➕ Nouvel exercice";document.getElementById("exoModalSub").textContent="L'exercice sera ajouté directement à la séance.";document.getElementById("exoRowIndex").value="";document.getElementById("exoOldName").value="";document.getElementById("exoName").value="";document.getElementById("exoSessionWrap").classList.remove("hidden");document.getElementById("exoRenameWrap").classList.add("hidden");populateExoModalSelects(appState.progSession,"Machine guidée","Pectoraux");document.getElementById("exoModal").classList.remove("hidden");setTimeout(()=>document.getElementById("exoName").focus(),50);}
     function openEditExerciseModal(row){const it=findProgItem(row);if(!it) return;document.getElementById("exoModalTitle").textContent="✏️ Modifier l'exercice";document.getElementById("exoModalSub").textContent=`Séance : ${it.session}`;document.getElementById("exoRowIndex").value=String(it.rowIndex);document.getElementById("exoOldName").value=it.name;document.getElementById("exoName").value=it.name;document.getElementById("exoSessionWrap").classList.add("hidden");document.getElementById("exoRenameWrap").classList.remove("hidden");document.getElementById("exoRenameHistory").checked=true;populateExoModalSelects(it.session,it.category||"Machine guidée",it.muscleGroup||"Autre");document.getElementById("exoModal").classList.remove("hidden");setTimeout(()=>document.getElementById("exoName").focus(),50);}
     function closeExoModal(){document.getElementById("exoModal").classList.add("hidden");}
-    async function submitExoModal(){
-      const row=document.getElementById("exoRowIndex").value, oldName=document.getElementById("exoOldName").value, session=document.getElementById("exoSession").value||appState.progSession, name=document.getElementById("exoName").value.trim(), category=document.getElementById("exoCategory").value, primary=document.getElementById("exoMuscle").value;
-      const muscleGroup=[primary,...[...appState.modalSecondaries].filter(m=>m!==primary)].join(", "), renameHistory=document.getElementById("exoRenameHistory").checked;
-      if(!name){showDashToast("Indique un nom d'exercice.",true);return;}
-      const btn=document.getElementById("exoSaveBtn"); btn.disabled=true; btn.textContent="Enregistrement...";
-      try{
-        if(row){await apiPostDash("updateExercise",{rowIndex:Number(row),session:appState.progSession,oldName,name,category,muscleGroup,renameHistory});showDashToast(`✅ « ${name} » mis à jour !`);}
-        else{await apiPostDash("addExercise",{session,name,category,muscleGroup});appState.progSession=session;showDashToast(`✅ « ${name} » ajouté !`);}
-        closeExoModal(); renderProgram();
-      }catch(e){showDashToast("⚠️ "+e.message,true);}finally{btn.disabled=false;btn.textContent="Enregistrer";}
-    }
+    async function submitExoModal(){const row=document.getElementById("exoRowIndex").value,oldName=document.getElementById("exoOldName").value,session=document.getElementById("exoSession").value||appState.progSession,name=document.getElementById("exoName").value.trim(),category=document.getElementById("exoCategory").value,primary=document.getElementById("exoMuscle").value,muscleGroup=[primary,...[...appState.modalSecondaries].filter(m=>m!==primary)].join(", "),renameHistory=document.getElementById("exoRenameHistory").checked;if(!name){showDashToast("Indique un nom d'exercice.",true);return;}const btn=document.getElementById("exoSaveBtn");btn.disabled=true;btn.textContent="Enregistrement...";try{if(row){await apiPostDash("updateExercise",{rowIndex:Number(row),session:appState.progSession,oldName,name,category,muscleGroup,renameHistory});showDashToast(`✅ « ${name} » mis à jour !`);}else{await apiPostDash("addExercise",{session,name,category,muscleGroup});appState.progSession=session;showDashToast(`✅ « ${name} » ajouté !`);}closeExoModal();renderProgram();}catch(e){showDashToast("⚠️ "+e.message,true);}finally{btn.disabled=false;btn.textContent="Enregistrer";}}
     async function progToggleArchive(row,archived){const it=findProgItem(row);if(!it||appState.progBusy) return;appState.progBusy=true;renderProgram();try{await apiPostDash("toggleArchive",{rowIndex:it.rowIndex,session:it.session,name:it.name,archived});showDashToast(archived?`📦 « ${it.name} » archivé`:`♻️ « ${it.name} » réactivé`);}catch(e){showDashToast("⚠️ "+e.message,true);}finally{appState.progBusy=false;renderProgram();}}
     async function progMove(row,direction){const it=findProgItem(row);if(!it||appState.progBusy) return;appState.progBusy=true;renderProgram();try{await apiPostDash("moveExercise",{rowIndex:it.rowIndex,session:it.session,name:it.name,direction});showDashToast("↕️ Ordre mis à jour");}catch(e){showDashToast("⚠️ "+e.message,true);}finally{appState.progBusy=false;renderProgram();}}
     async function progDelete(row){const it=findProgItem(row);if(!it||appState.progBusy) return;if(!confirm(`Retirer « ${it.name} » de ${it.session} ?\n\nTon historique est conservé.`)) return;appState.progBusy=true;renderProgram();try{await apiPostDash("deleteExercise",{rowIndex:it.rowIndex,session:it.session,name:it.name});showDashToast(`🗑️ « ${it.name} » retiré`);}catch(e){showDashToast("⚠️ "+e.message,true);}finally{appState.progBusy=false;renderProgram();}}
