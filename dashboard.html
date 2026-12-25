@@ -576,7 +576,7 @@
       allSessionsAsc.forEach(s=>{const n=s.session||"Autre";sessCounts[n]=(sessCounts[n]||0)+1;});
       const totalDonut=Object.values(sessCounts).reduce((a,b)=>a+b,0);
       const recentPRs=hist.filter(h=>/record/i.test(h.progression)).slice(0,6);
-      const isPeriodMode=appState.tonnageMode!=="session", recentSessions=allSessionsAsc.slice(-12);
+      const isPeriodMode=appState.tonnageMode!=="session";
 
       document.getElementById("contentRoot").innerHTML = `
         <div class="kpi-grid">
@@ -589,10 +589,10 @@
         <div class="grid-2">
           <div class="card">
             <div class="card-head">
-              <div><h3 class="card-title">${isPeriodMode?`Tonnage ${granMeta.unit}`:"Tonnage des 12 dernières séances"}</h3><div class="card-sub">${esc(scopeInfo.label)} • ${isPeriodMode?"Survole une barre pour le détail complet":"Clique sur une barre pour ouvrir dans l'Agenda"}</div></div>
+              <div><h3 class="card-title">${isPeriodMode?`Tonnage ${granMeta.unit}`:"Tonnage par séance"}</h3><div class="card-sub">${esc(scopeInfo.label)} • ${isPeriodMode?"Survole une barre pour le détail complet":`${allSessionsAsc.length} séance(s) • Clique sur une barre pour ouvrir dans l'Agenda`}</div></div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span class="scroll-hint hidden" id="chartWeekTonnageHint"></span>
-                <div class="pill-group"><button class="pill-btn ${isPeriodMode?"active":""}" onclick="setTonnageMode('period')">${granMeta.btn}</button><button class="pill-btn ${!isPeriodMode?"active":""}" onclick="setTonnageMode('session')">Dernières séances</button></div>
+                <div class="pill-group"><button class="pill-btn ${isPeriodMode?"active":""}" onclick="setTonnageMode('period')">${granMeta.btn}</button><button class="pill-btn ${!isPeriodMode?"active":""}" onclick="setTonnageMode('session')">Par séance</button></div>
               </div>
             </div>
             <div class="chart-scroll"><div class="chart-scroll-inner"><canvas id="chartWeekTonnage"></canvas></div></div>
@@ -618,7 +618,7 @@
         </div>`;
 
       const ttStyle = { backgroundColor:"rgba(11,17,32,.96)", borderColor:"rgba(148,163,184,.28)", borderWidth:1, padding:12 };
-      applyChartScroll("chartWeekTonnage", isPeriodMode?buckets.length:recentSessions.length, 66, 12);
+      applyChartScroll("chartWeekTonnage", isPeriodMode?buckets.length:allSessionsAsc.length, 66, 12);
       if(isPeriodMode){
         appState.charts.wkTonnage = new Chart(document.getElementById("chartWeekTonnage"),{
           type:"bar",
@@ -639,11 +639,11 @@
       } else {
         appState.charts.wkTonnage = new Chart(document.getElementById("chartWeekTonnage"),{
           type:"bar",
-          data:{labels:recentSessions.map(s=>shortFrDate(s.date)),datasets:[{label:"Tonnage (kg)",data:recentSessions.map(s=>Math.round(s.tonnage)),backgroundColor:recentSessions.map(s=>sessionColor(s.session)),borderRadius:7,borderSkipped:false,maxBarThickness:52}]},
-          options:{responsive:true,maintainAspectRatio:false,onClick:(_,els)=>{if(els.length&&recentSessions[els[0].index]) jumpToDate(recentSessions[els[0].index].date);},plugins:{legend:{display:false},tooltip:{...ttStyle,callbacks:{
-            title:i=>{const s=recentSessions[i[0].dataIndex];return s?`${shortFrDate(s.date)} — ${s.session}`:"";},
+          data:{labels:allSessionsAsc.map(s=>shortFrDate(s.date)),datasets:[{label:"Tonnage (kg)",data:allSessionsAsc.map(s=>Math.round(s.tonnage)),backgroundColor:allSessionsAsc.map(s=>sessionColor(s.session)),borderRadius:7,borderSkipped:false,maxBarThickness:52}]},
+          options:{responsive:true,maintainAspectRatio:false,onClick:(_,els)=>{if(els.length&&allSessionsAsc[els[0].index]) jumpToDate(allSessionsAsc[els[0].index].date);},plugins:{legend:{display:false},tooltip:{...ttStyle,callbacks:{
+            title:i=>{const s=allSessionsAsc[i[0].dataIndex];return s?`${shortFrDate(s.date)} — ${s.session}`:"";},
             label:i=>`Tonnage : ${Number(i.raw).toLocaleString("fr-FR")} kg`,
-            afterBody:i=>{const s=recentSessions[i[0].dataIndex];if(!s) return [];const l=[`Volume : ${s.reps} reps • ${s.sets} séries • ${s.exos} exos`];if(s.duration) l.push(`Durée : ${formatDur(s.duration)}`);l.push("(Cliquer pour ouvrir dans l'Agenda)");return l;}
+            afterBody:i=>{const s=allSessionsAsc[i[0].dataIndex];if(!s) return [];const l=[`Volume : ${s.reps} reps • ${s.sets} séries • ${s.exos} exos`];if(s.duration) l.push(`Durée : ${formatDur(s.duration)}`);l.push("(Cliquer pour ouvrir dans l'Agenda)");return l;}
           }}},scales:{y:{beginAtZero:true}}}
         });
       }
@@ -1432,4 +1432,3 @@
   </script>
 </body>
 </html>
-```
