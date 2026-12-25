@@ -304,6 +304,12 @@
     Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     Chart.defaults.borderColor = "rgba(148,163,184,0.09)";
 
+    function scrollToTopNow() {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
+
     function syncStickyAxisVisibility(scroller) {
       const outer = scroller?.closest(".chart-scroll-outer");
       if (!outer) return;
@@ -396,7 +402,7 @@
       expandedMuscle: null, lastMuscleList: [],
       showArchived:false, calYear:nowD.getFullYear(), calMonth:nowD.getMonth(),
       selectedDate:null, histSearch:"", histSession:"Tous", histMuscle:"Tous",
-      histSort:{col:"date",dir:-1}, progSession:"", progStatusFilter:"all",
+      histSort:{col:"date",dir:-1}, progSession:ALL_SESSIONS_KEY, progStatusFilter:"all",
       progExpandedRows:new Set(), lastProgRowIds:[], progBusy:false, modalSecondaries:new Set()
     };
 
@@ -552,7 +558,7 @@
         if(!appState.scopeInit){appState.scopeYear=d.getFullYear();appState.scopeMonth=d.getMonth();appState.scopeInit=true;}
       }
       const sessions=appState.data?.sessions||[];
-      if(sessions.length && appState.progSession!==ALL_SESSIONS_KEY && (!appState.progSession||!sessions.includes(appState.progSession))) appState.progSession=sessions[0];
+      if(appState.progSession!==ALL_SESSIONS_KEY && (!appState.progSession||!sessions.includes(appState.progSession))) appState.progSession=ALL_SESSIONS_KEY;
       updateScopeUI();
     }
 
@@ -573,6 +579,8 @@
       document.getElementById("pageSub").textContent=TITLES[v][1];
       document.getElementById("periodFilter").classList.toggle("hidden",["agenda","program"].includes(v));
       render();
+      scrollToTopNow();
+      requestAnimationFrame(scrollToTopNow);
     }
     function openProgramAll(statusFilter="all") {
       appState.progSession=ALL_SESSIONS_KEY;
@@ -1277,7 +1285,7 @@
     function renderProgram() {
       const program=appState.data?.program, sessions=appState.data?.sessions||[];
       if(!Array.isArray(program)){document.getElementById("contentRoot").innerHTML=`<div class="card"><h3 class="card-title">🔄 Mise à jour requise</h3><p class="card-sub" style="margin:10px 0 14px;">Clique sur « Actualiser les données ».</p><button class="btn green" onclick="loadDashboard(true)">↻ Actualiser</button></div>`;return;}
-      if(appState.progSession!==ALL_SESSIONS_KEY && (!appState.progSession||!sessions.includes(appState.progSession))) appState.progSession=sessions[0]||ALL_SESSIONS_KEY;
+      if(appState.progSession!==ALL_SESSIONS_KEY && (!appState.progSession||!sessions.includes(appState.progSession))) appState.progSession=ALL_SESSIONS_KEY;
 
       const isAll=appState.progSession===ALL_SESSIONS_KEY;
       const filter=appState.progStatusFilter||"all";
