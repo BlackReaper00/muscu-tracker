@@ -303,7 +303,7 @@
       tonnageMode: localStorage.getItem(KEYS.TONNAGE_MODE) || "period",
       progGroupBy: localStorage.getItem(KEYS.PROG_GROUP) || "session",
       muscleIncludeSec: localStorage.getItem(KEYS.MUSCLE_SEC) !== "0",
-      muscleMetric: localStorage.getItem(KEYS.MUSCLE_METRIC) || "sets",
+      muscleMetric: localStorage.getItem(KEYS.MUSCLE_METRIC) === "tonnage" ? "tonnage" : "sets",
       expandedMuscle: null, lastMuscleList: [],
       showArchived:false, calYear:nowD.getFullYear(), calMonth:nowD.getMonth(),
       selectedDate:null, histSearch:"", histSession:"Tous", histMuscle:"Tous",
@@ -760,11 +760,13 @@
     }
 
     function setMuscleIncludeSec(flag){appState.muscleIncludeSec=flag;localStorage.setItem(KEYS.MUSCLE_SEC,flag?"1":"0");renderMuscles();}
-    function setMuscleMetric(m){appState.muscleMetric=m;localStorage.setItem(KEYS.MUSCLE_METRIC,m);renderMuscles();}
+    function setMuscleMetric(m){appState.muscleMetric=m==="tonnage"?"tonnage":"sets";localStorage.setItem(KEYS.MUSCLE_METRIC,appState.muscleMetric);renderMuscles();}
     function toggleMuscleDetail(idx){const m=appState.lastMuscleList[idx];if(!m) return;appState.expandedMuscle=appState.expandedMuscle===m?null:m;renderMuscles();}
 
     function renderMuscles() {
-      const scopeInfo=getScopeInfo(), hist=filteredHistory(), includeSec=appState.muscleIncludeSec, metric=appState.muscleMetric;
+      const scopeInfo=getScopeInfo(), hist=filteredHistory(), includeSec=appState.muscleIncludeSec;
+      if(appState.muscleMetric==="weekly"){appState.muscleMetric="sets";localStorage.setItem(KEYS.MUSCLE_METRIC,"sets");}
+      const metric=appState.muscleMetric==="tonnage"?"tonnage":"sets";
 
       let weeksSpan=1;
       if(scopeInfo.mode==="month") weeksSpan=new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate()/7;
@@ -792,9 +794,9 @@
         const totSets=r.dirSets+(includeSec?r.indSets:0);
         const totTon=r.dirTon+(includeSec?r.indTon:0);
         const perWk=totSets/weeksSpan, dirPerWk=r.dirSets/weeksSpan;
-        const val = metric==="tonnage"?totTon:metric==="weekly"?perWk:totSets;
-        const dirVal = metric==="tonnage"?r.dirTon:metric==="weekly"?dirPerWk:r.dirSets;
-        const indVal = includeSec?(metric==="tonnage"?r.indTon:metric==="weekly"?(r.indSets/weeksSpan):r.indSets):0;
+        const val = metric==="tonnage"?totTon:totSets;
+        const dirVal = metric==="tonnage"?r.dirTon:r.dirSets;
+        const indVal = includeSec?(metric==="tonnage"?r.indTon:r.indSets):0;
         const exList=Object.values(r.exos).sort((a,b)=>b.sets-a.sets);
         return {...r,totSets,totTon,perWk,dirPerWk,val,dirVal,indVal,exList};
       }).sort((a,b)=>b.val-a.val);
@@ -819,7 +821,7 @@
       const top3=rankedWk.slice(0,3);
       const low3=[...rankedWk].reverse().slice(0,3);
 
-      const metricTitle = metric==="tonnage"?"Tonnage (kg)":metric==="weekly"?"Séries / semaine":"Séries totales";
+      const metricTitle = metric==="tonnage"?"Tonnage (kg)":"Séries totales";
       const wkBadgeClass = w => w>=10&&w<=22?"up":w>=6?"blue":"warn";
 
       document.getElementById("contentRoot").innerHTML = `
@@ -827,12 +829,11 @@
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             <div class="pill-group" title="Métrique de classement & radar">
               <button class="pill-btn ${metric==="sets"?"active":""}" onclick="setMuscleMetric('sets')">Séries</button>
-              <button class="pill-btn ${metric==="weekly"?"active":""}" onclick="setMuscleMetric('weekly')">Séries / sem.</button>
               <button class="pill-btn ${metric==="tonnage"?"active":""}" onclick="setMuscleMetric('tonnage')">Tonnage (kg)</button>
             </div>
             <div class="pill-group" title="Prise en compte des muscles secondaires">
-              <button class="pill-btn ${includeSec?"active":""}" onclick="setMuscleIncludeSec(true)">Avec secondaires (50 %)</button>
-              <button class="pill-btn ${!includeSec?"active":""}" onclick="setMuscleIncludeSec(false)">Principal seul</button>
+              <button class="pill-btn ${!includeSec?"active":""}" onclick="setMuscleIncludeSec(false)">Principal</button>
+              <button class="pill-btn ${includeSec?"active":""}" onclick="setMuscleIncludeSec(true)">Secondaire (50%)</button>
             </div>
           </div>
           <div class="card-sub">${esc(scopeInfo.label)} • ${weeksSpan.toFixed(1).replace(".",",")} sem.</div>
