@@ -73,6 +73,15 @@
     .card-title{margin:0;font-size:15px;font-weight:800;letter-spacing:-.01em}
     .card-sub{font-size:12px;color:var(--muted)}
     .chart-box{position:relative;height:270px;width:100%}.chart-box.tall{height:340px}.chart-box.sm{height:230px}
+    .chart-scroll{width:100%;overflow-x:auto;overflow-y:hidden;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.36) rgba(11,17,32,.65)}
+    .chart-scroll::-webkit-scrollbar{height:8px}
+    .chart-scroll::-webkit-scrollbar-track{background:rgba(11,17,32,.65);border-radius:999px}
+    .chart-scroll::-webkit-scrollbar-thumb{background:rgba(148,163,184,.34);border-radius:999px}
+    .chart-scroll::-webkit-scrollbar-thumb:hover{background:rgba(59,130,246,.7)}
+    .chart-scroll-inner{position:relative;height:270px;width:100%;min-width:100%}
+    .chart-scroll-inner.tall{height:340px}
+    .chart-scroll-inner.sm{height:230px}
+    .scroll-hint{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.28);white-space:nowrap}
     select,input[type="text"],input[type="password"]{background:var(--sidebar);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;outline:none}
     select optgroup{background:#070b14;color:#38bdf8;font-weight:800;font-style:normal}
     select option{background:#0b1120;color:#f1f5f9;font-weight:600}
@@ -316,6 +325,30 @@
     const formatSigned = (n, unit="") => `${n>0?"+":""}${formatNum(n)}${unit}`;
     const formatTon = kg => kg>=10000 ? `${(kg/1000).toFixed(1).replace(".",",")} t` : `${Math.round(kg).toLocaleString("fr-FR")} kg`;
 
+    function applyChartScroll(canvasId, count, pxPerPoint=68, threshold=12) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return false;
+      const inner = canvas.parentElement;
+      const scroller = inner?.parentElement;
+      if (!inner || !scroller?.classList.contains("chart-scroll")) return false;
+      const targetW = count * pxPerPoint;
+      const needsScroll = count > threshold || (count > 5 && targetW > scroller.clientWidth);
+      inner.style.width = needsScroll ? `${Math.max(targetW, scroller.clientWidth)}px` : "100%";
+      const hint = document.getElementById(canvasId + "Hint");
+      if (hint) {
+        hint.classList.toggle("hidden", !needsScroll);
+        hint.textContent = `↔ Défiler (${count})`;
+      }
+      return needsScroll;
+    }
+    function scrollChartToEnd(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      const scroller = canvas?.parentElement?.parentElement;
+      if (scroller?.classList.contains("chart-scroll") && scroller.scrollWidth > scroller.clientWidth) {
+        requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
+      }
+    }
+
     function sessionColor(name) {
       const s=String(name||"").toLowerCase();
       if(s.includes("séance 1")||s.includes("pec")) return "#f59e0b";
@@ -557,14 +590,26 @@
           <div class="card">
             <div class="card-head">
               <div><h3 class="card-title">${isPeriodMode?`Tonnage ${granMeta.unit}`:"Tonnage des 12 dernières séances"}</h3><div class="card-sub">${esc(scopeInfo.label)} • ${isPeriodMode?"Survole une barre pour le détail complet":"Clique sur une barre pour ouvrir dans l'Agenda"}</div></div>
-              <div class="pill-group"><button class="pill-btn ${isPeriodMode?"active":""}" onclick="setTonnageMode('period')">${granMeta.btn}</button><button class="pill-btn ${!isPeriodMode?"active":""}" onclick="setTonnageMode('session')">Dernières séances</button></div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="scroll-hint hidden" id="chartWeekTonnageHint"></span>
+                <div class="pill-group"><button class="pill-btn ${isPeriodMode?"active":""}" onclick="setTonnageMode('period')">${granMeta.btn}</button><button class="pill-btn ${!isPeriodMode?"active":""}" onclick="setTonnageMode('session')">Dernières séances</button></div>
+              </div>
             </div>
-            <div class="chart-box"><canvas id="chartWeekTonnage"></canvas></div>
+            <div class="chart-scroll"><div class="chart-scroll-inner"><canvas id="chartWeekTonnage"></canvas></div></div>
           </div>
           <div class="card"><div class="card-head"><div><h3 class="card-title">Répartition des séances</h3><div class="card-sub">${esc(scopeInfo.label)} • ${totalDonut} séance(s)</div></div></div><div class="chart-box"><canvas id="chartSessionSplit"></canvas></div></div>
         </div>
         <div class="grid-2-eq">
-          <div class="card"><div class="card-head"><div><h3 class="card-title">📅 Régularité — Séances ${granMeta.unit}</h3><div class="card-sub">${esc(scopeInfo.label)} • Muscu + Cardio</div></div><span class="chip up">🔥 ${streakWeeks} sem. d'affilée</span></div><div class="chart-box sm"><canvas id="chartWeeklyFreq"></canvas></div></div>
+          <div class="card">
+            <div class="card-head">
+              <div><h3 class="card-title">📅 Régularité — Séances ${granMeta.unit}</h3><div class="card-sub">${esc(scopeInfo.label)} • Muscu + Cardio</div></div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="scroll-hint hidden" id="chartWeeklyFreqHint"></span>
+                <span class="chip up">🔥 ${streakWeeks} sem. d'affilée</span>
+              </div>
+            </div>
+            <div class="chart-scroll"><div class="chart-scroll-inner sm"><canvas id="chartWeeklyFreq"></canvas></div></div>
+          </div>
           <div class="card"><div class="card-head"><div><h3 class="card-title">📆 Jours d'entraînement favoris</h3><div class="card-sub">${esc(scopeInfo.label)} • Lundi → Dimanche</div></div>${topDays.length?`<span class="chip blue">⭐ Top : ${topDays.join(", ")}</span>`:""}</div><div class="chart-box sm"><canvas id="chartFavDays"></canvas></div></div>
         </div>
         <div class="grid-2-eq">
@@ -573,10 +618,11 @@
         </div>`;
 
       const ttStyle = { backgroundColor:"rgba(11,17,32,.96)", borderColor:"rgba(148,163,184,.28)", borderWidth:1, padding:12 };
+      applyChartScroll("chartWeekTonnage", isPeriodMode?buckets.length:recentSessions.length, 66, 12);
       if(isPeriodMode){
         appState.charts.wkTonnage = new Chart(document.getElementById("chartWeekTonnage"),{
           type:"bar",
-          data:{labels:buckets.map(b=>b.label),datasets:[{label:"Tonnage (kg)",data:buckets.map(b=>Math.round(b.tonnage)),backgroundColor:"rgba(59,130,246,.72)",hoverBackgroundColor:"#10b981",borderRadius:7,borderSkipped:false}]},
+          data:{labels:buckets.map(b=>b.label),datasets:[{label:"Tonnage (kg)",data:buckets.map(b=>Math.round(b.tonnage)),backgroundColor:"rgba(59,130,246,.72)",hoverBackgroundColor:"#10b981",borderRadius:7,borderSkipped:false,maxBarThickness:52}]},
           options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...ttStyle,callbacks:{
             title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},
             label:i=>`Tonnage total : ${Number(i.raw).toLocaleString("fr-FR")} kg`,
@@ -593,7 +639,7 @@
       } else {
         appState.charts.wkTonnage = new Chart(document.getElementById("chartWeekTonnage"),{
           type:"bar",
-          data:{labels:recentSessions.map(s=>shortFrDate(s.date)),datasets:[{label:"Tonnage (kg)",data:recentSessions.map(s=>Math.round(s.tonnage)),backgroundColor:recentSessions.map(s=>sessionColor(s.session)),borderRadius:7,borderSkipped:false}]},
+          data:{labels:recentSessions.map(s=>shortFrDate(s.date)),datasets:[{label:"Tonnage (kg)",data:recentSessions.map(s=>Math.round(s.tonnage)),backgroundColor:recentSessions.map(s=>sessionColor(s.session)),borderRadius:7,borderSkipped:false,maxBarThickness:52}]},
           options:{responsive:true,maintainAspectRatio:false,onClick:(_,els)=>{if(els.length&&recentSessions[els[0].index]) jumpToDate(recentSessions[els[0].index].date);},plugins:{legend:{display:false},tooltip:{...ttStyle,callbacks:{
             title:i=>{const s=recentSessions[i[0].dataIndex];return s?`${shortFrDate(s.date)} — ${s.session}`:"";},
             label:i=>`Tonnage : ${Number(i.raw).toLocaleString("fr-FR")} kg`,
@@ -601,6 +647,7 @@
           }}},scales:{y:{beginAtZero:true}}}
         });
       }
+      scrollChartToEnd("chartWeekTonnage");
 
       const sLabels=Object.keys(sessCounts);
       appState.charts.sessSplit = new Chart(document.getElementById("chartSessionSplit"),{
@@ -608,11 +655,13 @@
         data:{labels:sLabels,datasets:[{data:sLabels.map(k=>sessCounts[k]),backgroundColor:sLabels.map(k=>sessionColor(k)),borderColor:"#101829",borderWidth:3}]},
         options:{responsive:true,maintainAspectRatio:false,cutout:"66%",plugins:{legend:{position:"bottom",labels:{padding:14,boxWidth:11}},tooltip:{...ttStyle,callbacks:{label:i=>{const v=Number(i.raw)||0,pct=totalDonut?Math.round((v/totalDonut)*100):0;return `${i.label} : ${v} séance(s) (${pct} %)`;}}}}}
       });
+      applyChartScroll("chartWeeklyFreq", buckets.length, 58, 10);
       appState.charts.weeklyFreq = new Chart(document.getElementById("chartWeeklyFreq"),{
         type:"bar",
-        data:{labels:buckets.map(b=>b.label),datasets:[{label:"Muscu",data:buckets.map(b=>b.muscu.length),backgroundColor:"#10b981",borderRadius:5,stack:"s"},{label:"Cardio",data:buckets.map(b=>b.cardio),backgroundColor:"#3b82f6",borderRadius:5,stack:"s"}]},
+        data:{labels:buckets.map(b=>b.label),datasets:[{label:"Muscu",data:buckets.map(b=>b.muscu.length),backgroundColor:"#10b981",borderRadius:5,stack:"s",maxBarThickness:46},{label:"Cardio",data:buckets.map(b=>b.cardio),backgroundColor:"#3b82f6",borderRadius:5,stack:"s",maxBarThickness:46}]},
         options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},afterBody:i=>{const b=buckets[i[0].dataIndex];return b?[`Total : ${b.muscu.length+b.cardio} séance(s)`]:[];}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
       });
+      scrollChartToEnd("chartWeeklyFreq");
       appState.charts.favDays = new Chart(document.getElementById("chartFavDays"),{
         type:"bar",
         data:{labels:DAYS_FR,datasets:[{label:"Muscu",data:dowMuscu,backgroundColor:"#10b981",borderRadius:5,stack:"d"},{label:"Cardio",data:dowCardio,backgroundColor:"#3b82f6",borderRadius:5,stack:"d"}]},
@@ -665,6 +714,9 @@
       const latest=rowsAsc[rowsAsc.length-1]||allRowsAsc[allRowsAsc.length-1], first=refRows[0], lastRef=refRows[refRows.length-1];
       const delta1RM=(lastRef&&first&&first.best1RM>0&&refRows.length>=2)?(lastRef.best1RM-first.best1RM).toFixed(1):null;
       const deltaLabel=rowsAsc.length>=2&&scopeInfo.mode!=="all"?"vs début de période":"vs 1ère séance";
+      const hasWeight=chartPoints.some(p=>(p.maxWeight||0)>0);
+      const has1RM=chartPoints.some(p=>(p.best1RM||0)>0);
+      const hasTon=chartPoints.some(p=>(p.tonnage||0)>0);
 
       document.getElementById("contentRoot").innerHTML = `
         <div class="card"><div class="card-head" style="margin-bottom:0;">
@@ -681,14 +733,30 @@
           <div class="kpi-card green"><div class="kpi-label">Séances (${esc(scopeInfo.label)})</div><div class="kpi-val">${rowsAsc.length}</div><div class="kpi-sub">${scopeInfo.mode!=="all"?"Sur "+allRowsAsc.length+" au total • ":""}Dernière : ${latest?latest.date:"—"}</div></div>
           <div class="kpi-card amber"><div class="kpi-label">Statut actuel</div><div class="kpi-val" style="font-size:17px;margin-top:11px;">${esc(exMeta.status||"—")}</div><div class="kpi-sub">${esc(exMeta.lastFormat||"—")}</div></div>
         </div>
-        <div class="card"><div class="card-head"><div><h3 class="card-title">Double Progression — Charge Max (kg) & Répétitions</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • ${monthlyAgg?"Regroupé par mois (pic de charge + moy. reps/séance)":"Courbe bleue = poids • Barres vertes = reps"}</div></div></div><div class="chart-box tall"><canvas id="chartDoubleProg"></canvas></div></div>
-        <div class="card"><div class="card-head"><div><h3 class="card-title">Force & Volume — 1RM estimé (kg) & Tonnage (kg)</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • ${monthlyAgg?"Pic 1RM mensuel + tonnage moyen / séance":"Courbe violette = force nette (1RM) • Barres cyan = tonnage"}</div></div></div><div class="chart-box"><canvas id="chartForceVol"></canvas></div></div>
+        <div class="card">
+          <div class="card-head">
+            <div><h3 class="card-title">Double Progression — Charge Max (kg) & Répétitions</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • ${monthlyAgg?"Regroupé par mois (pic de charge + moy. reps/séance)":"Courbe bleue = poids • Barres vertes = reps"}</div></div>
+            <span class="scroll-hint hidden" id="chartDoubleProgHint"></span>
+          </div>
+          <div class="chart-scroll"><div class="chart-scroll-inner tall"><canvas id="chartDoubleProg"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h3 class="card-title">Force & Volume — 1RM estimé (kg) & Tonnage (kg)</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • ${monthlyAgg?"Pic 1RM mensuel + tonnage moyen / séance":"Courbe violette = force nette (1RM) • Barres cyan = tonnage"}</div></div>
+            <span class="scroll-hint hidden" id="chartForceVolHint"></span>
+          </div>
+          <div class="chart-scroll"><div class="chart-scroll-inner"><canvas id="chartForceVol"></canvas></div></div>
+        </div>
         <div class="card"><div class="card-head"><h3 class="card-title">Historique détaillé (${rowsAsc.length} séance${rowsAsc.length>1?"s":""} • ${esc(scopeInfo.label)})</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th>Format</th><th class="num">Charge Max</th><th class="num">Reps</th><th class="num">Tonnage</th><th class="num">1RM est.</th><th>Statut</th></tr></thead><tbody>${[...rowsAsc].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td>${esc(r.format)}</td><td class="num"><b>${r.maxWeight} kg</b></td><td class="num">${r.totalReps}</td><td class="num">${r.tonnage} kg</td><td class="num">${r.best1RM?r.best1RM+" kg":"—"}</td><td><span class="chip ${statusChipClass(r.progression)}">${esc(r.progression||"—")}</span></td></tr>`).join("")||'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucune entrée sur cette période.</td></tr>'}</tbody></table></div></div>`;
 
       const labels=chartPoints.map(p=>p.label);
       const sharedTooltip=mode=>({backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:12,callbacks:{title:i=>{const p=chartPoints[i[0].dataIndex];return p?p.title:"";},afterBody:i=>{const p=chartPoints[i[0].dataIndex];if(!p) return [];return [p.sub1,mode==="double"?`Tonnage : ${p.tonnage} kg • 1RM : ${p.best1RM||"—"} kg`:`Charge Max : ${p.maxWeight} kg • Reps : ${p.totalReps}`];}}});
-      appState.charts.doubleProg = new Chart(document.getElementById("chartDoubleProg"),{data:{labels,datasets:[{type:"line",label:"Charge Max (kg)",data:chartPoints.map(p=>p.maxWeight),borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.2,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Reps moy. / séance":"Répétitions totales",data:chartPoints.map(p=>p.totalReps),backgroundColor:"rgba(16,185,129,.30)",hoverBackgroundColor:"rgba(16,185,129,.50)",borderColor:"#10b981",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("double")},scales:{y:{position:"left",grace:"15%",title:{display:true,text:"Charge Max (kg)",color:"#93c5fd"},ticks:{color:"#93c5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Répétitions",color:"#6ee7b7"},ticks:{color:"#6ee7b7"}}}}});
-      appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"),{data:{labels,datasets:[{type:"line",label:"1RM estimé (kg)",data:chartPoints.map(p=>p.best1RM),borderColor:"#8b5cf6",backgroundColor:"#8b5cf6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.25,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Tonnage moy. (kg)":"Tonnage (kg)",data:chartPoints.map(p=>p.tonnage),backgroundColor:"rgba(56,189,248,.24)",hoverBackgroundColor:"rgba(56,189,248,.44)",borderColor:"#38bdf8",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("force")},scales:{y:{position:"left",grace:"15%",title:{display:true,text:"1RM estimé (kg)",color:"#c4b5fd"},ticks:{color:"#c4b5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Tonnage (kg)",color:"#7dd3fc"},ticks:{color:"#7dd3fc"}}}}});
+      applyChartScroll("chartDoubleProg", chartPoints.length, 74, 14);
+      appState.charts.doubleProg = new Chart(document.getElementById("chartDoubleProg"),{data:{labels,datasets:[{type:"line",label:"Charge Max (kg)",data:chartPoints.map(p=>p.maxWeight),borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.2,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Reps moy. / séance":"Répétitions totales",data:chartPoints.map(p=>p.totalReps),backgroundColor:"rgba(16,185,129,.30)",hoverBackgroundColor:"rgba(16,185,129,.50)",borderColor:"#10b981",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("double")},scales:{y:{position:"left",min:0,...(hasWeight?{grace:"15%"}:{suggestedMax:10}),title:{display:true,text:"Charge Max (kg)",color:"#93c5fd"},ticks:{color:"#93c5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Répétitions",color:"#6ee7b7"},ticks:{color:"#6ee7b7"}}}}});
+      scrollChartToEnd("chartDoubleProg");
+      applyChartScroll("chartForceVol", chartPoints.length, 74, 14);
+      appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"),{data:{labels,datasets:[{type:"line",label:"1RM estimé (kg)",data:chartPoints.map(p=>p.best1RM),borderColor:"#8b5cf6",backgroundColor:"#8b5cf6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.25,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Tonnage moy. (kg)":"Tonnage (kg)",data:chartPoints.map(p=>p.tonnage),backgroundColor:"rgba(56,189,248,.24)",hoverBackgroundColor:"rgba(56,189,248,.44)",borderColor:"#38bdf8",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("force")},scales:{y:{position:"left",min:0,...(has1RM?{grace:"15%"}:{suggestedMax:10}),title:{display:true,text:"1RM estimé (kg)",color:"#c4b5fd"},ticks:{color:"#c4b5fd"}},y1:{position:"right",beginAtZero:true,...(hasTon?{grace:"10%"}:{suggestedMax:10}),grid:{drawOnChartArea:false},title:{display:true,text:"Tonnage (kg)",color:"#7dd3fc"},ticks:{color:"#7dd3fc"}}}}});
+      scrollChartToEnd("chartForceVol");
     }
 
     function setMuscleIncludeSec(flag){appState.muscleIncludeSec=flag;localStorage.setItem(KEYS.MUSCLE_SEC,flag?"1":"0");renderMuscles();}
@@ -897,12 +965,22 @@
           <div class="kpi-card rose"><div class="kpi-label">FC Moyenne</div><div class="kpi-val">${avgHr?avgHr+" bpm":"—"}</div><div class="kpi-sub">Sur ${hrR.length} séance(s) mesurée(s)</div></div>
         </div>
         <div class="grid-2-eq">
-          <div class="card"><div class="card-head"><h3 class="card-title">Distance (km) par séance</h3></div><div class="chart-box"><canvas id="chartCardioDist"></canvas></div></div>
-          <div class="card"><div class="card-head"><h3 class="card-title">Vitesse (km/h) & FC Moyenne</h3></div><div class="chart-box"><canvas id="chartCardioHr"></canvas></div></div>
+          <div class="card">
+            <div class="card-head"><h3 class="card-title">Distance (km) par séance</h3><span class="scroll-hint hidden" id="chartCardioDistHint"></span></div>
+            <div class="chart-scroll"><div class="chart-scroll-inner"><canvas id="chartCardioDist"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3 class="card-title">Vitesse (km/h) & FC Moyenne</h3><span class="scroll-hint hidden" id="chartCardioHrHint"></span></div>
+            <div class="chart-scroll"><div class="chart-scroll-inner"><canvas id="chartCardioHr"></canvas></div></div>
+          </div>
         </div>
         <div class="card"><div class="card-head"><h3 class="card-title">Historique Cardio — ${esc(scopeInfo.label)}</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activité</th><th class="num">Durée</th><th class="num">Distance</th><th class="num">Pente</th><th class="num">Vitesse</th><th>Allure</th><th class="num">Calories</th><th class="num">FC</th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td>${esc(r.activity)}</td><td class="num">${r.duration} min</td><td class="num">${r.distance?Number(r.distance).toFixed(2)+" km":"—"}</td><td class="num">${esc(r.incline||"—")}</td><td class="num">${r.speed?Number(r.speed).toFixed(1)+" km/h":"—"}</td><td>${esc(r.pace||"—")}</td><td class="num">${r.calories||"—"}</td><td class="num">${r.hr?r.hr+" bpm":"—"}</td></tr>`).join("")||'<tr><td colspan="9" style="text-align:center;color:var(--muted);">Aucune séance cardio sur cette période.</td></tr>'}</tbody></table></div></div>`;
-      appState.charts.cDist = new Chart(document.getElementById("chartCardioDist"),{type:"bar",data:{labels:rows.map(r=>shortFrDate(r.date)),datasets:[{label:"Distance (km)",data:rows.map(r=>Number(r.distance.toFixed(2))),backgroundColor:"#3b82f6",borderRadius:7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+      applyChartScroll("chartCardioDist", rows.length, 66, 8);
+      appState.charts.cDist = new Chart(document.getElementById("chartCardioDist"),{type:"bar",data:{labels:rows.map(r=>shortFrDate(r.date)),datasets:[{label:"Distance (km)",data:rows.map(r=>Number(r.distance.toFixed(2))),backgroundColor:"#3b82f6",borderRadius:7,maxBarThickness:52}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+      scrollChartToEnd("chartCardioDist");
+      applyChartScroll("chartCardioHr", rows.length, 66, 8);
       appState.charts.cHr = new Chart(document.getElementById("chartCardioHr"),{type:"line",data:{labels:rows.map(r=>shortFrDate(r.date)),datasets:[{label:"Vitesse (km/h)",data:rows.map(r=>r.speed||null),borderColor:"#10b981",backgroundColor:"#10b981",yAxisID:"y",tension:.3},{label:"FC (bpm)",data:rows.map(r=>r.hr||null),borderColor:"#f43f5e",backgroundColor:"#f43f5e",yAxisID:"y1",tension:.3}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{position:"left",title:{display:true,text:"km/h"}},y1:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"bpm"}}}}});
+      scrollChartToEnd("chartCardioHr");
     }
 
     function sortHistory(col){if(appState.histSort.col===col) appState.histSort.dir*=-1;else{appState.histSort.col=col;appState.histSort.dir=-1;}renderHistory();}
