@@ -312,6 +312,43 @@
     .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--emerald)); }
     .bar-fill.sec { background: rgba(139, 92, 246, 0.78); }
 
+    /* ===== MOBILE CALENDAR & ACCORDION ===== */
+    .mcal-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .mcal-title { font-size: 14px; font-weight: 800; text-transform: capitalize; }
+    .mcal-head, .mcal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .mcal-dow { text-align: center; font-size: 10px; font-weight: 800; color: var(--muted); padding-bottom: 4px; text-transform: uppercase; }
+    .mcal-day {
+      aspect-ratio: 1; border-radius: 9px; background: var(--surface); border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; padding: 2px;
+    }
+    .mcal-day.outside { opacity: 0.28; }
+    .mcal-day.has-data { color: var(--text); border-color: var(--border-strong); }
+    .mcal-day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .mcal-day.selected { background: rgba(16, 185, 129, 0.14); border-color: var(--emerald); color: #fff; }
+    .mcal-dots { display: flex; gap: 3px; height: 5px; align-items: center; }
+    .mcal-dot { width: 5px; height: 5px; border-radius: 50%; }
+    .mcal-dot.m { background: var(--emerald); }
+    .mcal-dot.c { background: var(--accent); }
+    .mcal-detail {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--text);
+    }
+
+    .sess-acc {
+      border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+      margin-bottom: 8px; overflow: hidden;
+    }
+    .sess-acc:last-child { margin-bottom: 0; }
+    .sess-acc-head {
+      width: 100%; background: transparent; border: none; color: var(--text);
+      padding: 11px 12px; display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; cursor: pointer; text-align: left;
+    }
+    .sess-acc-title { font-size: 13px; font-weight: 800; }
+    .sess-acc-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .sess-acc-body { padding: 0 12px 10px; border-top: 1px solid var(--border); }
+
     /* ===== FLOATING TIMER DOCK ===== */
     .timer-dock {
       position: fixed; left: 50%; transform: translateX(-50%);
@@ -320,7 +357,12 @@
       background: rgba(20, 29, 48, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border-strong); border-radius: 14px;
       padding: 8px 10px; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
-      overflow: hidden;
+      overflow: hidden; transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+    }
+    .timer-dock.finished {
+      background: rgba(6, 78, 59, 0.96);
+      border-color: rgba(16, 185, 129, 0.85);
+      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.35);
     }
     .timer-prog {
       position: absolute; top: 0; left: 0; height: 3px; width: 0%;
@@ -438,12 +480,13 @@
       </div>
 
       <div id="exoList" class="loader">Chargement de la séance...</div>
-      <div id="bonusList"></div>
 
-      <div class="finish-panel">
+      <div class="finish-panel" style="margin: 12px 0 6px;">
         <button class="btn-secondary" onclick="runAI()">Analyse</button>
         <button class="btn-primary" id="saveBtn" onclick="saveAll()">Terminer & Enregistrer</button>
       </div>
+
+      <div id="bonusList"></div>
     </section>
 
     <!-- ===== VUE CARDIO ===== -->
@@ -584,7 +627,11 @@
       cardioRecent: [],
       statsLoaded: false,
       dashboard: null,
-      statsMuscleFilter: "Tous"
+      statsMuscleFilter: "Tous",
+      statsCalYear: new Date().getFullYear(),
+      statsCalMonth: new Date().getMonth(),
+      statsSelectedDate: null,
+      statsOpenSessions: new Set()
     };
 
     let autoTimerEnabled = localStorage.getItem(KEYS.AUTO_TIMER) !== "0";
@@ -1266,27 +1313,101 @@
       }
     }
 
+    const MONTHS_FR = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+    const DAYS_FR = ["L","M","M","J","V","S","D"];
+
+    function shiftStatsMonth(delta) {
+      let m = state.statsCalMonth + delta, y = state.statsCalYear;
+      if (m < 0) { m = 11; y--; }
+      if (m > 11) { m = 0; y++; }
+      state.statsCalMonth = m; state.statsCalYear = y;
+      renderStats();
+    }
+    function selectStatsDay(iso) {
+      state.statsSelectedDate = iso;
+      renderStats();
+    }
+    function toggleStatsSession(sessKey) {
+      if (state.statsOpenSessions.has(sessKey)) state.statsOpenSessions.delete(sessKey);
+      else state.statsOpenSessions.add(sessKey);
+      renderStats();
+    }
+    function calcSessionDurationMin(rows) {
+      let maxDur = 0;
+      (rows || []).forEach(r => { if (Number(r.duration) > maxDur) maxDur = Number(r.duration); });
+      if (maxDur > 0) return Math.round(maxDur);
+      const r0 = (rows || []).find(r => r.startTime && r.endTime);
+      if (r0) {
+        const m1 = String(r0.startTime).match(/(\d{1,2}):(\d{2})/);
+        const m2 = String(r0.endTime).match(/(\d{1,2}):(\d{2})/);
+        if (m1 && m2) {
+          let diff = (Number(m2[1]) * 60 + Number(m2[2])) - (Number(m1[1]) * 60 + Number(m1[2]));
+          if (diff < 0) diff += 1440;
+          if (diff > 0 && diff < 360) return diff;
+        }
+      }
+      return 0;
+    }
+    function formatDurShort(min) {
+      min = Math.round(min || 0);
+      if (!min) return "";
+      return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}`;
+    }
+
     function renderStats() {
       const d = state.dashboard;
       if (!d) return;
       const s = d.summary;
 
-      const muscuDays = new Set((d.history || []).map(h => h.date));
-      const cardioDays = new Set((d.cardio || []).map(c => c.date));
-      const today = new Date(); today.setHours(0,0,0,0);
-      const start = new Date(today); start.setDate(start.getDate() - 83);
-      let hm = "";
-      for (let w = 0; w < 12; w++) {
-        hm += '<div class="hm-col">';
-        for (let i = 0; i < 7; i++) {
-          const cur = new Date(start); cur.setDate(start.getDate() + w * 7 + i);
-          const iso = `${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,"0")}-${String(cur.getDate()).padStart(2,"0")}`;
-          const m = muscuDays.has(iso), c = cardioDays.has(iso);
-          hm += `<div class="hm-cell ${m && c ? "mc" : m ? "m" : c ? "c" : ""}" title="${iso}"></div>`;
-        }
-        hm += '</div>';
+      const muscuByDay = {}, cardioByDay = {};
+      (d.history || []).forEach(h => { if (!muscuByDay[h.date]) muscuByDay[h.date] = []; muscuByDay[h.date].push(h); });
+      (d.cardio || []).forEach(c => { if (!cardioByDay[c.date]) cardioByDay[c.date] = []; cardioByDay[c.date].push(c); });
+
+      if (!state.statsSelectedDate) {
+        state.statsSelectedDate = (d.history && d.history[0]?.date) || todayIso();
+        const sd = new Date(state.statsSelectedDate + "T00:00:00");
+        if (!isNaN(sd)) { state.statsCalYear = sd.getFullYear(); state.statsCalMonth = sd.getMonth(); }
       }
 
+      const y = state.statsCalYear, m = state.statsCalMonth;
+      const first = new Date(y, m, 1);
+      const startGrid = new Date(y, m, 1 - ((first.getDay() + 6) % 7));
+      const todayStr = todayIso();
+      const prefix = `${y}-${String(m + 1).padStart(2, "0")}-`;
+      const monthMuscuDays = Object.keys(muscuByDay).filter(dt => dt.startsWith(prefix));
+      const monthCardioDays = Object.keys(cardioByDay).filter(dt => dt.startsWith(prefix));
+      const monthActiveCount = new Set([...monthMuscuDays, ...monthCardioDays]).size;
+
+      let calCells = "";
+      for (let i = 0; i < 42; i++) {
+        const cur = new Date(startGrid); cur.setDate(startGrid.getDate() + i);
+        const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, "0")}-${String(cur.getDate()).padStart(2, "0")}`;
+        const hasM = Boolean(muscuByDay[iso]?.length), hasC = Boolean(cardioByDay[iso]?.length);
+        const cls = [
+          "mcal-day",
+          cur.getMonth() !== m ? "outside" : "",
+          hasM || hasC ? "has-data" : "",
+          iso === todayStr ? "today" : "",
+          iso === state.statsSelectedDate ? "selected" : ""
+        ].join(" ");
+        calCells += `<div class="${cls}" onclick="selectStatsDay('${iso}')"><span>${cur.getDate()}</span><div class="mcal-dots">${hasM ? '<span class="mcal-dot m"></span>' : ""}${hasC ? '<span class="mcal-dot c"></span>' : ""}</div></div>`;
+      }
+
+      const selIso = state.statsSelectedDate;
+      const selM = muscuByDay[selIso] || [], selC = cardioByDay[selIso] || [];
+      const selGroups = {};
+      selM.forEach(r => { if (!selGroups[r.session]) selGroups[r.session] = []; selGroups[r.session].push(r); });
+      const selDetailHtml = (!selM.length && !selC.length)
+        ? `<div style="color:var(--muted);">Aucune séance le <b>${esc(selIso)}</b>.</div>`
+        : `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Détail du <b style="color:var(--text);">${esc(selIso)}</b></div>`
+          + Object.entries(selGroups).map(([sn, rows]) => {
+              const dur = calcSessionDurationMin(rows);
+              const ton = Math.round(rows.reduce((a, r) => a + (r.tonnage || 0), 0));
+              return `<div class="list-row" style="padding:6px 0;"><div><b>🏋️ ${esc(sn)}</b><div style="font-size:11px; color:var(--muted);">${rows.length} exos${dur ? " • ⏱ " + formatDurShort(dur) : ""}</div></div><div style="text-align:right;"><b>${ton.toLocaleString("fr-FR")} kg</b></div></div>`;
+            }).join("")
+          + selC.map(c => `<div class="list-row" style="padding:6px 0;"><div><b>🏃 ${esc(c.activity)}</b><div style="font-size:11px; color:var(--muted);">${c.distance ? Number(c.distance).toFixed(2) + " km" : ""}${c.speed ? " • " + Number(c.speed).toFixed(1) + " km/h" : ""}</div></div><div style="text-align:right;"><b>${c.duration} min</b></div></div>`).join("");
+
+      const today = new Date(); today.setHours(0,0,0,0);
       const cut = new Date(today); cut.setDate(cut.getDate() - 30);
       const cutIso = `${cut.getFullYear()}-${String(cut.getMonth()+1).padStart(2,"0")}-${String(cut.getDate()).padStart(2,"0")}`;
       const directM = {}, indirectM = {}, allM = new Set();
@@ -1308,14 +1429,31 @@
       })).sort((a, b) => b.tot - a.tot);
       const maxM = sortedM.length ? sortedM[0].tot : 1;
 
-      const active = (d.exercises || []).filter(e => !e.archived);
-      const mSet = new Set();
-      active.forEach(e => parseMuscles(e.muscleGroup).all.forEach(m => mSet.add(m)));
-      const choices = ["Tous", ...[...mSet].sort((a, b) => a.localeCompare(b, "fr"))];
-      if (!choices.includes(state.statsMuscleFilter)) state.statsMuscleFilter = "Tous";
-      const filtered = state.statsMuscleFilter === "Tous"
-        ? active
-        : active.filter(e => parseMuscles(e.muscleGroup).all.includes(state.statsMuscleFilter));
+      // Group records by session (using program if available, else exercise catalog)
+      const exByName = {};
+      (d.exercises || []).filter(e => !e.archived).forEach(e => { exByName[String(e.name || "").toLowerCase()] = e; });
+      const sessionsOrder = d.sessions || [];
+      const bySession = {};
+      if (Array.isArray(d.program) && d.program.length) {
+        d.program.filter(p => !p.archived).forEach(p => {
+          const sn = p.session || "Autres";
+          if (!bySession[sn]) bySession[sn] = [];
+          const meta = exByName[String(p.name || "").toLowerCase()] || p;
+          bySession[sn].push({
+            name: p.name,
+            muscleGroup: meta.muscleGroup || p.muscleGroup || "",
+            maxLoad: meta.maxLoad || p.maxLoad || "—",
+            best1RM: meta.best1RM || p.best1RM || 0,
+            status: meta.status || "—"
+          });
+        });
+      } else {
+        bySession["Tous les exercices"] = Object.values(exByName);
+      }
+      const orderedSessionKeys = [
+        ...sessionsOrder.filter(sn => bySession[sn]?.length),
+        ...Object.keys(bySession).filter(sn => !sessionsOrder.includes(sn))
+      ];
 
       const box = document.getElementById("statsContent");
       box.className = "";
@@ -1328,11 +1466,17 @@
         </div>
 
         <div class="card">
-          <div class="exo-top" style="margin-bottom:4px;">
-            <div class="exo-name">Régularité (12 sem.)</div>
-            <span class="status-chip">🟩 Muscu  🟨 +Cardio  🟦 Cardio</span>
+          <div class="mcal-nav">
+            <button class="t-btn" onclick="shiftStatsMonth(-1)">‹</button>
+            <div style="text-align:center;">
+              <div class="mcal-title">${MONTHS_FR[m]} ${y}</div>
+              <div style="font-size:10px; color:var(--muted);">${monthActiveCount} jour(s) actif(s) • 🟢 Muscu • 🔵 Cardio</div>
+            </div>
+            <button class="t-btn" onclick="shiftStatsMonth(1)">›</button>
           </div>
-          <div class="heatmap">${hm}</div>
+          <div class="mcal-head">${DAYS_FR.map(dl => `<div class="mcal-dow">${dl}</div>`).join("")}</div>
+          <div class="mcal-grid">${calCells}</div>
+          <div class="mcal-detail">${selDetailHtml}</div>
         </div>
 
         <div class="card">
@@ -1353,23 +1497,37 @@
         </div>
 
         <div class="card">
-          <div class="exo-top" style="align-items:center; margin-bottom:8px;">
-            <div class="exo-name">Records & Statuts</div>
-            <select style="width:auto; padding:6px 8px; font-size:12px;" onchange="state.statsMuscleFilter=this.value; renderStats();">
-              ${choices.map(m => `<option value="${esc(m)}" ${m === state.statsMuscleFilter ? "selected" : ""}>${esc(m)}</option>`).join("")}
-            </select>
-          </div>
-          ${filtered.map(e => `
-            <div class="list-row">
-              <div>
-                <b>${esc(e.name)}</b>
-                <div style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(e.muscleGroup)} • 1RM est. ${e.best1RM || "—"} kg</div>
-              </div>
-              <div style="text-align:right;">
-                <b>${esc(e.maxLoad)}</b>
-                <div style="font-size:11px; margin-top:2px;">${esc(e.status)}</div>
-              </div>
-            </div>`).join("")}
+          <div class="exo-name" style="margin-bottom:4px;">Records & Statuts par séance</div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:10px;">Touche une séance pour déplier ses exercices</div>
+          ${orderedSessionKeys.map(sn => {
+            const list = bySession[sn] || [];
+            const isOpen = state.statsOpenSessions.has(sn);
+            const upCnt = list.filter(e => statusClass(e.status) === "up").length;
+            const warnCnt = list.filter(e => ["warn", "down"].includes(statusClass(e.status))).length;
+            return `
+              <div class="sess-acc">
+                <button class="sess-acc-head" onclick="toggleStatsSession('${esc(sn).replace(/'/g, "\\'")}')">
+                  <div>
+                    <div class="sess-acc-title">${isOpen ? "▾" : "▸"} ${esc(sn)}</div>
+                    <div class="sess-acc-sub">${list.length} exos${upCnt ? " • " + upCnt + " en hausse" : ""}${warnCnt ? " • " + warnCnt + " à relancer" : ""}</div>
+                  </div>
+                  <span class="status-chip ${upCnt > 0 ? "up" : ""}">${list.length}</span>
+                </button>
+                ${isOpen ? `<div class="sess-acc-body">
+                  ${list.map(e => `
+                    <div class="list-row">
+                      <div>
+                        <b>${esc(e.name)}</b>
+                        <div style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(e.muscleGroup)} • 1RM est. ${e.best1RM || "—"} kg</div>
+                      </div>
+                      <div style="text-align:right;">
+                        <b>${esc(e.maxLoad)}</b>
+                        <div style="font-size:11px; margin-top:2px;">${esc(e.status)}</div>
+                      </div>
+                    </div>`).join("")}
+                </div>` : ""}
+              </div>`;
+          }).join("")}
         </div>
       `;
     }
@@ -1400,13 +1558,17 @@
     function showTimerRun(show) {
       document.getElementById("timerIdleRow").classList.toggle("hidden", show);
       document.getElementById("timerRunRow").classList.toggle("hidden", !show);
-      if (!show) document.getElementById("timerProg").style.width = "0%";
+      if (!show) {
+        document.getElementById("timerProg").style.width = "0%";
+        document.getElementById("timerDock").classList.remove("finished");
+      }
     }
     function startTimer(sec) {
       stopInterval();
       lastDuration = sec; timerTotalSec = sec;
       timerRemainingMs = sec * 1000;
       timerEndAt = Date.now() + timerRemainingMs;
+      document.getElementById("timerDock").classList.remove("finished");
       document.getElementById("timerToggleBtn").textContent = "Pause";
       document.getElementById("timerDisplay").classList.remove("done");
       showTimerRun(true);
@@ -1415,7 +1577,10 @@
       timerInterval = setInterval(tickTimer, 200);
     }
     function addTimerSeconds(delta) {
-      if (!timerInterval && timerRemainingMs <= 0) return;
+      if (!timerInterval && timerRemainingMs <= 0) {
+        if (delta > 0) startTimer(delta);
+        return;
+      }
       if (timerInterval) {
         timerEndAt = Math.max(Date.now() + 1000, timerEndAt + delta * 1000);
         timerTotalSec = Math.max(timerTotalSec, Math.ceil((timerEndAt - Date.now()) / 1000));
@@ -1438,6 +1603,8 @@
         lockScreen();
         tickTimer();
         timerInterval = setInterval(tickTimer, 200);
+      } else {
+        resetTimerUI();
       }
     }
     function updateClock(sec) {
@@ -1453,10 +1620,11 @@
         timerRemainingMs = 0;
         const cl = document.getElementById("timerDisplay");
         cl.textContent = "GO !"; cl.classList.add("done");
+        document.getElementById("timerDock").classList.add("finished");
+        document.getElementById("timerToggleBtn").textContent = "OK ✓";
         document.getElementById("timerProg").style.width = "100%";
         if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
         playBeep();
-        setTimeout(() => { if (!timerInterval && timerRemainingMs === 0) showTimerRun(false); }, 3500);
       }
     }
     function stopInterval() { if (timerInterval) clearInterval(timerInterval); timerInterval = null; unlockScreen(); }

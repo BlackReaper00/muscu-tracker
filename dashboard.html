@@ -826,11 +826,11 @@
       const rowsAsc=filteredHistory().filter(h=>h.exercise.toLowerCase()===selLow).sort((a,b)=>a.date.localeCompare(b.date));
 
       const monthlyAgg=rowsAsc.length>24;
-      let chartPoints=rowsAsc.map(r=>({label:shortFrDate(r.date),title:`${r.date} — ${r.session}`,maxWeight:r.maxWeight,totalReps:r.totalReps,best1RM:r.best1RM,tonnage:r.tonnage,sub1:`Format : ${r.format}`}));
+      let chartPoints=rowsAsc.map(r=>({label:shortFrDate(r.date),title:`${r.date} — ${r.session}`,maxWeight:r.maxWeight,avgWeight:r.totalReps>0?Math.round((r.tonnage/r.totalReps)*10)/10:0,totalReps:r.totalReps,best1RM:r.best1RM,tonnage:r.tonnage,sub1:`Format : ${r.format}`}));
       if(monthlyAgg){
         const byM={};
         rowsAsc.forEach(r=>{const k=r.date.slice(0,7);if(!byM[k]) byM[k]={k,maxW:0,max1RM:0,reps:0,ton:0,n:0};byM[k].maxW=Math.max(byM[k].maxW,r.maxWeight);byM[k].max1RM=Math.max(byM[k].max1RM,r.best1RM);byM[k].reps+=r.totalReps;byM[k].ton+=r.tonnage;byM[k].n++;});
-        chartPoints=Object.values(byM).sort((a,b)=>a.k.localeCompare(b.k)).map(b=>({label:monthLabelShort(b.k),title:`${monthLabelFull(b.k)} (${b.n} séances)`,maxWeight:b.maxW,totalReps:Math.round(b.reps/b.n),best1RM:b.max1RM,tonnage:Math.round(b.ton/b.n),sub1:`Moy. par séance sur ${b.n} séance(s)`}));
+        chartPoints=Object.values(byM).sort((a,b)=>a.k.localeCompare(b.k)).map(b=>({label:monthLabelShort(b.k),title:`${monthLabelFull(b.k)} (${b.n} séances)`,maxWeight:b.maxW,avgWeight:b.reps>0?Math.round((b.ton/b.reps)*10)/10:0,totalReps:Math.round(b.reps/b.n),best1RM:b.max1RM,tonnage:Math.round(b.ton/b.n),sub1:`Moy. par séance sur ${b.n} séance(s)`}));
       }
       const refRows=rowsAsc.length>=2?rowsAsc:allRowsAsc;
       const latest=rowsAsc[rowsAsc.length-1]||allRowsAsc[allRowsAsc.length-1], first=refRows[0], lastRef=refRows[refRows.length-1];
@@ -877,12 +877,12 @@
             <canvas class="axis-overlay right hidden"></canvas>
           </div>
         </div>
-        <div class="card"><div class="card-head"><h3 class="card-title">Historique détaillé (${rowsAsc.length} séance${rowsAsc.length>1?"s":""} • ${esc(scopeInfo.label)})</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th>Format</th><th class="num">Charge Max</th><th class="num">Reps</th><th class="num">Tonnage</th><th class="num">1RM est.</th><th>Statut</th></tr></thead><tbody>${[...rowsAsc].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td>${esc(r.format)}</td><td class="num"><b>${r.maxWeight} kg</b></td><td class="num">${r.totalReps}</td><td class="num">${r.tonnage} kg</td><td class="num">${r.best1RM?r.best1RM+" kg":"—"}</td><td><span class="chip ${statusChipClass(r.progression)}">${esc(r.progression||"—")}</span></td></tr>`).join("")||'<tr><td colspan="8" style="color:var(--muted);text-align:center;">Aucune entrée sur cette période.</td></tr>'}</tbody></table></div></div>`;
+        <div class="card"><div class="card-head"><h3 class="card-title">Historique détaillé (${rowsAsc.length} séance${rowsAsc.length>1?"s":""} • ${esc(scopeInfo.label)})</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th>Format</th><th class="num">Charge Max</th><th class="num">Poids moy.</th><th class="num">Reps</th><th class="num">Tonnage</th><th class="num">1RM est.</th><th>Statut</th></tr></thead><tbody>${[...rowsAsc].reverse().map(r=>{const aw=r.totalReps>0?Math.round((r.tonnage/r.totalReps)*10)/10:0;return `<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td>${esc(r.format)}</td><td class="num"><b>${r.maxWeight} kg</b></td><td class="num" style="color:#fcd34d;">${aw?aw+" kg":"—"}</td><td class="num">${r.totalReps}</td><td class="num">${r.tonnage} kg</td><td class="num">${r.best1RM?r.best1RM+" kg":"—"}</td><td><span class="chip ${statusChipClass(r.progression)}">${esc(r.progression||"—")}</span></td></tr>`;}).join("")||'<tr><td colspan="9" style="color:var(--muted);text-align:center;">Aucune entrée sur cette période.</td></tr>'}</tbody></table></div></div>`;
 
       const labels=chartPoints.map(p=>p.label);
-      const sharedTooltip=mode=>({backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:12,callbacks:{title:i=>{const p=chartPoints[i[0].dataIndex];return p?p.title:"";},afterBody:i=>{const p=chartPoints[i[0].dataIndex];if(!p) return [];return [p.sub1,mode==="double"?`Tonnage : ${p.tonnage} kg • 1RM : ${p.best1RM||"—"} kg`:`Charge Max : ${p.maxWeight} kg • Reps : ${p.totalReps}`];}}});
+      const sharedTooltip=mode=>({backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:12,callbacks:{title:i=>{const p=chartPoints[i[0].dataIndex];return p?p.title:"";},afterBody:i=>{const p=chartPoints[i[0].dataIndex];if(!p) return [];return [p.sub1,mode==="double"?`Poids moy. pondéré : ${p.avgWeight||"—"} kg • Tonnage : ${p.tonnage} kg • 1RM : ${p.best1RM||"—"} kg`:`Charge Max : ${p.maxWeight} kg • Poids moy. : ${p.avgWeight||"—"} kg • Reps : ${p.totalReps}`];}}});
       applyChartScroll("chartDoubleProg", chartPoints.length, 74, 14);
-      appState.charts.doubleProg = new Chart(document.getElementById("chartDoubleProg"),{data:{labels,datasets:[{type:"line",label:"Charge Max (kg)",data:chartPoints.map(p=>p.maxWeight),borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.2,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Reps moy. / séance":"Répétitions totales",data:chartPoints.map(p=>p.totalReps),backgroundColor:"rgba(16,185,129,.30)",hoverBackgroundColor:"rgba(16,185,129,.50)",borderColor:"#10b981",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("double")},scales:{y:{position:"left",min:0,...(hasWeight?{grace:"15%"}:{suggestedMax:10}),title:{display:true,text:"Charge Max (kg)",color:"#93c5fd"},ticks:{color:"#93c5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Répétitions",color:"#6ee7b7"},ticks:{color:"#6ee7b7"}}}}});
+      appState.charts.doubleProg = new Chart(document.getElementById("chartDoubleProg"),{data:{labels,datasets:[{type:"line",label:"Charge Max (kg)",data:chartPoints.map(p=>p.maxWeight),borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.2,yAxisID:"y",order:1},{type:"line",label:"Poids moy. pondéré (kg)",data:chartPoints.map(p=>p.avgWeight),borderColor:"#f59e0b",backgroundColor:"#f59e0b",borderDash:[6,4],borderWidth:2.2,pointRadius:3.5,pointHoverRadius:6,tension:.2,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Reps moy. / séance":"Répétitions totales",data:chartPoints.map(p=>p.totalReps),backgroundColor:"rgba(16,185,129,.30)",hoverBackgroundColor:"rgba(16,185,129,.50)",borderColor:"#10b981",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("double")},scales:{y:{position:"left",min:0,...(hasWeight?{grace:"15%"}:{suggestedMax:10}),title:{display:true,text:"Charge (kg)",color:"#93c5fd"},ticks:{color:"#93c5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Répétitions",color:"#6ee7b7"},ticks:{color:"#6ee7b7"}}}}});
       scrollChartToEnd("chartDoubleProg");
       applyChartScroll("chartForceVol", chartPoints.length, 74, 14);
       appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"),{data:{labels,datasets:[{type:"line",label:"1RM estimé (kg)",data:chartPoints.map(p=>p.best1RM),borderColor:"#8b5cf6",backgroundColor:"#8b5cf6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.25,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Tonnage moy. (kg)":"Tonnage (kg)",data:chartPoints.map(p=>p.tonnage),backgroundColor:"rgba(56,189,248,.24)",hoverBackgroundColor:"rgba(56,189,248,.44)",borderColor:"#38bdf8",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("force")},scales:{y:{position:"left",min:0,...(has1RM?{grace:"15%"}:{suggestedMax:10}),title:{display:true,text:"1RM estimé (kg)",color:"#c4b5fd"},ticks:{color:"#c4b5fd"}},y1:{position:"right",beginAtZero:true,...(hasTon?{grace:"10%"}:{suggestedMax:10}),grid:{drawOnChartArea:false},title:{display:true,text:"Tonnage (kg)",color:"#7dd3fc"},ticks:{color:"#7dd3fc"}}}}});
@@ -1048,38 +1048,86 @@
       });
     }
 
+    function getSessionDurationMin(rows) {
+      let maxDur = 0;
+      (rows || []).forEach(r => { if (Number(r.duration) > maxDur) maxDur = Number(r.duration); });
+      if (maxDur > 0) return Math.round(maxDur);
+      const rTime = (rows || []).find(r => cleanTime(r.startTime) && cleanTime(r.endTime));
+      if (rTime) {
+        const [h1, m1] = cleanTime(rTime.startTime).split(":").map(Number);
+        const [h2, m2] = cleanTime(rTime.endTime).split(":").map(Number);
+        let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+        if (diff < 0) diff += 1440;
+        if (diff > 0 && diff < 360) return diff;
+      }
+      return 0;
+    }
+    function getMonthlyGoalDays() {
+      const v = parseInt(localStorage.getItem("muscu_monthly_goal") || "16", 10);
+      return (v > 0 && v <= 31) ? v : 16;
+    }
+    function editMonthlyGoal() {
+      const cur = getMonthlyGoalDays();
+      const ans = prompt("Objectif de jours actifs par mois :", String(cur));
+      if (ans === null) return;
+      const n = parseInt(ans, 10);
+      if (n > 0 && n <= 31) { localStorage.setItem("muscu_monthly_goal", String(n)); renderAgenda(); }
+    }
     function shiftMonth(delta){let m=appState.calMonth+delta,y=appState.calYear;if(m<0){m=11;y--;}if(m>11){m=0;y++;}appState.calMonth=m;appState.calYear=y;renderAgenda();}
     function renderAgenda() {
       const y=appState.calYear, m=appState.calMonth, first=new Date(y,m,1), daysIn=new Date(y,m+1,0).getDate(), startGrid=new Date(y,m,1-((first.getDay()+6)%7)), todayStr=toIso(new Date());
+      const goalDays=getMonthlyGoalDays();
       const muscuByDay={}, cardioByDay={};
       (appState.data.history||[]).forEach(h=>{if(!muscuByDay[h.date]) muscuByDay[h.date]=[];muscuByDay[h.date].push(h);});
       (appState.data.cardio||[]).forEach(c=>{if(!cardioByDay[c.date]) cardioByDay[c.date]=[];cardioByDay[c.date].push(c);});
       const prefix=`${y}-${String(m+1).padStart(2,"0")}-`;
       const mMD=Object.keys(muscuByDay).filter(d=>d.startsWith(prefix)), mCD=Object.keys(cardioByDay).filter(d=>d.startsWith(prefix));
       const mAct=new Set([...mMD,...mCD]).size;
-      const mTot=mMD.reduce((s,d)=>s+new Set(muscuByDay[d].map(x=>x.session)).size,0)+mCD.reduce((s,d)=>s+cardioByDay[d].length,0);
+
+      let mMuscuCount=0, mMuscuMin=0, mMuscuDurCount=0;
+      mMD.forEach(d=>{
+        const byS={};
+        (muscuByDay[d]||[]).forEach(r=>{if(!byS[r.session]) byS[r.session]=[];byS[r.session].push(r);});
+        Object.values(byS).forEach(sRows=>{
+          mMuscuCount++;
+          const dm=getSessionDurationMin(sRows);
+          if(dm>0){mMuscuMin+=dm;mMuscuDurCount++;}
+        });
+      });
+      let mCardioCount=0, mCardioMin=0;
+      mCD.forEach(d=>{
+        (cardioByDay[d]||[]).forEach(c=>{mCardioCount++;mCardioMin+=Math.round(Number(c.duration)||0);});
+      });
+      const mTot=mMuscuCount+mCardioCount;
+      const mTotalMin=mMuscuMin+mCardioMin;
+      const avgMuscuMin=mMuscuDurCount?Math.round(mMuscuMin/mMuscuDurCount):0;
+
       let cells="";
       for(let i=0;i<42;i++){
         const cur=new Date(startGrid);cur.setDate(startGrid.getDate()+i);const iso=toIso(cur);
-        const mR=muscuByDay[iso]||[], cR=cardioByDay[iso]||[], sN=[...new Set(mR.map(x=>x.session))];
+        const mR=muscuByDay[iso]||[], cR=cardioByDay[iso]||[];
+        const byS={}; mR.forEach(x=>{if(!byS[x.session]) byS[x.session]=[];byS[x.session].push(x);});
         const cls=["cal-day",cur.getMonth()!==m?"outside":"",iso===todayStr?"today":"",iso===appState.selectedDate?"selected":"",mR.length||cR.length?"has-data":""].join(" ");
-        cells+=`<div class="${cls}" onclick="appState.selectedDate='${iso}';renderAgenda();"><div class="cal-num">${cur.getDate()}</div>${sN.map(sn=>`<div class="cal-tag muscu">${esc(sn.replace(/^Séance\s+\d+\s*:\s*/i,""))}</div>`).join("")}${cR.map(cr=>`<div class="cal-tag cardio">🏃 ${cr.duration} min</div>`).join("")}</div>`;
+        cells+=`<div class="${cls}" onclick="appState.selectedDate='${iso}';renderAgenda();"><div class="cal-num">${cur.getDate()}</div>${Object.entries(byS).map(([sn,sRows])=>{const dm=getSessionDurationMin(sRows);const lbl=sn.replace(/^Séance\s+\d+\s*:\s*/i,"");return `<div class="cal-tag muscu" title="${esc(sn)}${dm?" ("+formatDur(dm)+")":""}">${esc(lbl)}${dm?" • "+formatDur(dm):""}</div>`;}).join("")}${cR.map(cr=>`<div class="cal-tag cardio">🏃 ${cr.duration} min</div>`).join("")}</div>`;
       }
       const sel=appState.selectedDate, selM=sel?(muscuByDay[sel]||[]):[], selC=sel?(cardioByDay[sel]||[]):[], selG={};
       selM.forEach(r=>{if(!selG[r.session]) selG[r.session]=[];selG[r.session].push(r);});
+      const selTotalMin=Object.values(selG).reduce((a,rows)=>a+getSessionDurationMin(rows),0)+selC.reduce((a,c)=>a+Math.round(Number(c.duration)||0),0);
+
       document.getElementById("contentRoot").innerHTML = `
-        <div class="kpi-grid cols-4">
-          <div class="kpi-card green"><div class="kpi-label">Jours actifs (${MONTHS_FR[m]})</div><div class="kpi-val">${mAct}</div><div class="kpi-sub">Objectif : 16 jours / mois</div></div>
-          <div class="kpi-card"><div class="kpi-label">Séances totales</div><div class="kpi-val">${mTot}</div><div class="kpi-sub">${mMD.length} j muscu • ${mCD.length} j cardio</div></div>
-          <div class="kpi-card violet"><div class="kpi-label">Rythme hebdo</div><div class="kpi-val">${((mTot/daysIn)*7).toFixed(1)} / sem</div><div class="kpi-sub">Sur ${daysIn} jours</div></div>
-          <div class="kpi-card amber"><div class="kpi-label">Assiduité</div><div class="kpi-val">${Math.round((mAct/16)*100)}%</div><div class="kpi-sub">Basé sur jours uniques</div></div>
+        <div class="kpi-grid">
+          <div class="kpi-card green clickable" onclick="editMonthlyGoal()" title="Cliquer pour modifier l'objectif mensuel"><div class="kpi-label">Jours actifs (${MONTHS_FR[m]})</div><div class="kpi-val">${mAct}</div><div class="kpi-sub">Objectif : ${goalDays} j / mois ✎</div></div>
+          <div class="kpi-card"><div class="kpi-label">Séances totales</div><div class="kpi-val">${mTot}</div><div class="kpi-sub">${mMuscuCount} muscu • ${mCardioCount} cardio</div></div>
+          <div class="kpi-card violet"><div class="kpi-label">Temps passé</div><div class="kpi-val">${mTotalMin?formatDur(mTotalMin):"—"}</div><div class="kpi-sub">Muscu ${formatDur(mMuscuMin)} • Cardio ${formatDur(mCardioMin)}</div></div>
+          <div class="kpi-card rose"><div class="kpi-label">Durée moy. muscu</div><div class="kpi-val">${avgMuscuMin?formatDur(avgMuscuMin):"—"}</div><div class="kpi-sub">Sur ${mMuscuDurCount} séance(s) chronométrée(s)</div></div>
+          <div class="kpi-card amber"><div class="kpi-label">Assiduité</div><div class="kpi-val">${Math.round((mAct/goalDays)*100)}%</div><div class="kpi-sub">${((mTot/daysIn)*7).toFixed(1)} séances / sem</div></div>
         </div>
         <div class="grid-agenda">
           <div class="card"><div class="card-head"><div style="display:flex;align-items:center;gap:10px;"><button class="btn ghost" onclick="shiftMonth(-1)">‹</button><h3 class="card-title" style="min-width:155px;text-align:center;">${MONTHS_FR[m]} ${y}</h3><button class="btn ghost" onclick="shiftMonth(1)">›</button></div><button class="btn ghost" onclick="const t=new Date();appState.calYear=t.getFullYear();appState.calMonth=t.getMonth();appState.selectedDate=toIso(t);renderAgenda();">Aujourd'hui</button></div><div class="cal-head">${DAYS_FR.map(d=>`<div class="cal-dow">${d}</div>`).join("")}</div><div class="cal-grid">${cells}</div></div>
-          <div class="card"><div class="card-head"><h3 class="card-title">Détail du ${esc(sel||"—")}</h3></div>
+          <div class="card"><div class="card-head"><h3 class="card-title">Détail du ${esc(sel||"—")}</h3>${selTotalMin?`<span class="chip blue">⏱ ${formatDur(selTotalMin)}</span>`:""}</div>
             ${!selM.length&&!selC.length?'<div class="card-sub">Aucune séance enregistrée ce jour-là.</div>':""}
-            ${Object.entries(selG).map(([sn,rows])=>{const dur=rows[0].duration,st=cleanTime(rows[0].startTime),et=cleanTime(rows[0].endTime),ton=Math.round(rows.reduce((a,r)=>a+r.tonnage,0));return `<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span class="chip up">${esc(sn)}</span><span class="card-sub">${dur?formatDur(dur):""}${st&&et?` • ${st}–${et}`:""}</span></div><div class="card-sub" style="margin-bottom:8px;">Tonnage séance : <b style="color:var(--text);">${ton.toLocaleString("fr-FR")} kg</b></div><div class="mini-list">${rows.map(r=>`<div class="mini-row clickable" onclick="openExercise('${esc(r.exercise)}')"><div><b>${esc(r.exercise)}</b><div class="card-sub">${esc(r.format)}</div></div><div style="text-align:right;"><b>${r.tonnage} kg</b><div class="card-sub">${r.totalReps} reps</div></div></div>`).join("")}</div></div>`;}).join("")}
-            ${selC.map(c=>`<div style="padding:10px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(59,130,246,.3);margin-top:8px;"><b style="color:#93c5fd;">🏃 ${esc(c.activity)}</b><div class="card-sub" style="margin-top:4px;color:#dbeafe;">${c.duration} min • ${c.distance?Number(c.distance).toFixed(2)+" km • ":""}${c.speed?Number(c.speed).toFixed(1)+" km/h":""}${c.incline?" • Pente "+esc(c.incline):""}${c.hr?" • "+c.hr+" bpm":""}</div></div>`).join("")}
+            ${Object.entries(selG).map(([sn,rows])=>{const dur=getSessionDurationMin(rows),rTime=rows.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime))||rows[0],st=cleanTime(rTime.startTime),et=cleanTime(rTime.endTime),ton=Math.round(rows.reduce((a,r)=>a+r.tonnage,0));return `<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span class="chip up">${esc(sn)}</span><span class="chip">${dur?"⏱ "+formatDur(dur):"⏱ Durée n/c"}${st&&et?` • ${st}–${et}`:""}</span></div><div class="card-sub" style="margin-bottom:8px;">Tonnage séance : <b style="color:var(--text);">${ton.toLocaleString("fr-FR")} kg</b> • ${rows.length} exercice(s)</div><div class="mini-list">${rows.map(r=>`<div class="mini-row clickable" onclick="openExercise('${esc(r.exercise)}')"><div><b>${esc(r.exercise)}</b><div class="card-sub">${esc(r.format)}</div></div><div style="text-align:right;"><b>${r.tonnage} kg</b><div class="card-sub">${r.totalReps} reps</div></div></div>`).join("")}</div></div>`;}).join("")}
+            ${selC.map(c=>`<div style="padding:10px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(59,130,246,.3);margin-top:8px;"><b style="color:#93c5fd;">🏃 ${esc(c.activity)}</b><div class="card-sub" style="margin-top:4px;color:#dbeafe;">⏱ ${c.duration} min • ${c.distance?Number(c.distance).toFixed(2)+" km • ":""}${c.speed?Number(c.speed).toFixed(1)+" km/h":""}${c.incline?" • Pente "+esc(c.incline):""}${c.hr?" • "+c.hr+" bpm":""}</div></div>`).join("")}
           </div>
         </div>`;
     }
