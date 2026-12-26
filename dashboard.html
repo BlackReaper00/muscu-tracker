@@ -301,6 +301,7 @@
     const MONTHS_FR = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
     const DAYS_FR = ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
     const ALL_SESSIONS_KEY = "__ALL__";
+    const CARDIO_SPLIT_DATE = "2026-12-26";
 
     Chart.defaults.color = "#8b9bb4";
     Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -1286,12 +1287,19 @@
           if(dm>0){mMuscuMin+=dm;mMuscuDurCount++;}
         });
       });
-      let mCardioCount=0, mCardioMin=0;
+      let mCardioCount=0, mSoloCardioCount=0, mCardioWithMuscu=0, mCardioMin=0, mAddedCardioMin=0;
       mCD.forEach(d=>{
-        (cardioByDay[d]||[]).forEach(c=>{mCardioCount++;mCardioMin+=Math.round(Number(c.duration)||0);});
+        const hasMuscuSameDay=Boolean(muscuByDay[d]?.length);
+        (cardioByDay[d]||[]).forEach(c=>{
+          const dur=Math.round(Number(c.duration)||0);
+          mCardioCount++;
+          mCardioMin+=dur;
+          if(hasMuscuSameDay) mCardioWithMuscu++; else mSoloCardioCount++;
+          if(!hasMuscuSameDay || d>=CARDIO_SPLIT_DATE) mAddedCardioMin+=dur;
+        });
       });
-      const mTot=mMuscuCount+mCardioCount;
-      const mTotalMin=mMuscuMin+mCardioMin;
+      const mTot=mMuscuCount+mSoloCardioCount;
+      const mTotalMin=mMuscuMin+mAddedCardioMin;
       const avgMuscuMin=mMuscuDurCount?Math.round(mMuscuMin/mMuscuDurCount):0;
 
       let cells="";
@@ -1304,12 +1312,14 @@
       }
       const sel=appState.selectedDate, selM=sel?(muscuByDay[sel]||[]):[], selC=sel?(cardioByDay[sel]||[]):[], selG={};
       selM.forEach(r=>{if(!selG[r.session]) selG[r.session]=[];selG[r.session].push(r);});
-      const selTotalMin=Object.values(selG).reduce((a,rows)=>a+getSessionDurationMin(rows),0)+selC.reduce((a,c)=>a+Math.round(Number(c.duration)||0),0);
+      const selMuscuMin=Object.values(selG).reduce((a,rows)=>a+getSessionDurationMin(rows),0);
+      const selAddedCardioMin=(!selM.length || (sel && sel>=CARDIO_SPLIT_DATE)) ? selC.reduce((a,c)=>a+Math.round(Number(c.duration)||0),0) : 0;
+      const selTotalMin=selMuscuMin+selAddedCardioMin;
 
       document.getElementById("contentRoot").innerHTML = `
         <div class="kpi-grid">
           <div class="kpi-card green clickable" onclick="editMonthlyGoal()" title="Cliquer pour modifier l'objectif mensuel"><div class="kpi-label">Jours actifs (${MONTHS_FR[m]})</div><div class="kpi-val">${mAct}</div><div class="kpi-sub">Objectif : ${goalDays} j / mois ✎</div></div>
-          <div class="kpi-card"><div class="kpi-label">Séances totales</div><div class="kpi-val">${mTot}</div><div class="kpi-sub">${mMuscuCount} muscu • ${mCardioCount} cardio</div></div>
+          <div class="kpi-card"><div class="kpi-label">Séances totales</div><div class="kpi-val">${mTot}</div><div class="kpi-sub">${mMuscuCount} muscu${mCardioWithMuscu?" ("+mCardioWithMuscu+" +cardio)":""}${mSoloCardioCount?" • "+mSoloCardioCount+" cardio seul":""}</div></div>
           <div class="kpi-card violet"><div class="kpi-label">Temps passé</div><div class="kpi-val">${mTotalMin?formatDur(mTotalMin):"—"}</div><div class="kpi-sub">Muscu ${formatDur(mMuscuMin)} • Cardio ${formatDur(mCardioMin)}</div></div>
           <div class="kpi-card rose"><div class="kpi-label">Durée moy. muscu</div><div class="kpi-val">${avgMuscuMin?formatDur(avgMuscuMin):"—"}</div><div class="kpi-sub">Sur ${mMuscuDurCount} séance(s) chronométrée(s)</div></div>
           <div class="kpi-card amber"><div class="kpi-label">Assiduité</div><div class="kpi-val">${Math.round((mAct/goalDays)*100)}%</div><div class="kpi-sub">${((mTot/daysIn)*7).toFixed(1)} séances / sem</div></div>
@@ -1319,7 +1329,7 @@
           <div class="card agenda-detail-card"><div class="card-head"><h3 class="card-title">Détail du ${esc(sel||"—")}</h3>${selTotalMin?`<span class="chip blue">⏱ ${formatDur(selTotalMin)}</span>`:""}</div>
             ${!selM.length&&!selC.length?'<div class="card-sub">Aucune séance enregistrée ce jour-là.</div>':""}
             ${Object.entries(selG).map(([sn,rows])=>{const dur=getSessionDurationMin(rows),rTime=rows.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime))||rows[0],st=cleanTime(rTime.startTime),et=cleanTime(rTime.endTime),ton=Math.round(rows.reduce((a,r)=>a+r.tonnage,0));return `<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span class="chip up">${esc(sn)}</span><div style="display:flex;gap:5px;flex-wrap:wrap;">${st||et?`<span class="chip blue">🕐 ${st||"?"} → ${et||"?"}</span>`:""}<span class="chip">${dur?"⏱ "+formatDur(dur):"⏱ Durée n/c"}</span></div></div><div class="card-sub" style="margin-bottom:8px;">Tonnage séance : <b style="color:var(--text);">${ton.toLocaleString("fr-FR")} kg</b> • ${rows.length} exercice(s)</div><div class="mini-list">${rows.map(r=>`<div class="mini-row clickable" onclick="openExercise('${esc(r.exercise)}')"><div><b>${esc(r.exercise)}</b><div class="card-sub">${esc(r.format)}</div></div><div style="text-align:right;"><b>${r.tonnage} kg</b><div class="card-sub">${r.totalReps} reps</div></div></div>`).join("")}</div></div>`;}).join("")}
-            ${selC.map(c=>`<div style="padding:10px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(59,130,246,.3);margin-top:8px;"><b style="color:#93c5fd;">🏃 ${esc(c.activity)}</b><div class="card-sub" style="margin-top:4px;color:#dbeafe;">⏱ ${c.duration} min • ${c.distance?Number(c.distance).toFixed(2)+" km • ":""}${c.speed?Number(c.speed).toFixed(1)+" km/h":""}${c.incline?" • Pente "+esc(c.incline):""}${c.hr?" • "+c.hr+" bpm":""}</div></div>`).join("")}
+            ${selC.map(c=>{const inc=selM.length>0 && sel && sel<CARDIO_SPLIT_DATE;return `<div style="padding:10px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(59,130,246,.3);margin-top:8px;"><b style="color:#93c5fd;">🏃 ${esc(c.activity)}</b><div class="card-sub" style="margin-top:4px;color:#dbeafe;">⏱ ${c.duration} min${inc?" (inclus dans la durée séance)":""} • ${c.distance?Number(c.distance).toFixed(2)+" km • ":""}${c.speed?Number(c.speed).toFixed(1)+" km/h":""}${c.incline?" • Pente "+esc(c.incline):""}${c.hr?" • "+c.hr+" bpm":""}</div></div>`;}).join("")}
           </div>
         </div>`;
     }
