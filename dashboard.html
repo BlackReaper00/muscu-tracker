@@ -384,6 +384,7 @@
       scopeYear: nowD.getFullYear(), scopeMonth: nowD.getMonth(), scopeInit:false,
       tonnageMode: localStorage.getItem(KEYS.TONNAGE_MODE) || "period",
       progGroupBy: localStorage.getItem(KEYS.PROG_GROUP) || "session",
+      progTab: "exercise",
       muscleIncludeSec: localStorage.getItem(KEYS.MUSCLE_SEC) !== "0",
       muscleMetric: localStorage.getItem(KEYS.MUSCLE_METRIC) === "tonnage" ? "tonnage" : "sets",
       expandedMuscle: null, lastMuscleList: [],
@@ -635,7 +636,6 @@
 
     function renderOverview() {
       const scopeInfo=getScopeInfo(), hist=filteredHistory(), cardio=filteredCardio();
-      const exCatalog=(appState.data.exercises||[]).filter(e=>!e.archived);
       const muscuDatesSet=new Set((appState.data?.history||[]).map(h=>h.date));
       const sessionsSet=new Set(hist.map(h=>`${h.date}|${h.session}`));
       const soloCardio=cardio.filter(c=>!muscuDatesSet.has(c.date));
@@ -651,7 +651,6 @@
       const cardioMin=Math.round(cardio.reduce((a,c)=>a+(Number(c.duration)||0),0)), cardioKm=cardio.reduce((a,c)=>a+(Number(c.distance)||0),0);
       const addedCardioMin=Math.round(cardio.reduce((a,c)=>a+((!muscuDatesSet.has(c.date)||c.date>=CARDIO_SPLIT_DATE)?(Number(c.duration)||0):0),0));
       const totalMin=muscuMin+addedCardioMin;
-      const progressing=exCatalog.filter(e=>/🏆|🔥|💪/.test(e.status)).length, toRelauch=exCatalog.filter(e=>/⚠️|⏸️|🔻/.test(e.status));
 
       let weeksSpan=1;
       if(scopeInfo.mode==="month") weeksSpan=new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate()/7;
@@ -680,16 +679,15 @@
       allSessionsAsc.forEach(s=>{const n=s.session||"Autre";sessCounts[n]=(sessCounts[n]||0)+1;});
       if(soloCardio.length) sessCounts["Cardio seul"]=soloCardio.length;
       const totalDonut=Object.values(sessCounts).reduce((a,b)=>a+b,0);
-      const recentPRs=hist.filter(h=>/record/i.test(h.progression)).slice(0,6);
       const isPeriodMode=appState.tonnageMode!=="session";
+      const hasSoloCardio=soloCardio.length>0;
 
       document.getElementById("contentRoot").innerHTML = `
-        <div class="kpi-grid">
+        <div class="kpi-grid cols-4">
           <div class="kpi-card"><div class="kpi-label">Tonnage (${esc(scopeInfo.label)})</div><div class="kpi-val">${(tonnage/1000).toFixed(1)} t</div><div class="kpi-sub">${totalReps.toLocaleString("fr-FR")} reps • ${totalSets} séries</div></div>
-          <div class="kpi-card green"><div class="kpi-label">Séances totales</div><div class="kpi-val">${totalSessions}</div><div class="kpi-sub">${sessionsSet.size} muscu${soloCardio.length?" + "+soloCardio.length+" cardio seul":""} • ${freqWeek} / sem</div></div>
+          <div class="kpi-card green"><div class="kpi-label">Séances totales</div><div class="kpi-val">${totalSessions}</div><div class="kpi-sub">${sessionsSet.size} muscu${hasSoloCardio?" + "+soloCardio.length+" cardio seul":""} • ${freqWeek} / sem</div></div>
           <div class="kpi-card violet"><div class="kpi-label">Volume horaire</div><div class="kpi-val">${formatDur(totalMin)}</div><div class="kpi-sub">Moy. ${totalSessions?Math.round(totalMin/totalSessions):0} min / séance • ${activeDays.size} j actifs</div></div>
-          <div class="kpi-card amber"><div class="kpi-label">Cardio cumulé</div><div class="kpi-val">${cardioKm.toFixed(1)} km</div><div class="kpi-sub">${formatDur(cardioMin)} • ${cardioWithMuscu} fin muscu${soloCardio.length?" • "+soloCardio.length+" seul":""}</div></div>
-          <div class="kpi-card rose clickable" title="Ouvrir le Programme (mode Toutes)" onclick="openProgramAll('up')"><div class="kpi-label">En progression</div><div class="kpi-val">${progressing} <span style="font-size:15px;color:var(--muted);">/ ${exCatalog.length}</span></div><div class="kpi-sub">${toRelauch.length} à relancer • Voir →</div></div>
+          <div class="kpi-card amber"><div class="kpi-label">Cardio cumulé</div><div class="kpi-val">${cardioKm.toFixed(1)} km</div><div class="kpi-sub">${formatDur(cardioMin)} • ${cardioWithMuscu} fin muscu${hasSoloCardio?" • "+soloCardio.length+" seul":""}</div></div>
         </div>
         <div class="grid-2-eq">
           <div class="card">
@@ -715,7 +713,7 @@
         <div class="grid-2-eq">
           <div class="card">
             <div class="card-head">
-              <div><h3 class="card-title">📅 Régularité — Séances ${granMeta.unit}</h3><div class="card-sub">${esc(scopeInfo.label)} • Muscu + Cardio seul (hors cardio fin de muscu)</div></div>
+              <div><h3 class="card-title">📅 Régularité — Séances ${granMeta.unit}</h3><div class="card-sub">${esc(scopeInfo.label)}${hasSoloCardio?" • Muscu + Cardio seul":""}</div></div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <span class="scroll-hint hidden" id="chartWeeklyFreqHint"></span>
                 <span class="chip up">🔥 ${streakWeeks} sem. d'affilée</span>
@@ -733,10 +731,6 @@
             </div>
             <div class="chart-box sm"><canvas id="chartFavDays"></canvas></div>
           </div>
-        </div>
-        <div class="grid-2-eq">
-          <div class="card"><div class="card-head"><h3 class="card-title">🏆 Records (PR) — ${esc(scopeInfo.label)}</h3></div><div class="mini-list">${recentPRs.map(p=>`<div class="mini-row clickable" onclick="openExercise('${esc(p.exercise)}')"><div><b>${esc(p.exercise)}</b><div class="card-sub">${esc(p.date)} • ${esc(p.format)}</div></div><div style="text-align:right;"><b>${p.maxWeight} kg</b><div class="card-sub">1RM ${p.best1RM} kg</div></div></div>`).join("")||'<div class="card-sub">Aucun PR sur cette période.</div>'}</div></div>
-          <div class="card"><div class="card-head"><h3 class="card-title">⚠️ Exercices à relancer</h3><button class="btn ghost sm" onclick="openProgramAll('all')">Tout voir →</button></div><div class="mini-list">${toRelauch.slice(0,6).map(e=>`<div class="mini-row clickable" onclick="openExercise('${esc(e.name)}')"><div><b>${esc(e.name)}</b><div class="card-sub">${esc(formatMusclesText(e.muscleGroup))} • ${esc(e.lastFormat||"—")}</div></div><span class="chip ${statusChipClass(e.status)}">${esc(e.status)}</span></div>`).join("")||'<div class="card-sub">Tous tes exercices progressent !</div>'}</div></div>
         </div>`;
 
       const ttStyle = { backgroundColor:"rgba(11,17,32,.96)", borderColor:"rgba(148,163,184,.28)", borderWidth:1, padding:12 };
@@ -778,23 +772,28 @@
         options:{responsive:true,maintainAspectRatio:false,cutout:"62%",radius:"92%",plugins:{legend:{position:"bottom",labels:{padding:12,boxWidth:11}},tooltip:{...ttStyle,callbacks:{label:i=>{const v=Number(i.raw)||0,pct=totalDonut?Math.round((v/totalDonut)*100):0;return `${i.label} : ${v} séance(s) (${pct} %)`;}}}}}
       });
       applyChartScroll("chartWeeklyFreq", buckets.length, 46, 12);
+      const freqDatasets=[{label:"Muscu",data:buckets.map(b=>b.muscu.length),backgroundColor:"#10b981",borderRadius:5,stack:"s",maxBarThickness:44}];
+      if(hasSoloCardio) freqDatasets.push({label:"Cardio seul",data:buckets.map(b=>b.cardioSolo),backgroundColor:"#3b82f6",borderRadius:5,stack:"s",maxBarThickness:44});
       appState.charts.weeklyFreq = new Chart(document.getElementById("chartWeeklyFreq"),{
         type:"bar",
-        data:{labels:buckets.map(b=>b.label),datasets:[{label:"Muscu",data:buckets.map(b=>b.muscu.length),backgroundColor:"#10b981",borderRadius:5,stack:"s",maxBarThickness:44},{label:"Cardio seul",data:buckets.map(b=>b.cardioSolo),backgroundColor:"#3b82f6",borderRadius:5,stack:"s",maxBarThickness:44}]},
-        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},afterBody:i=>{const b=buckets[i[0].dataIndex];if(!b) return [];const lines=[`Total : ${b.muscu.length+b.cardioSolo} séance(s)`];if(b.cardioWithMuscu) lines.push(`+ ${b.cardioWithMuscu} bloc(s) cardio en fin de muscu`);return lines;}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
+        data:{labels:buckets.map(b=>b.label),datasets:freqDatasets},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:hasSoloCardio,position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},afterBody:i=>{const b=buckets[i[0].dataIndex];if(!b) return [];const lines=[`Total : ${b.muscu.length+b.cardioSolo} séance(s)`];if(b.cardioWithMuscu) lines.push(`+ ${b.cardioWithMuscu} bloc(s) cardio en fin de muscu`);return lines;}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
       });
       scrollChartToEnd("chartWeeklyFreq");
+      const favDatasets=[{label:"Muscu",data:dowMuscu,backgroundColor:"#10b981",borderRadius:5,stack:"d"}];
+      if(hasSoloCardio) favDatasets.push({label:"Cardio seul",data:dowCardioSolo,backgroundColor:"#3b82f6",borderRadius:5,stack:"d"});
       appState.charts.favDays = new Chart(document.getElementById("chartFavDays"),{
         type:"bar",
-        data:{labels:DAYS_FR,datasets:[{label:"Muscu",data:dowMuscu,backgroundColor:"#10b981",borderRadius:5,stack:"d"},{label:"Cardio seul",data:dowCardioSolo,backgroundColor:"#3b82f6",borderRadius:5,stack:"d"}]},
-        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:11,padding:12}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
+        data:{labels:DAYS_FR,datasets:favDatasets},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:hasSoloCardio,position:"bottom",labels:{boxWidth:11,padding:12}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
       });
     }
 
-    function openExercise(name){appState.selectedExercise=name;switchView("progression");}
+    function openExercise(name){appState.selectedExercise=name;appState.progTab="exercise";switchView("progression");}
     function openProgExercise(row){const it=findProgItem(row);if(it) openExercise(it.name);}
     function jumpToDate(iso){const d=parseIso(iso);appState.calYear=d.getFullYear();appState.calMonth=d.getMonth();appState.selectedDate=iso;switchView("agenda");}
 
+    function setProgTab(tab){destroyCharts();appState.progTab=tab==="records"?"records":"exercise";renderProgression();}
     function setProgGroupBy(mode){appState.progGroupBy=mode;localStorage.setItem(KEYS.PROG_GROUP,mode);renderProgression();}
     function buildProgressionSelectOptions(catalog) {
       let selectedMarked=false;
@@ -977,9 +976,125 @@
       return { timeline, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert };
     }
 
+    function renderProgressionRecords(catalog, scopeInfo) {
+      const { histByEx } = buildProgramHistoryIndex();
+      const exByLow = {};
+      catalog.forEach(e => { exByLow[String(e.name || "").toLowerCase()] = e; });
+
+      const buildRecordRow = (name, muscleGroup, archived) => {
+        const k = String(name || "").toLowerCase();
+        const allAsc = histByEx[k] || [];
+        const { timeline: allTl, currentStatusLabel } = computeExerciseTimeline(allAsc);
+        const scopedTl = scopeInfo.start ? allTl.filter(r => r.date >= scopeInfo.start && r.date <= scopeInfo.end) : allTl;
+        if (!scopedTl.length) return null;
+
+        const isWeighted = scopedTl.some(r => (r.e1RMPondere || 0) > 0);
+        let bestRow = scopedTl[0];
+        scopedTl.forEach(r => {
+          if (isWeighted) {
+            if (r.e1RMPondere > bestRow.e1RMPondere || (r.e1RMPondere === bestRow.e1RMPondere && r.tonnage >= bestRow.tonnage)) bestRow = r;
+          } else {
+            if (r.totalReps >= bestRow.totalReps) bestRow = r;
+          }
+        });
+        const bestDomLoad = scopedTl.reduce((m, r) => Math.max(m, r.dominantLoad || 0), 0);
+        const primaryMuscle = parseMuscles(muscleGroup).primary;
+        return {
+          name,
+          primaryMuscle,
+          archived: Boolean(archived),
+          isWeighted,
+          bestDomLoad,
+          bestE1RM: bestRow.e1RMPondere || 0,
+          bestTopSet: bestRow.topSet1RM || 0,
+          bestFormat: formatCompactSets(bestRow),
+          bestDate: bestRow.date,
+          sessionsCount: scopedTl.length,
+          status: currentStatusLabel
+        };
+      };
+
+      const groups = [];
+      if (appState.progGroupBy === "session" && Array.isArray(appState.data?.program) && appState.data.program.length) {
+        const sessions = appState.data.sessions || [...new Set(appState.data.program.map(p => p.session).filter(Boolean))];
+        const progRows = appState.data.program.filter(p => appState.showArchived || !p.archived);
+        const seen = new Set();
+        sessions.forEach(sess => {
+          const rows = progRows.filter(p => p.session === sess).sort((a, b) => a.rowIndex - b.rowIndex);
+          const recs = [];
+          rows.forEach(p => {
+            const low = p.name.toLowerCase();
+            if (seen.has(low)) return;
+            seen.add(low);
+            const rec = buildRecordRow(p.name, p.muscleGroup || exByLow[low]?.muscleGroup, p.archived);
+            if (rec) recs.push(rec);
+          });
+          if (recs.length) groups.push({ title: sess, color: sessionColor(sess), items: recs });
+        });
+        const extras = catalog.filter(e => !seen.has(e.name.toLowerCase())).map(e => buildRecordRow(e.name, e.muscleGroup, e.archived)).filter(Boolean);
+        if (extras.length) groups.push({ title: "Autres exercices", color: "#64748b", items: extras });
+      } else {
+        const byM = {};
+        catalog.forEach(e => {
+          const rec = buildRecordRow(e.name, e.muscleGroup, e.archived);
+          if (!rec) return;
+          if (!byM[rec.primaryMuscle]) byM[rec.primaryMuscle] = [];
+          byM[rec.primaryMuscle].push(rec);
+        });
+        Object.keys(byM).sort((a, b) => a.localeCompare(b, "fr")).forEach(m => {
+          groups.push({ title: m, color: "#8b5cf6", items: byM[m].sort((a, b) => b.bestE1RM - a.bestE1RM || a.name.localeCompare(b.name, "fr")) });
+        });
+      }
+
+      const totalRecs = groups.reduce((a, g) => a + g.items.length, 0);
+      const topToolbar = `
+        <div class="card"><div class="card-head" style="margin-bottom:0;">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div class="pill-group">
+              <button class="pill-btn" onclick="setProgTab('exercise')">📈 Par exercice</button>
+              <button class="pill-btn active" onclick="setProgTab('records')">🏆 Mes Records (PR)</button>
+            </div>
+            <div class="pill-group">
+              <button class="pill-btn ${appState.progGroupBy==="session"?"active":""}" onclick="setProgGroupBy('session')">Par séance</button>
+              <button class="pill-btn ${appState.progGroupBy==="muscle"?"active":""}" onclick="setProgGroupBy('muscle')">Par muscle</button>
+            </div>
+            <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${appState.showArchived?"checked":""} onchange="appState.showArchived=this.checked;renderProgression();">Inclure archivés</label>
+          </div>
+          <span class="chip blue">${esc(scopeInfo.label)} • ${totalRecs} exercice${totalRecs>1?"s":""}</span>
+        </div></div>`;
+
+      const bodyHtml = groups.length ? groups.map(g => `
+        <div class="card">
+          <div class="card-head">
+            <div class="prog-group-title"><span class="prog-group-dot" style="background:${g.color};"></span>${esc(g.title)}</div>
+            <span class="card-sub">${g.items.length} exercice${g.items.length>1?"s":""}</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Exercice</th><th>Muscle</th><th class="num">Charge travail max</th><th>Meilleure séance</th><th class="num">Meilleur e1RM pond.</th><th>Date PR</th><th>Statut</th></tr></thead>
+              <tbody>
+                ${g.items.map(r => `
+                  <tr class="clickable" style="cursor:pointer;" data-ex="${esc(r.name)}" onclick="openExercise(this.dataset.ex)" title="Ouvrir la courbe de ${esc(r.name)}">
+                    <td><b>${esc(r.name)}</b>${r.archived?' <span class="chip" style="font-size:10px;">Archivé</span>':""}</td>
+                    <td><span class="prog-muscle-tag">${esc(r.primaryMuscle)}</span></td>
+                    <td class="num"><b>${r.bestDomLoad > 0 ? r.bestDomLoad + " kg" : "PDC"}</b></td>
+                    <td style="font-variant-numeric:tabular-nums;">${esc(r.bestFormat)}</td>
+                    <td class="num" title="${r.bestTopSet?"Top Set : "+r.bestTopSet+" kg":""}"><b style="color:#c4b5fd;">${r.bestE1RM > 0 ? r.bestE1RM + " kg" : "—"}</b></td>
+                    <td style="color:var(--muted);">${esc(shortFrDate(r.bestDate))} <span style="font-size:11px;">${esc(r.bestDate.slice(0,4))}</span></td>
+                    <td><span class="chip ${statusChipClass(r.status)}">${esc(r.status)}</span></td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`).join("") : `<div class="card"><div class="card-sub">Aucun record enregistré sur cette période.</div></div>`;
+
+      document.getElementById("contentRoot").innerHTML = topToolbar + bodyHtml;
+    }
+
     function renderProgression() {
       const scopeInfo=getScopeInfo();
       const catalog=(appState.data.exercises||[]).filter(e=>appState.showArchived||!e.archived);
+      if(appState.progTab==="records"){ renderProgressionRecords(catalog, scopeInfo); return; }
       if(!catalog.some(e=>e.name===appState.selectedExercise)&&catalog.length) appState.selectedExercise=catalog[0].name;
       const exMeta=catalog.find(e=>e.name===appState.selectedExercise)||{};
       const progMeta=(appState.data.program||[]).find(p=>p.name.toLowerCase()===(appState.selectedExercise||"").toLowerCase())||{};
@@ -1081,6 +1196,10 @@
       document.getElementById("contentRoot").innerHTML = `
         <div class="card"><div class="card-head" style="margin-bottom:0;">
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div class="pill-group">
+              <button class="pill-btn active" onclick="setProgTab('exercise')">📈 Par exercice</button>
+              <button class="pill-btn" onclick="setProgTab('records')">🏆 Mes Records (PR)</button>
+            </div>
             <div class="pill-group"><button class="pill-btn ${appState.progGroupBy==="session"?"active":""}" onclick="setProgGroupBy('session')">Par séance</button><button class="pill-btn ${appState.progGroupBy==="muscle"?"active":""}" onclick="setProgGroupBy('muscle')">Par muscle</button></div>
             <select style="min-width:280px;" onchange="appState.selectedExercise=this.value;renderProgression();">${buildProgressionSelectOptions(catalog)}</select>
             <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${appState.showArchived?"checked":""} onchange="appState.showArchived=this.checked;renderProgression();">Inclure archivés</label>
