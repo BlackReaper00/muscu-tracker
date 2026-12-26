@@ -54,7 +54,7 @@
       padding: 12px;
     }
     body.tab-cardio #cardioView {
-      flex: 1; display: flex; flex-direction: column;
+      flex: 1; display: flex; flex-direction: column; gap: 12px;
     }
     body.tab-stats {
       padding-bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
@@ -277,13 +277,18 @@
 
     /* ===== CARDIO ===== */
     .cardio-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
-    .cardio-shell {
+    .cardio-form-card {
       flex: 1; display: flex; flex-direction: column; justify-content: space-between;
-      gap: 18px; margin-bottom: 0; padding: 18px 15px;
+      gap: 14px; margin-bottom: 0; padding: 16px 15px;
     }
-    .cardio-top-group { display: flex; flex-direction: column; gap: 12px; }
+    .cardio-summary-card {
+      margin-bottom: 0; padding: 14px 15px;
+      display: flex; flex-direction: column; gap: 12px;
+      background: linear-gradient(180deg, rgba(16, 24, 41, 0.96), rgba(11, 17, 32, 0.98));
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+    .cardio-top-group { display: flex; flex-direction: column; gap: 11px; }
     .cardio-mid-group { display: flex; flex-direction: column; }
-    .cardio-bot-group { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
     .cardio-chips {
       display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 2px;
     }
@@ -558,7 +563,7 @@
 
     <!-- ===== VUE CARDIO ===== -->
     <section id="cardioView" class="hidden">
-      <div class="card cardio-shell">
+      <div class="card cardio-form-card">
         <div class="cardio-top-group">
           <div class="field">
             <span class="label">Date</span>
@@ -597,19 +602,19 @@
             <input type="number" step="1" id="cardioCalories" class="field-input" placeholder="ex: 280">
           </div>
         </div>
+      </div>
 
-        <div class="cardio-bot-group">
-          <div class="cardio-preview">
-            <div class="cardio-preview-grid">
-              <div><b id="previewDur">—</b><span>Durée tot.</span></div>
-              <div><b id="previewDist">—</b><span>Distance (km)</span></div>
-              <div><b id="previewSpeed">—</b><span>Vitesse moy.</span></div>
-            </div>
-            <div id="previewMeta" class="cardio-preview-meta hidden"></div>
+      <div class="card cardio-summary-card">
+        <div class="cardio-preview">
+          <div class="cardio-preview-grid">
+            <div><b id="previewDur">—</b><span>Durée tot.</span></div>
+            <div><b id="previewDist">—</b><span>Distance (km)</span></div>
+            <div><b id="previewSpeed">—</b><span>Vitesse moy.</span></div>
           </div>
-
-          <button class="btn-primary" id="saveCardioBtn" style="width:100%; padding:15px; font-size:15px;" onclick="saveCardioSession()">Enregistrer le Cardio</button>
+          <div id="previewMeta" class="cardio-preview-meta hidden"></div>
         </div>
+
+        <button class="btn-primary" id="saveCardioBtn" style="width:100%; padding:15px; font-size:15px;" onclick="saveCardioSession()">Enregistrer le Cardio</button>
       </div>
     </section>
 
@@ -701,7 +706,7 @@
       QUEUE: "muscu_queue_v3"
     };
 
-    const APP_VERSION = "v17";
+    const APP_VERSION = "v18";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
