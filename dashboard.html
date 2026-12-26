@@ -557,7 +557,7 @@
       progression:["Progression par exercice","Double progression combinée : Charge + Reps & Force + Volume"],
       muscles:["Analyse musculaire","Équilibre anatomique, ratios clés, séries et tonnage par groupe musculaire"],
       agenda:["Agenda d'entraînement","Calendrier mensuel interactif Muscu + Cardio"],
-      cardio:["Cardio & Endurance","Évolution durée, distance, vitesse et fréquence cardiaque"],
+      cardio:["Cardio & Endurance","Évolution durée, distance, vitesse et pente"],
       history:["Explorateur d'historique","Recherche, filtres, tri et export CSV / JSON"]
     };
 
@@ -1494,7 +1494,7 @@
           <div class="card agenda-detail-card"><div class="card-head"><h3 class="card-title">Détail du ${esc(sel||"—")}</h3>${selTotalMin?`<span class="chip blue">⏱ ${formatDur(selTotalMin)}</span>`:""}</div>
             ${!selM.length&&!selC.length?'<div class="card-sub">Aucune séance enregistrée ce jour-là.</div>':""}
             ${Object.entries(selG).map(([sn,rows])=>{const dur=getSessionDurationMin(rows),rTime=rows.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime))||rows[0],st=cleanTime(rTime.startTime),et=cleanTime(rTime.endTime),ton=Math.round(rows.reduce((a,r)=>a+r.tonnage,0));return `<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span class="chip up">${esc(sn)}</span><div style="display:flex;gap:5px;flex-wrap:wrap;">${st||et?`<span class="chip blue">🕐 ${st||"?"} → ${et||"?"}</span>`:""}<span class="chip">${dur?"⏱ "+formatDur(dur):"⏱ Durée n/c"}</span></div></div><div class="card-sub" style="margin-bottom:8px;">Tonnage séance : <b style="color:var(--text);">${ton.toLocaleString("fr-FR")} kg</b> • ${rows.length} exercice(s)</div><div class="mini-list">${rows.map(r=>`<div class="mini-row clickable" onclick="openExercise('${esc(r.exercise)}')"><div><b>${esc(r.exercise)}</b><div class="card-sub">${esc(r.format)}</div></div><div style="text-align:right;"><b>${r.tonnage} kg</b><div class="card-sub">${r.totalReps} reps</div></div></div>`).join("")}</div></div>`;}).join("")}
-            ${selC.map(c=>{const inc=selM.length>0 && sel && sel<CARDIO_SPLIT_DATE;return `<div style="padding:10px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(59,130,246,.3);margin-top:8px;"><b style="color:#93c5fd;">🏃 ${esc(c.activity)}</b><div class="card-sub" style="margin-top:4px;color:#dbeafe;">⏱ ${c.duration} min${inc?" (inclus dans la durée séance)":""} • ${c.distance?Number(c.distance).toFixed(2)+" km • ":""}${c.speed?Number(c.speed).toFixed(1)+" km/h":""}${c.incline?" • Pente "+esc(c.incline):""}${c.hr?" • "+c.hr+" bpm":""}</div></div>`;}).join("")}
+            ${selC.map(c=>{const inc=selM.length>0 && sel && sel<CARDIO_SPLIT_DATE;return `<div style="padding:10px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(59,130,246,.3);margin-top:8px;"><b style="color:#93c5fd;">🏃 ${esc(c.activity)}</b><div class="card-sub" style="margin-top:4px;color:#dbeafe;">⏱ ${c.duration} min${inc?" (inclus dans la durée séance)":""} • ${c.distance?Number(c.distance).toFixed(2)+" km • ":""}${c.speed?Number(c.speed).toFixed(1)+" km/h":""}${c.incline?" • Pente "+esc(c.incline):""}</div></div>`;}).join("")}
           </div>
         </div>`;
     }
@@ -1504,14 +1504,24 @@
       const muscuDatesSet=new Set((appState.data?.history||[]).map(h=>h.date));
       const soloCount=rows.filter(r=>!muscuDatesSet.has(r.date)).length;
       const withMuscuCount=rows.length-soloCount;
-      const tMin=Math.round(rows.reduce((a,r)=>a+r.duration,0)), tKm=rows.reduce((a,r)=>a+r.distance,0), tCal=rows.reduce((a,r)=>a+(r.calories||0),0);
-      const hrR=rows.filter(r=>r.hr>0), avgHr=hrR.length?Math.round(hrR.reduce((a,r)=>a+r.hr,0)/hrR.length):0;
+      const tMin=Math.round(rows.reduce((a,r)=>a+(Number(r.duration)||0),0)), tKm=rows.reduce((a,r)=>a+(Number(r.distance)||0),0), tCal=rows.reduce((a,r)=>a+(r.calories||0),0);
+      const parseInc = r => {
+        if (r.inclinePct !== undefined && r.inclinePct !== "" && !isNaN(Number(r.inclinePct))) return Number(r.inclinePct);
+        const m = String(r.incline || "").replace(",", ".").match(/-?\d+(?:\.\d+)?/);
+        return m ? parseFloat(m[0]) : null;
+      };
+      const spdRows = rows.filter(r => Number(r.speed) > 0);
+      const avgSpd = (tMin > 0 && tKm > 0) ? (tKm / (tMin / 60)) : (spdRows.length ? spdRows.reduce((a, r) => a + Number(r.speed), 0) / spdRows.length : 0);
+      let incWeighted = 0, incDur = 0;
+      rows.forEach(r => { const iv = parseInc(r), dm = Number(r.duration) || 0; if (iv !== null && dm > 0) { incWeighted += iv * dm; incDur += dm; } });
+      const avgInc = incDur > 0 ? (incWeighted / incDur) : null;
+
       document.getElementById("contentRoot").innerHTML = `
         <div class="kpi-grid cols-4">
           <div class="kpi-card"><div class="kpi-label">Blocs Cardio (${esc(scopeInfo.label)})</div><div class="kpi-val">${rows.length}</div><div class="kpi-sub">${withMuscuCount} fin de muscu • ${soloCount} séance${soloCount>1?"s":""} seule${soloCount>1?"s":""}</div></div>
           <div class="kpi-card green"><div class="kpi-label">Distance totale</div><div class="kpi-val">${tKm.toFixed(2)} km</div><div class="kpi-sub">Moy. ${rows.length?(tKm/rows.length).toFixed(2):0} km / bloc</div></div>
-          <div class="kpi-card amber"><div class="kpi-label">Temps total</div><div class="kpi-val">${formatDur(tMin)}</div><div class="kpi-sub">${tCal?tCal+" kcal brûlées":"Calories partielles"}</div></div>
-          <div class="kpi-card rose"><div class="kpi-label">FC Moyenne</div><div class="kpi-val">${avgHr?avgHr+" bpm":"—"}</div><div class="kpi-sub">Sur ${hrR.length} bloc(s) mesuré(s)</div></div>
+          <div class="kpi-card amber"><div class="kpi-label">Temps total</div><div class="kpi-val">${formatDur(tMin)}</div><div class="kpi-sub">${tCal?tCal+" kcal brûlées":"Moy. "+(rows.length?Math.round(tMin/rows.length):0)+" min / bloc"}</div></div>
+          <div class="kpi-card violet"><div class="kpi-label">Vitesse moyenne</div><div class="kpi-val">${avgSpd?avgSpd.toFixed(1)+" km/h":"—"}</div><div class="kpi-sub">${avgInc!==null?"Pente moy. "+avgInc.toFixed(1)+" %":"Sur "+rows.length+" bloc(s)"}</div></div>
         </div>
         <div class="grid-2-eq">
           <div class="card">
@@ -1522,21 +1532,21 @@
             </div>
           </div>
           <div class="card">
-            <div class="card-head"><h3 class="card-title">Vitesse (km/h) & FC Moyenne</h3><span class="scroll-hint hidden" id="chartCardioHrHint"></span></div>
+            <div class="card-head"><h3 class="card-title">Vitesse (km/h) & Pente (%)</h3><span class="scroll-hint hidden" id="chartCardioSpdIncHint"></span></div>
             <div class="chart-scroll-outer">
-              <div class="chart-scroll"><div class="chart-scroll-inner"><canvas id="chartCardioHr"></canvas></div></div>
+              <div class="chart-scroll"><div class="chart-scroll-inner"><canvas id="chartCardioSpdInc"></canvas></div></div>
               <canvas class="axis-overlay left hidden"></canvas>
               <canvas class="axis-overlay right hidden"></canvas>
             </div>
           </div>
         </div>
-        <div class="card"><div class="card-head"><h3 class="card-title">Historique Cardio — ${esc(scopeInfo.label)}</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activité</th><th>Type</th><th class="num">Durée</th><th class="num">Distance</th><th class="num">Pente</th><th class="num">Vitesse</th><th>Allure</th><th class="num">Calories</th><th class="num">FC</th></tr></thead><tbody>${[...rows].reverse().map(r=>{const isSolo=!muscuDatesSet.has(r.date);return `<tr><td><b>${esc(r.date)}</b></td><td>${esc(r.activity)}</td><td><span class="chip ${isSolo?"blue":""}" style="font-size:10px;">${isSolo?"Séance seule":"Fin de muscu"}</span></td><td class="num">${r.duration} min</td><td class="num">${r.distance?Number(r.distance).toFixed(2)+" km":"—"}</td><td class="num">${esc(r.incline||"—")}</td><td class="num">${r.speed?Number(r.speed).toFixed(1)+" km/h":"—"}</td><td>${esc(r.pace||"—")}</td><td class="num">${r.calories||"—"}</td><td class="num">${r.hr?r.hr+" bpm":"—"}</td></tr>`;}).join("")||'<tr><td colspan="10" style="text-align:center;color:var(--muted);">Aucun cardio sur cette période.</td></tr>'}</tbody></table></div></div>`;
+        <div class="card"><div class="card-head"><h3 class="card-title">Historique Cardio — ${esc(scopeInfo.label)}</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activité</th><th>Type</th><th class="num">Durée</th><th class="num">Distance</th><th class="num">Pente</th><th class="num">Vitesse</th><th>Allure</th><th class="num">Calories</th></tr></thead><tbody>${[...rows].reverse().map(r=>{const isSolo=!muscuDatesSet.has(r.date);return `<tr><td><b>${esc(r.date)}</b></td><td>${esc(r.activity)}</td><td><span class="chip ${isSolo?"blue":""}" style="font-size:10px;">${isSolo?"Séance seule":"Fin de muscu"}</span></td><td class="num">${r.duration} min</td><td class="num">${r.distance?Number(r.distance).toFixed(2)+" km":"—"}</td><td class="num">${esc(r.incline||"—")}</td><td class="num">${r.speed?Number(r.speed).toFixed(1)+" km/h":"—"}</td><td>${esc(r.pace||"—")}</td><td class="num">${r.calories||"—"}</td></tr>`;}).join("")||'<tr><td colspan="9" style="text-align:center;color:var(--muted);">Aucun cardio sur cette période.</td></tr>'}</tbody></table></div></div>`;
       applyChartScroll("chartCardioDist", rows.length, 66, 8);
-      appState.charts.cDist = new Chart(document.getElementById("chartCardioDist"),{type:"bar",data:{labels:rows.map(r=>shortFrDate(r.date)),datasets:[{label:"Distance (km)",data:rows.map(r=>Number(r.distance.toFixed(2))),backgroundColor:"#3b82f6",borderRadius:7,maxBarThickness:52}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+      appState.charts.cDist = new Chart(document.getElementById("chartCardioDist"),{type:"bar",data:{labels:rows.map(r=>shortFrDate(r.date)),datasets:[{label:"Distance (km)",data:rows.map(r=>Number((Number(r.distance)||0).toFixed(2))),backgroundColor:"#3b82f6",borderRadius:7,maxBarThickness:52}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
       scrollChartToEnd("chartCardioDist");
-      applyChartScroll("chartCardioHr", rows.length, 66, 8);
-      appState.charts.cHr = new Chart(document.getElementById("chartCardioHr"),{type:"line",data:{labels:rows.map(r=>shortFrDate(r.date)),datasets:[{label:"Vitesse (km/h)",data:rows.map(r=>r.speed||null),borderColor:"#10b981",backgroundColor:"#10b981",yAxisID:"y",tension:.3},{label:"FC (bpm)",data:rows.map(r=>r.hr||null),borderColor:"#f43f5e",backgroundColor:"#f43f5e",yAxisID:"y1",tension:.3}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{position:"left",title:{display:true,text:"km/h"}},y1:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"bpm"}}}}});
-      scrollChartToEnd("chartCardioHr");
+      applyChartScroll("chartCardioSpdInc", rows.length, 66, 8);
+      appState.charts.cSpdInc = new Chart(document.getElementById("chartCardioSpdInc"),{type:"line",data:{labels:rows.map(r=>shortFrDate(r.date)),datasets:[{label:"Vitesse (km/h)",data:rows.map(r=>Number(r.speed)||null),borderColor:"#10b981",backgroundColor:"#10b981",borderWidth:2.5,pointRadius:4,yAxisID:"y",tension:.25},{label:"Pente (%)",data:rows.map(r=>parseInc(r)),borderColor:"#f59e0b",backgroundColor:"#f59e0b",borderWidth:2.5,pointRadius:4,yAxisID:"y1",tension:.25}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{position:"left",title:{display:true,text:"km/h",color:"#6ee7b7"},ticks:{color:"#6ee7b7"}},y1:{position:"right",beginAtZero:true,grid:{drawOnChartArea:false},title:{display:true,text:"Pente (%)",color:"#fcd34d"},ticks:{color:"#fcd34d"}}}}});
+      scrollChartToEnd("chartCardioSpdInc");
     }
 
     function sortHistory(col){if(appState.histSort.col===col) appState.histSort.dir*=-1;else{appState.histSort.col=col;appState.histSort.dir=-1;}renderHistory();}
