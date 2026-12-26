@@ -586,10 +586,11 @@
   <!-- ===== MODAL CODE SECRET ===== -->
   <div class="modal-bg hidden" id="tokenModal">
     <div class="modal">
-      <h2>🔐 Connexion sécurisée</h2>
+      <h2>🔐 Connexion & Application</h2>
       <p>Entre ton code secret (<code>API_TOKEN</code> dans Google Apps Script). Il est stocké <b>uniquement sur cet appareil</b>, jamais sur GitHub.</p>
       <input type="password" id="tokenInput" class="field-input" placeholder="Ton code secret..." autocomplete="off" style="margin-bottom:12px;">
       <button class="btn-primary" style="width:100%;" onclick="saveTokenFromModal()">Valider</button>
+      <button class="btn-secondary" style="width:100%; margin-top:8px; padding:11px;" onclick="forceAppUpdate()">🔄 Forcer la mise à jour de l'appli (v9)</button>
     </div>
   </div>
 
@@ -625,7 +626,10 @@
       QUEUE: "muscu_queue_v3"
     };
 
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+    const APP_VERSION = "v9";
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
 
     let state = {
       activeTab: "muscu",
@@ -770,10 +774,47 @@
       if (tab === "stats" && !state.statsLoaded) loadStats();
     }
 
-    function refreshCurrent() {
+    async function forceAppUpdate() {
+      showToast("🔄 Mise à jour de l'application...", "", 4000);
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.update().catch(() => {})));
+        }
+      } catch {}
+      const url = new URL(window.location.href);
+      url.searchParams.set("v", Date.now().toString());
+      window.location.replace(url.toString());
+    }
+
+    async function refreshCurrent() {
+      // 1. Vérifier si une nouvelle version de la PWA existe sur GitHub Pages
+      try {
+        if ("serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) await reg.update().catch(() => {});
+        }
+        const res = await fetch("./index.html?check=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          const html = await res.text();
+          const m = html.match(/const\s+APP_VERSION\s*=\s*"([^"]+)"/);
+          if (m && m[1] !== APP_VERSION) {
+            showToast(`✨ Nouvelle version (${m[1]}) détectée — mise à jour...`, "ok", 4000);
+            await forceAppUpdate();
+            return;
+          }
+        }
+      } catch {}
+
+      // 2. Déjà à jour : actualiser les données de l'onglet actif
       if (state.activeTab === "muscu") init();
       else if (state.activeTab === "cardio") loadCardio();
       else loadStats(true);
+      showToast(`✅ Appli à jour (${APP_VERSION}) • Données actualisées`, "ok", 2500);
     }
 
     // ===== API =====
