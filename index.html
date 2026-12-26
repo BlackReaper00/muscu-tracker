@@ -294,9 +294,11 @@
     .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
     .kpi {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+      display: flex; flex-direction: column; justify-content: space-between;
     }
-    .kpi-label { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
-    .kpi-val { font-size: 24px; font-weight: 900; letter-spacing: -0.02em; margin: 3px 0 2px; font-variant-numeric: tabular-nums; }
+    .kpi-label { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-val { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; margin: 4px 0 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .kpi-unit { font-size: 14px; font-weight: 700; }
     .kpi-sub { font-size: 11px; color: var(--muted); }
 
     .heatmap { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 8px; }
@@ -626,7 +628,7 @@
       QUEUE: "muscu_queue_v3"
     };
 
-    const APP_VERSION = "v10";
+    const APP_VERSION = "v11";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -1556,8 +1558,8 @@
       box.className = "";
       box.innerHTML = `
         <div class="kpi-grid">
-          <div class="kpi"><div class="kpi-label">Séances (${MONTHS_FR[m]})</div><div class="kpi-val">${monthTotalSessions}</div><div class="kpi-sub">${monthMuscuCount} muscu${monthSoloCardioCount ? " + " + monthSoloCardioCount + " cardio seul" : ""} • ${monthActiveCount} j</div></div>
-          <div class="kpi"><div class="kpi-label">Volume horaire (${MONTHS_FR[m]})</div><div class="kpi-val">${monthTotalMin ? formatDurShort(monthTotalMin) : "0 min"}</div><div class="kpi-sub">Muscu ${monthMuscuMin ? formatDurShort(monthMuscuMin) : "0m"} • Cardio ${monthCardioMin}m${monthCardioKm ? " (" + monthCardioKm.toFixed(1) + " km)" : ""}</div></div>
+          <div class="kpi"><div class="kpi-label">Séances (${MONTHS_FR[m]})</div><div class="kpi-val">${monthTotalSessions} <span class="kpi-unit">séance${monthTotalSessions > 1 ? "s" : ""}</span></div></div>
+          <div class="kpi"><div class="kpi-label">Durée (${MONTHS_FR[m]})</div><div class="kpi-val">${monthTotalMin ? formatDurShort(monthTotalMin) : "0 min"}</div></div>
         </div>
 
         <div class="card">
