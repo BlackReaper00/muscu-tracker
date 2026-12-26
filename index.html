@@ -42,7 +42,7 @@
     }
     body {
       max-width: 680px; margin: 0 auto;
-      padding-bottom: calc(var(--nav-h) + var(--safe-b) + 92px);
+      padding-bottom: calc(var(--nav-h) + var(--safe-b) + 148px);
     }
 
     /* ===== STICKY HEADER ===== */
@@ -380,6 +380,18 @@
     .t-btn.on { background: var(--emerald-soft); color: #6ee7b7; border-color: rgba(16,185,129,0.45); }
     .t-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+    .dock-finish-row {
+      display: grid; grid-template-columns: 1fr 1.85fr; gap: 6px;
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .dock-finish-row .btn-secondary {
+      padding: 9px 10px; font-size: 13px; border-radius: 10px;
+    }
+    .dock-finish-row .btn-primary {
+      padding: 9px 12px; font-size: 13px; border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+    }
+
     /* ===== BOTTOM NAV BAR ===== */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
@@ -480,12 +492,6 @@
       </div>
 
       <div id="exoList" class="loader">Chargement de la séance...</div>
-
-      <div class="finish-panel" style="margin: 12px 0 6px;">
-        <button class="btn-secondary" onclick="runAI()">Analyse</button>
-        <button class="btn-primary" id="saveBtn" onclick="saveAll()">Terminer & Enregistrer</button>
-      </div>
-
       <div id="bonusList"></div>
     </section>
 
@@ -561,6 +567,10 @@
         <button class="t-btn primary" id="timerToggleBtn" onclick="toggleTimerPause()">Pause</button>
         <button class="t-btn" onclick="resetTimerUI()">✕</button>
       </div>
+    </div>
+    <div class="dock-finish-row" id="dockFinishRow">
+      <button class="btn-secondary" onclick="runAI()">Analyse</button>
+      <button class="btn-primary" id="saveBtn" onclick="saveAll()">Terminer & Enregistrer</button>
     </div>
   </div>
 
@@ -751,6 +761,7 @@
       document.getElementById("statsView").classList.toggle("hidden", tab !== "stats");
       document.getElementById("telemetryStrip").classList.toggle("hidden", tab !== "muscu");
       document.getElementById("timerDock").classList.toggle("hidden", tab === "stats");
+      document.getElementById("dockFinishRow").classList.toggle("hidden", tab !== "muscu");
       document.getElementById("navMuscu").classList.toggle("active", tab === "muscu");
       document.getElementById("navCardio").classList.toggle("active", tab === "cardio");
       document.getElementById("navStats").classList.toggle("active", tab === "stats");
