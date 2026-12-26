@@ -135,35 +135,19 @@
     .prog-group-title{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:800;color:var(--text)}
     .prog-group-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
     .prog-group-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-    .mini-health-bar{width:92px;height:6px;border-radius:999px;overflow:hidden;display:flex;background:var(--sidebar);gap:1px}
-    .prog-item{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;margin-bottom:7px;overflow:hidden;transition:border-color .15s ease}
+    .prog-item{background:var(--sidebar);border:1px solid var(--border);border-radius:11px;margin-bottom:6px;transition:border-color .15s ease}
     .prog-item:hover{border-color:var(--border-strong)}
-    .prog-item.open{border-color:rgba(59,130,246,.45)}
-    .prog-item.archived{opacity:.78;background:rgba(11,17,32,.55)}
-    .prog-row-main{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;flex-wrap:wrap}
-    .prog-left{display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer;user-select:none}
-    .prog-chevron{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--muted);font-size:13px;flex-shrink:0;transition:background .15s ease,color .15s ease}
-    .prog-left:hover .prog-chevron{background:rgba(148,163,184,.12);color:var(--text)}
-    .prog-item.open .prog-chevron{color:#93c5fd;background:var(--accent-soft)}
-    .prog-num{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--card-elev);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--muted);flex-shrink:0}
-    .prog-title-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .prog-name{font-weight:800;font-size:14px;color:var(--text)}
-    .prog-meta-compact{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
-    .prog-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-    .prog-details{border-top:1px solid var(--border);background:rgba(7,11,20,.6);padding:13px 15px}
-    .prog-details-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    .prog-detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
-    .prog-detail-stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 12px}
-    .prog-detail-stat .lbl{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-    .prog-detail-stat .val{font-size:16px;font-weight:800;margin:4px 0 2px;font-variant-numeric:tabular-nums}
-    .prog-detail-stat .sub{font-size:11px;color:var(--muted)}
-    .prog-mini-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;background:var(--card);border-radius:10px;overflow:hidden;border:1px solid var(--border)}
-    .prog-mini-table th{padding:7px 10px;font-size:10px;cursor:default;background:rgba(21,32,56,.5)}
-    .prog-mini-table td{padding:7px 10px}
-    .delta-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 8px;border-radius:7px;background:rgba(148,163,184,.12);color:#cbd5e1;white-space:nowrap}
-    .delta-badge.up{background:rgba(16,185,129,.12);color:#6ee7b7;border:1px solid rgba(16,185,129,.22)}
-    .delta-badge.warn{background:rgba(245,158,11,.12);color:#fcd34d;border:1px solid rgba(245,158,11,.22)}
-    .delta-badge.down{background:rgba(244,63,94,.12);color:#fda4af;border:1px solid rgba(244,63,94,.22)}
+    .prog-item.archived{opacity:.75;background:rgba(11,17,32,.55)}
+    .prog-row-main{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 13px;flex-wrap:wrap}
+    .prog-left{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 220px}
+    .prog-num{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--card-elev);border:1px solid var(--border);font-size:11px;font-weight:800;color:var(--muted);flex-shrink:0}
+    .prog-name{font-weight:800;font-size:14px;color:var(--text);cursor:pointer;transition:color .15s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .prog-name:hover{color:#93c5fd;text-decoration:underline;text-underline-offset:3px}
+    .prog-muscle-tag{font-size:11px;font-weight:600;color:var(--muted);background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.14);padding:2px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0}
+    .prog-center{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .prog-last-fmt{font-size:12px;font-weight:700;color:#cbd5e1;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .prog-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
+    .prog-filter-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
     .sess-tag{display:inline-block;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
     .form-field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
     .form-field label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -482,9 +466,9 @@
     function classifyExoStatus(status, archived=false) {
       if(archived) return "archived";
       const raw=String(status||""), t=raw.toLowerCase();
-      if(/🏆|🔥|💪/.test(raw)||t.includes("record")||t.includes("hausse")||t.includes("progression")) return "up";
-      if(/🔻/.test(raw)||t.includes("baisse")||t.includes("régression")) return "down";
-      if(/⚠️|⏸️/.test(raw)||t.includes("palier")||t.includes("stagnation")) return "warn";
+      if(/🏆|🔥|💪|📈/.test(raw)||t.includes("record")||t.includes("hausse")||t.includes("progression")) return "up";
+      if(/🔻/.test(raw)||t.includes("baisse")||t.includes("régression")||t.includes("regression")) return "down";
+      if(/⚠️|⏸️/.test(raw)||t.includes("palier")||t.includes("stagnation")||t.includes("stable")||t.includes("incomplet")) return "warn";
       return "other";
     }
     function destroyCharts() { Object.values(appState.charts).forEach(c=>{try{c.destroy();}catch{}}); appState.charts={}; }
@@ -975,7 +959,7 @@
         daysWithoutE1rmUp = Math.max(0, Math.floor((parseIso(latest.date) - parseIso(timeline[lastE1rmUpIdx].date)) / 86400000));
         stagnationAlert = daysOnCurrentLoad > 21 && daysWithoutE1rmUp > 21;
         if (stagnationAlert) {
-          currentStatusLabel = `⚠️ Stagnation (${daysWithoutE1rmUp}j)`;
+          currentStatusLabel = `Stagnation (${daysOnCurrentLoad}j)`;
         }
       }
       return { timeline, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert };
@@ -1460,126 +1444,42 @@
       appState.progStatusFilter=(appState.progStatusFilter===filter && filter!=="all")?"all":filter;
       renderProgram();
     }
-    function toggleProgExpand(row){
-      if(appState.progExpandedRows.has(row)) appState.progExpandedRows.delete(row);
-      else appState.progExpandedRows.add(row);
-      renderProgram();
-    }
-    function toggleAllProgExpand(openAll){
-      const rows=appState.lastProgRowIds||[];
-      if(openAll) rows.forEach(id=>appState.progExpandedRows.add(id));
-      else appState.progExpandedRows.clear();
-      renderProgram();
-    }
     const findProgItem = row => (appState.data?.program||[]).find(p=>p.rowIndex===row)||null;
 
+    function formatCompactSets(row) {
+      const sets = extractRawSets(row);
+      if (!sets.length) return row?.format || "—";
+      const groups = [];
+      sets.forEach(({ p, r }) => {
+        const last = groups[groups.length - 1];
+        if (last && last.p === p) last.reps.push(r);
+        else groups.push({ p, reps: [r] });
+      });
+      return groups.map(g => `${g.p > 0 ? g.p + "kg" : "PDC"} : ${g.reps.join("•")}`).join(" | ");
+    }
+
     function buildProgramHistoryIndex() {
-      const exMap={};
-      (appState.data?.exercises||[]).forEach(e=>{exMap[String(e.name||"").toLowerCase()]=e;});
       const histByEx={};
       (appState.data?.history||[]).forEach(h=>{
         const k=String(h.exercise||"").toLowerCase();
         if(!histByEx[k]) histByEx[k]=[];
         histByEx[k].push(h);
       });
-      Object.values(histByEx).forEach(arr=>arr.sort((a,b)=>b.date.localeCompare(a.date)));
-      return {exMap,histByEx};
+      Object.values(histByEx).forEach(arr=>arr.sort((a,b)=>a.date.localeCompare(b.date)));
+      return {histByEx};
     }
 
-    function getProgHealthInfo(it, exMap, histByEx) {
+    function getProgHealthInfo(it, histByEx) {
       const k=String(it.name||"").toLowerCase();
-      const exMeta=exMap[k]||null;
-      const histRows=histByEx[k]||[];
-      const latest=histRows[0]||null;
-      const prev=histRows[1]||null;
-      const rawStatus=(exMeta&&exMeta.status)||(latest&&latest.progression)||(latest?"Nouveau":"—");
+      const histAsc=histByEx[k]||[];
+      const { timeline, currentStatusLabel } = computeExerciseTimeline(histAsc);
+      const latest=timeline[timeline.length-1]||null;
+      const rawStatus=latest?currentStatusLabel:"—";
       const statusCat=classifyExoStatus(rawStatus,it.archived);
       const chipCls=it.archived?"":statusChipClass(rawStatus);
-      const lastFormat=(latest&&latest.format)||(exMeta&&exMeta.lastFormat)||"";
-
-      let deltaText="Pas encore d'historique", deltaClass="neutral";
-      let tonDeltaText="—", tonDeltaColor="";
-      if(latest && prev){
-        const dw=Math.round(((latest.maxWeight||0)-(prev.maxWeight||0))*10)/10;
-        const dr=Math.round((latest.totalReps||0)-(prev.totalReps||0));
-        const parts=[];
-        if(dw!==0) parts.push(formatSigned(dw," kg"));
-        if(dr!==0) parts.push(formatSigned(dr,` rep${Math.abs(dr)>1?"s":""}`));
-        if(!parts.length) parts.push("Identique");
-        deltaText=`${parts.join(" • ")} vs ${shortFrDate(prev.date)}`;
-        if(dw>0||(dw===0&&dr>0)) deltaClass="up";
-        else if(dw<0||(dw===0&&dr<0)) deltaClass="down";
-        else deltaClass="warn";
-
-        const dt=Math.round((latest.tonnage||0)-(prev.tonnage||0));
-        if(dt>0){tonDeltaText=`+${dt.toLocaleString("fr-FR")} kg vs ${shortFrDate(prev.date)}`;tonDeltaColor="color:#6ee7b7;";}
-        else if(dt<0){tonDeltaText=`${dt.toLocaleString("fr-FR")} kg vs ${shortFrDate(prev.date)}`;tonDeltaColor="color:#fda4af;";}
-        else tonDeltaText=`Identique vs ${shortFrDate(prev.date)}`;
-      } else if(latest){
-        deltaText=`1ère séance (${shortFrDate(latest.date)})`;
-      }
-      return {exMeta,histRows,rawStatus,statusCat,chipCls,lastFormat,deltaText,deltaClass,tonDeltaText,tonDeltaColor,latest,prev};
-    }
-
-    function renderProgSessionTag(sessionName) {
-      const col=sessionColor(sessionName);
-      const label=String(sessionName||"").replace(/^Séance\s+\d+\s*:\s*/i,"");
-      return `<span class="sess-tag" style="background:${col}22;color:${col};border-color:${col}55;" title="${esc(sessionName)}">${esc(label)}</span>`;
-    }
-
-    function buildProgDetailsPanel(it, info) {
-      const recent=info.histRows.slice(0,4);
-      const sessCount=info.histRows.length||it.sessionsCount||0;
-      const lastDateTxt=info.latest?shortFrDate(info.latest.date):"—";
-      const lastTonTxt=info.latest?formatTon(info.latest.tonnage):"—";
-      const best1RMTxt=it.best1RM?`${it.best1RM} kg`:"—";
-      const last1RMTxt=(info.latest&&info.latest.best1RM)?`Dernier : ${info.latest.best1RM} kg`:"Formule d'Epley";
-      const lastMaxTxt=info.latest?`Dernier : ${info.latest.maxWeight} kg`:"Record historique";
-
-      return `
-        <div class="prog-details">
-          <div class="prog-details-top">
-            <div class="chips-wrap">
-              ${renderProgSessionTag(it.session)}
-              ${renderMuscleChips(it.muscleGroup)}
-              ${it.category?`<span class="chip">${esc(it.category)}</span>`:""}
-              ${info.lastFormat?`<span class="card-sub" style="margin-left:4px;">Format : <b style="color:var(--text);">${esc(info.lastFormat)}</b></span>`:""}
-            </div>
-            <button class="btn ghost sm" onclick="openProgExercise(${it.rowIndex})">📈 Courbe & historique →</button>
-          </div>
-          <div class="prog-detail-stats">
-            <div class="prog-detail-stat">
-              <div class="lbl">Charge Max</div>
-              <div class="val">${esc(it.maxLoad||"—")}</div>
-              <div class="sub">${esc(lastMaxTxt)}</div>
-            </div>
-            <div class="prog-detail-stat">
-              <div class="lbl">Meilleur 1RM</div>
-              <div class="val">${esc(best1RMTxt)}</div>
-              <div class="sub">${esc(last1RMTxt)}</div>
-            </div>
-            <div class="prog-detail-stat">
-              <div class="lbl">Tonnage dern. séance</div>
-              <div class="val">${esc(lastTonTxt)}</div>
-              <div class="sub" style="${info.tonDeltaColor}">${esc(info.tonDeltaText)}</div>
-            </div>
-            <div class="prog-detail-stat">
-              <div class="lbl">Séances réalisées</div>
-              <div class="val">${sessCount}</div>
-              <div class="sub">Dernière : ${esc(lastDateTxt)}</div>
-            </div>
-          </div>
-          ${recent.length?`
-            <div class="table-wrap">
-              <table class="prog-mini-table">
-                <thead><tr><th>Date</th><th>Format</th><th class="num">Max</th><th class="num">Reps</th><th class="num">Tonnage</th><th class="num">1RM</th><th>Statut</th></tr></thead>
-                <tbody>
-                  ${recent.map(r=>`<tr><td><b>${esc(shortFrDate(r.date))}</b> <span class="card-sub">${esc(r.date.slice(0,4))}</span></td><td>${esc(r.format)}</td><td class="num"><b>${r.maxWeight} kg</b></td><td class="num">${r.totalReps}</td><td class="num">${formatTon(r.tonnage)}</td><td class="num">${r.best1RM?r.best1RM+" kg":"—"}</td><td><span class="chip ${statusChipClass(r.progression)}" style="font-size:10px;">${esc(r.progression||"—")}</span></td></tr>`).join("")}
-                </tbody>
-              </table>
-            </div>
-          `:`<div class="card-sub">Aucune séance enregistrée pour cet exercice pour le moment.</div>`}
-        </div>`;
+      const compactLast=latest?formatCompactSets(latest):"—";
+      const lastDate=latest?shortFrDate(latest.date):"";
+      return {rawStatus,statusCat,chipCls,compactLast,lastDate,latest};
     }
 
     function renderProgram() {
@@ -1592,7 +1492,7 @@
       const totalActive=program.filter(p=>!p.archived).length;
       const totalArchived=program.filter(p=>p.archived).length;
 
-      const {exMap,histByEx}=buildProgramHistoryIndex();
+      const {histByEx}=buildProgramHistoryIndex();
       const orderedSessions=[...sessions];
       program.forEach(p=>{if(p.session&&!orderedSessions.includes(p.session)) orderedSessions.push(p.session);});
 
@@ -1600,64 +1500,50 @@
         .slice()
         .sort((a,b)=>isAll?(orderedSessions.indexOf(a.session)-orderedSessions.indexOf(b.session))||(a.rowIndex-b.rowIndex):(a.rowIndex-b.rowIndex));
 
-      const enriched=scopeRows.map(it=>({it,info:getProgHealthInfo(it,exMap,histByEx)}));
+      const enriched=scopeRows.map(it=>({it,info:getProgHealthInfo(it,histByEx)}));
       const actAll=enriched.filter(x=>!x.it.archived);
       const arcAll=enriched.filter(x=>x.it.archived);
 
       const upCount=actAll.filter(x=>x.info.statusCat==="up").length;
       const warnCount=actAll.filter(x=>x.info.statusCat==="warn").length;
       const downCount=actAll.filter(x=>x.info.statusCat==="down").length;
-      const otherCount=actAll.filter(x=>x.info.statusCat==="other").length;
       const arcCount=arcAll.length;
       const actTotal=actAll.length;
 
-      const pct=n=>actTotal?Math.round((n/actTotal)*100):0;
-      const wPct=(n,tot)=>tot?((n/tot)*100).toFixed(2):0;
-
       const shownAct=filter==="archived"?[]:(filter==="all"?actAll:actAll.filter(x=>x.info.statusCat===filter));
-      const shownArc=(filter==="all"||filter==="archived")?arcAll:[];
+      const shownArc=filter==="archived"?arcAll:[];
 
-      appState.lastProgRowIds=[...shownAct,...shownArc].map(x=>x.it.rowIndex);
-      const allOpen=appState.lastProgRowIds.length>0 && appState.lastProgRowIds.every(id=>appState.progExpandedRows.has(id));
-
-      const filterLabels={all:"Tous",up:"En progression",warn:"Palier / Stagn.",down:"En baisse",other:"Nouveau / N/A",archived:"Archivés"};
+      const filterLabels={all:"Actifs",up:"Progression",warn:"Stable / Stagn.",down:"Régression",archived:"Archivés"};
       const scopeTitle=isAll?"Toutes les séances":(appState.progSession||"—");
 
       const buildExoItem=({it,info}, idx, isArchived)=>{
-        const isOpen=appState.progExpandedRows.has(it.rowIndex);
         const statusChip=isArchived
           ? `<span class="chip">Archivé</span>`
           : `<span class="chip ${info.chipCls}">${esc(info.rawStatus)}</span>`;
         const primaryMuscle=parseMuscles(it.muscleGroup).primary;
 
         return `
-          <div class="prog-item ${isArchived?"archived":""} ${isOpen?"open":""}">
+          <div class="prog-item ${isArchived?"archived":""}">
             <div class="prog-row-main">
-              <div class="prog-left" onclick="toggleProgExpand(${it.rowIndex})" title="${isOpen?"Masquer les détails":"Afficher tous les détails"}">
-                <span class="prog-chevron">${isOpen?"▾":"▸"}</span>
+              <div class="prog-left">
                 <div class="prog-num">${isArchived?"📦":(idx+1)}</div>
-                <div style="min-width:0;flex:1;">
-                  <div class="prog-title-line">
-                    <span class="prog-name">${esc(it.name)}</span>
-                    ${statusChip}
-                  </div>
-                  <div class="prog-meta-compact">
-                    <span class="delta-badge ${info.deltaClass}">${esc(info.deltaText)}</span>
-                    ${info.lastFormat?`<span class="card-sub">Dern. : <b style="color:var(--text);">${esc(info.lastFormat)}</b></span>`:""}
-                    ${!isOpen?`<span class="card-sub">• ${esc(primaryMuscle)}</span>`:""}
-                  </div>
-                </div>
+                <span class="prog-name" onclick="openProgExercise(${it.rowIndex})" title="Voir la progression de ${esc(it.name)}">${esc(it.name)}</span>
+                <span class="prog-muscle-tag">${esc(primaryMuscle)}</span>
+              </div>
+              <div class="prog-center">
+                <span class="prog-last-fmt" title="${info.lastDate?"Dernière séance : "+esc(info.lastDate):"Aucune séance enregistrée"}">${esc(info.compactLast)}</span>
+                ${statusChip}
               </div>
               <div class="prog-actions">
                 ${(!isAll&&!isArchived)?`<button class="btn ghost ico-only" ${appState.progBusy?"disabled":""} onclick="progMove(${it.rowIndex},'up')" title="Monter">↑</button><button class="btn ghost ico-only" ${appState.progBusy?"disabled":""} onclick="progMove(${it.rowIndex},'down')" title="Descendre">↓</button>`:""}
-                <button class="btn ghost sm" ${appState.progBusy?"disabled":""} onclick="openEditExerciseModal(${it.rowIndex})">✏️ Modifier</button>
+                <button class="btn ghost ico-only" onclick="openProgExercise(${it.rowIndex})" title="Progression">📈</button>
+                <button class="btn ghost ico-only" ${appState.progBusy?"disabled":""} onclick="openEditExerciseModal(${it.rowIndex})" title="Modifier">✏️</button>
                 ${isArchived
-                  ? `<button class="btn green sm" ${appState.progBusy?"disabled":""} onclick="progToggleArchive(${it.rowIndex},false)">♻️ Réactiver</button>`
-                  : `<button class="btn amber sm" ${appState.progBusy?"disabled":""} onclick="progToggleArchive(${it.rowIndex},true)">📦 Archiver</button>`}
+                  ? `<button class="btn green ico-only" ${appState.progBusy?"disabled":""} onclick="progToggleArchive(${it.rowIndex},false)" title="Réactiver">♻️</button>`
+                  : `<button class="btn amber ico-only" ${appState.progBusy?"disabled":""} onclick="progToggleArchive(${it.rowIndex},true)" title="Archiver">📦</button>`}
                 <button class="btn rose ico-only" ${appState.progBusy?"disabled":""} onclick="progDelete(${it.rowIndex})" title="Supprimer">🗑️</button>
               </div>
             </div>
-            ${isOpen?buildProgDetailsPanel(it,info):""}
           </div>`;
       };
 
@@ -1673,22 +1559,9 @@
           const col=sessionColor(sess);
           const sIdx=sessions.indexOf(sess);
 
-          let rightMeta=`<span class="card-sub">${grp.length}${filter!=="all"&&!isArchived?` / ${sessPool.length}`:""} exo${grp.length>1?"s":""}</span>`;
-          if(!isArchived && sessPool.length){
-            const sUp=sessPool.filter(x=>x.info.statusCat==="up").length;
-            const sWarn=sessPool.filter(x=>x.info.statusCat==="warn").length;
-            const sDown=sessPool.filter(x=>x.info.statusCat==="down").length;
-            const sOth=sessPool.filter(x=>x.info.statusCat==="other").length;
-            rightMeta=`
-              <div class="mini-health-bar" title="Progression : ${sUp} • Palier : ${sWarn} • Baisse : ${sDown}">
-                ${sUp?`<div class="health-seg up" style="width:${wPct(sUp,sessPool.length)}%"></div>`:""}
-                ${sWarn?`<div class="health-seg warn" style="width:${wPct(sWarn,sessPool.length)}%"></div>`:""}
-                ${sDown?`<div class="health-seg down" style="width:${wPct(sDown,sessPool.length)}%"></div>`:""}
-                ${sOth?`<div class="health-seg other" style="width:${wPct(sOth,sessPool.length)}%"></div>`:""}
-              </div>
-              <span class="card-sub">${grp.length}${filter!=="all"?` / ${sessPool.length}`:""} exo${grp.length>1?"s":""}</span>
-              ${sIdx>=0?`<button class="btn ghost sm" style="padding:4px 9px;font-size:11px;" onclick="selectProgSession(${sIdx})">Gérer l'ordre →</button>`:""}`;
-          }
+          const rightMeta=`
+            <span class="card-sub">${grp.length}${filter!=="all"&&!isArchived?` / ${sessPool.length}`:""} exo${grp.length>1?"s":""}</span>
+            ${(!isArchived&&sIdx>=0)?`<button class="btn ghost sm" style="padding:4px 9px;font-size:11px;" onclick="selectProgSession(${sIdx})">Gérer l'ordre →</button>`:""}`;
 
           return `
             <div class="prog-group">
@@ -1702,29 +1575,6 @@
       };
 
       document.getElementById("contentRoot").innerHTML = `
-        <div class="kpi-grid cols-4">
-          <div class="kpi-card green clickable ${filter==="up"?"active":""}" onclick="setProgStatusFilter('up')" title="Filtrer : En progression">
-            <div class="kpi-label">🔥 En progression</div>
-            <div class="kpi-val">${upCount}</div>
-            <div class="kpi-sub">${pct(upCount)} % des actifs • ${filter==="up"?"Filtre actif (re-cliquer)":"Cliquer pour filtrer"}</div>
-          </div>
-          <div class="kpi-card amber clickable ${filter==="warn"?"active":""}" onclick="setProgStatusFilter('warn')" title="Filtrer : Palier / Stagnation">
-            <div class="kpi-label">⏸️ Palier / Stagn.</div>
-            <div class="kpi-val">${warnCount}</div>
-            <div class="kpi-sub">${pct(warnCount)} % des actifs • ${filter==="warn"?"Filtre actif (re-cliquer)":"Cliquer pour filtrer"}</div>
-          </div>
-          <div class="kpi-card rose clickable ${filter==="down"?"active":""}" onclick="setProgStatusFilter('down')" title="Filtrer : En baisse">
-            <div class="kpi-label">🔻 En baisse</div>
-            <div class="kpi-val">${downCount}</div>
-            <div class="kpi-sub">${pct(downCount)} % des actifs • ${filter==="down"?"Filtre actif (re-cliquer)":"Cliquer pour filtrer"}</div>
-          </div>
-          <div class="kpi-card violet clickable ${filter==="archived"?"active":""}" onclick="setProgStatusFilter('archived')" title="Filtrer : Archivés">
-            <div class="kpi-label">📦 Archivés</div>
-            <div class="kpi-val">${arcCount}</div>
-            <div class="kpi-sub">${isAll?"Dans tout le programme":"Dans cette séance"} • ${totalArchived} total</div>
-          </div>
-        </div>
-
         <div class="card">
           <div class="card-head" style="margin-bottom:0;">
             <div class="pill-group">
@@ -1737,32 +1587,16 @@
             </div>
           </div>
 
-          <div class="health-wrap">
-            <div class="health-top">
-              <div class="card-sub"><b style="color:var(--text);">Santé — ${esc(scopeTitle)}</b> • ${actTotal} actif${actTotal>1?"s":""}${otherCount?` (${otherCount} nouveau${otherCount>1?"x":""})`:""}</div>
-              <div class="filter-pills">
-                <button class="filter-pill ${filter==="all"?"active":""}" onclick="setProgStatusFilter('all')">Tous (${actTotal})</button>
-                <button class="filter-pill up ${filter==="up"?"active":""}" onclick="setProgStatusFilter('up')">🔥 Progression (${upCount})</button>
-                <button class="filter-pill warn ${filter==="warn"?"active":""}" onclick="setProgStatusFilter('warn')">⏸️ Palier (${warnCount})</button>
-                <button class="filter-pill down ${filter==="down"?"active":""}" onclick="setProgStatusFilter('down')">🔻 Baisse (${downCount})</button>
-                ${otherCount?`<button class="filter-pill other ${filter==="other"?"active":""}" onclick="setProgStatusFilter('other')">• Nouveau (${otherCount})</button>`:""}
-                <button class="filter-pill archived ${filter==="archived"?"active":""}" onclick="setProgStatusFilter('archived')">📦 Archivés (${arcCount})</button>
-              </div>
+          <div class="prog-filter-bar">
+            <div class="filter-pills">
+              <button class="filter-pill ${filter==="all"?"active":""}" onclick="setProgStatusFilter('all')">Actifs (${actTotal})</button>
+              <button class="filter-pill archived ${filter==="archived"?"active":""}" onclick="setProgStatusFilter('archived')">Archivés (${arcCount})</button>
             </div>
-            ${actTotal?`
-              <div class="health-bar">
-                ${upCount?`<div class="health-seg up" style="width:${wPct(upCount,actTotal)}%" onclick="setProgStatusFilter('up')" title="En progression : ${upCount} (${pct(upCount)} %)"></div>`:""}
-                ${warnCount?`<div class="health-seg warn" style="width:${wPct(warnCount,actTotal)}%" onclick="setProgStatusFilter('warn')" title="Palier / Stagn. : ${warnCount} (${pct(warnCount)} %)"></div>`:""}
-                ${downCount?`<div class="health-seg down" style="width:${wPct(downCount,actTotal)}%" onclick="setProgStatusFilter('down')" title="En baisse : ${downCount} (${pct(downCount)} %)"></div>`:""}
-                ${otherCount?`<div class="health-seg other" style="width:${wPct(otherCount,actTotal)}%" onclick="setProgStatusFilter('other')" title="Nouveau / Sans statut : ${otherCount} (${pct(otherCount)} %)"></div>`:""}
-              </div>
-              <div class="health-legend">
-                <span><span class="health-dot" style="background:var(--emerald)"></span>En progression : <b style="color:var(--text)">${pct(upCount)} %</b> (${upCount})</span>
-                <span><span class="health-dot" style="background:var(--amber)"></span>Palier / Stagn. : <b style="color:var(--text)">${pct(warnCount)} %</b> (${warnCount})</span>
-                <span><span class="health-dot" style="background:var(--rose)"></span>En baisse : <b style="color:var(--text)">${pct(downCount)} %</b> (${downCount})</span>
-                ${otherCount?`<span><span class="health-dot" style="background:rgba(148,163,184,.55)"></span>Nouveau / N/A : <b style="color:var(--text)">${pct(otherCount)} %</b> (${otherCount})</span>`:""}
-              </div>
-            `:'<div class="card-sub">Aucun exercice actif dans cette sélection.</div>'}
+            <div class="filter-pills">
+              <button class="filter-pill up ${filter==="up"?"active":""}" onclick="setProgStatusFilter('up')">📈 Progression (${upCount})</button>
+              <button class="filter-pill warn ${filter==="warn"?"active":""}" onclick="setProgStatusFilter('warn')">⏸️ Stable / Stagn. (${warnCount})</button>
+              <button class="filter-pill down ${filter==="down"?"active":""}" onclick="setProgStatusFilter('down')">🔻 Régression (${downCount})</button>
+            </div>
           </div>
         </div>
 
@@ -1770,33 +1604,25 @@
           <div class="card">
             <div class="card-head">
               <div>
-                <h3 class="card-title">✅ Exercices actifs — ${esc(scopeTitle)}${filter!=="all"?` • ${esc(filterLabels[filter])}`:""}</h3>
-                <div class="card-sub">Clique sur un exercice (▸) pour afficher tous ses détails, muscles, tonnage & historique récent${isAll?" • Classés par séance":""}</div>
+                <h3 class="card-title">${esc(scopeTitle)}${filter!=="all"?` • ${esc(filterLabels[filter])}`:""}</h3>
+                <div class="card-sub">Clique sur un exercice ou sur 📈 pour ouvrir sa courbe de progression</div>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                ${appState.lastProgRowIds.length?`<button class="btn ghost sm" onclick="toggleAllProgExpand(${!allOpen})">${allOpen?"▸ Tout replier":"▾ Tout déplier"}</button>`:""}
-                ${filter!=="all"?`<button class="btn ghost sm" onclick="setProgStatusFilter('all')">↺ Réinitialiser le filtre</button>`:""}
-              </div>
+              ${filter!=="all"?`<button class="btn ghost sm" onclick="setProgStatusFilter('all')">↺ Réinitialiser le filtre</button>`:""}
             </div>
             ${shownAct.length?renderGroupedList(shownAct,false):`<div class="card-sub">Aucun exercice ne correspond au filtre « ${esc(filterLabels[filter])} ».</div>`}
           </div>
-        `:""}
-
-        ${shownArc.length?`
+        `:`
           <div class="card">
             <div class="card-head">
               <div>
-                <h3 class="card-title">📦 Archivés${isAll?" — Toutes les séances":" dans cette séance"} (${shownArc.length})</h3>
+                <h3 class="card-title">📦 Archivés — ${esc(scopeTitle)} (${shownArc.length})</h3>
                 <div class="card-sub">Masqués de l'appli mobile — réactivables en 1 clic</div>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                ${filter==="archived"&&appState.lastProgRowIds.length?`<button class="btn ghost sm" onclick="toggleAllProgExpand(${!allOpen})">${allOpen?"▸ Tout replier":"▾ Tout déplier"}</button>`:""}
-                ${filter==="archived"?`<button class="btn ghost sm" onclick="setProgStatusFilter('all')">↺ Voir les actifs</button>`:""}
-              </div>
+              <button class="btn ghost sm" onclick="setProgStatusFilter('all')">↺ Voir les actifs</button>
             </div>
-            ${renderGroupedList(shownArc,true)}
+            ${shownArc.length?renderGroupedList(shownArc,true):`<div class="card-sub">Aucun exercice archivé dans cette sélection.</div>`}
           </div>
-        `:(filter==="archived"?`<div class="card"><div class="card-sub">Aucun exercice archivé dans cette sélection.</div></div>`:"")}`;
+        `}`;
     }
 
     function getAllMuscleChoices(){const s=new Set(DEFAULT_MUSCLES);(appState.data?.program||[]).forEach(p=>parseMuscles(p.muscleGroup).all.forEach(m=>s.add(m)));return [...s];}
