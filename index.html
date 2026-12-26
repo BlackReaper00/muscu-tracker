@@ -1399,6 +1399,25 @@
       const monthCardioDays = Object.keys(cardioByDay).filter(dt => dt.startsWith(prefix));
       const monthActiveCount = new Set([...monthMuscuDays, ...monthCardioDays]).size;
 
+      let monthMuscuCount = 0, monthMuscuMin = 0;
+      monthMuscuDays.forEach(dt => {
+        const byS = {};
+        (muscuByDay[dt] || []).forEach(r => { if (!byS[r.session]) byS[r.session] = []; byS[r.session].push(r); });
+        Object.values(byS).forEach(sRows => {
+          monthMuscuCount++;
+          monthMuscuMin += calcSessionDurationMin(sRows);
+        });
+      });
+      let monthCardioCount = 0, monthCardioMin = 0, monthCardioKm = 0;
+      monthCardioDays.forEach(dt => {
+        (cardioByDay[dt] || []).forEach(c => {
+          monthCardioCount++;
+          monthCardioMin += Math.round(Number(c.duration) || 0);
+          monthCardioKm += Number(c.distance) || 0;
+        });
+      });
+      const monthTotalMin = monthMuscuMin + monthCardioMin;
+
       let calCells = "";
       for (let i = 0; i < 42; i++) {
         const cur = new Date(startGrid); cur.setDate(startGrid.getDate() + i);
@@ -1487,10 +1506,8 @@
       box.className = "";
       box.innerHTML = `
         <div class="kpi-grid">
-          <div class="kpi"><div class="kpi-label">Tonnage total</div><div class="kpi-val">${(s.totalTonnage/1000).toFixed(1)} t</div><div class="kpi-sub">${s.totalReps.toLocaleString("fr-FR")} reps • ${s.totalSets} séries</div></div>
-          <div class="kpi"><div class="kpi-label">Séances</div><div class="kpi-val">${s.muscuSessionsCount}</div><div class="kpi-sub">+ ${s.cardioSessionsCount} cardio • ${s.activeDaysCount} j</div></div>
-          <div class="kpi"><div class="kpi-label">Volume horaire</div><div class="kpi-val">${Math.round(s.totalMuscuMinutes/60)}h</div><div class="kpi-sub">${s.totalCardioMinutes}m cardio • ${Number(s.totalCardioKm).toFixed(1)} km</div></div>
-          <div class="kpi"><div class="kpi-label">Progression</div><div class="kpi-val" style="color:#6ee7b7;">${s.progressingCount}</div><div class="kpi-sub">en hausse • ${s.plateauCount} à relancer</div></div>
+          <div class="kpi"><div class="kpi-label">Séances (${MONTHS_FR[m]})</div><div class="kpi-val">${monthMuscuCount}</div><div class="kpi-sub">+ ${monthCardioCount} cardio • ${monthActiveCount} j actif(s)</div></div>
+          <div class="kpi"><div class="kpi-label">Volume horaire (${MONTHS_FR[m]})</div><div class="kpi-val">${monthTotalMin ? formatDurShort(monthTotalMin) : "0 min"}</div><div class="kpi-sub">Muscu ${monthMuscuMin ? formatDurShort(monthMuscuMin) : "0m"} • Cardio ${monthCardioMin}m${monthCardioKm ? " (" + monthCardioKm.toFixed(1) + " km)" : ""}</div></div>
         </div>
 
         <div class="card">
