@@ -44,6 +44,21 @@
       max-width: 680px; margin: 0 auto;
       padding-bottom: calc(var(--nav-h) + var(--safe-b) + 148px);
     }
+    body.tab-cardio {
+      padding-bottom: calc(var(--nav-h) + var(--safe-b));
+      min-height: 100dvh;
+      display: flex; flex-direction: column;
+    }
+    body.tab-cardio main {
+      flex: 1; display: flex; flex-direction: column; width: 100%;
+      padding: 12px;
+    }
+    body.tab-cardio #cardioView {
+      flex: 1; display: flex; flex-direction: column;
+    }
+    body.tab-stats {
+      padding-bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
+    }
 
     /* ===== STICKY HEADER ===== */
     .app-header {
@@ -262,11 +277,22 @@
 
     /* ===== CARDIO ===== */
     .cardio-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .cardio-shell {
+      flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+      gap: 18px; margin-bottom: 0; padding: 18px 15px;
+    }
+    .cardio-top-group { display: flex; flex-direction: column; gap: 12px; }
+    .cardio-mid-group { display: flex; flex-direction: column; }
+    .cardio-bot-group { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
+    .cardio-chips {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 2px;
+    }
+    .cardio-chips .chip { text-align: center; padding: 8px 4px; font-size: 12px; }
     .cardio-seg-head {
       display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
-      margin-top: 12px; margin-bottom: 5px; padding: 0 2px;
+      margin-top: 14px; margin-bottom: 6px; padding: 0 2px;
     }
-    .cardio-seg-head.multi { grid-template-columns: 1fr 1fr 1fr 30px; }
+    .cardio-seg-head.multi { grid-template-columns: 1fr 1fr 1fr 32px; }
     .cardio-seg-head span {
       font-size: 10px; font-weight: 700; color: var(--muted);
       text-transform: uppercase; letter-spacing: 0.04em; text-align: center;
@@ -275,23 +301,23 @@
       display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
       align-items: center; margin-bottom: 8px;
     }
-    .cardio-seg-row.multi { grid-template-columns: 1fr 1fr 1fr 30px; }
-    .cardio-seg-row .field-input { text-align: center; padding: 10px 6px; font-size: 15px; font-weight: 700; }
+    .cardio-seg-row.multi { grid-template-columns: 1fr 1fr 1fr 32px; }
+    .cardio-seg-row .field-input { text-align: center; padding: 12px 6px; font-size: 16px; font-weight: 700; }
     .cardio-seg-del {
-      width: 30px; height: 38px; border-radius: 9px; border: 1px solid rgba(244,63,94,.3);
+      width: 32px; height: 42px; border-radius: 9px; border: 1px solid rgba(244,63,94,.3);
       background: rgba(244,63,94,.12); color: #fda4af; font-size: 13px; font-weight: 800; cursor: pointer;
     }
     .cardio-seg-actions {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px;
     }
     .cardio-add-btn {
       background: var(--surface); border: 1px dashed var(--border); color: #93c5fd;
-      border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; flex: 1;
+      border-radius: 10px; padding: 10px 12px; font-size: 12px; font-weight: 700; cursor: pointer; flex: 1;
     }
     .cardio-add-btn:active { background: var(--accent-soft); border-color: var(--accent); }
     .cardio-cal-toggle {
       background: transparent; border: 1px solid var(--border); color: var(--muted);
-      border-radius: 10px; padding: 8px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      border-radius: 10px; padding: 10px 12px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     .cardio-cal-toggle.active { color: #fcd34d; border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.1); }
     .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
@@ -302,12 +328,12 @@
     .chip:active { background: var(--accent-soft); color: #bfdbfe; border-color: var(--accent); }
     .cardio-preview {
       background: var(--emerald-soft); border: 1px solid rgba(16, 185, 129, 0.35);
-      border-radius: 12px; padding: 11px 8px; margin-top: 12px; text-align: center;
+      border-radius: 14px; padding: 15px 10px; text-align: center;
     }
     .cardio-preview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .cardio-preview b { font-size: 17px; color: #6ee7b7; display: block; font-variant-numeric: tabular-nums; }
-    .cardio-preview span { font-size: 10px; color: var(--muted); }
-    .cardio-preview-meta { font-size: 11px; color: #a7f3d0; margin-top: 6px; opacity: 0.9; }
+    .cardio-preview b { font-size: 19px; color: #6ee7b7; display: block; font-variant-numeric: tabular-nums; }
+    .cardio-preview span { font-size: 11px; color: var(--muted); }
+    .cardio-preview-meta { font-size: 12px; color: #a7f3d0; margin-top: 8px; opacity: 0.92; }
 
     .list-row {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -532,53 +558,58 @@
 
     <!-- ===== VUE CARDIO ===== -->
     <section id="cardioView" class="hidden">
-      <div class="card">
-        <div class="field" style="margin-bottom:10px;">
-          <span class="label">Date</span>
-          <input type="date" id="cardioDate" class="field-input">
-        </div>
-        <div class="field">
-          <span class="label">Activité / Machine</span>
-          <select id="cardioActivity" onchange="updateLastCardioBanner()"></select>
-        </div>
-        <div id="cardioLastBanner" class="target-bar hidden" style="margin-top:10px; margin-bottom:0; cursor:pointer;" onclick="prefillLastCardio()" title="Cliquer pour reprendre"></div>
-
-        <div class="chip-row">
-          <button class="chip" onclick="setCardioDur(5)">5 min</button>
-          <button class="chip" onclick="setCardioDur(15)">15 min</button>
-          <button class="chip" onclick="setCardioDur(20)">20 min</button>
-          <button class="chip" onclick="setCardioDur(25)">25 min</button>
-          <button class="chip" onclick="setCardioDur(30)">30 min</button>
-          <button class="chip" onclick="setCardioDur(45)">45 min</button>
-        </div>
-
-        <div id="cardioSegHead" class="cardio-seg-head">
-          <span>Durée (min)</span>
-          <span>Vitesse (km/h)</span>
-          <span>Pente (%)</span>
-        </div>
-        <div id="cardioSegments"></div>
-
-        <div class="cardio-seg-actions">
-          <button type="button" class="cardio-add-btn" onclick="addCardioSegment()">+ Ajouter un palier</button>
-          <button type="button" id="cardioCalToggle" class="cardio-cal-toggle" onclick="toggleCardioCalories()">+ Calories</button>
-        </div>
-
-        <div id="cardioCalRow" class="field hidden" style="margin-top:10px;">
-          <span class="label">Calories (optionnel)</span>
-          <input type="number" step="1" id="cardioCalories" class="field-input" placeholder="ex: 280">
-        </div>
-
-        <div class="cardio-preview">
-          <div class="cardio-preview-grid">
-            <div><b id="previewDur">—</b><span>Durée tot.</span></div>
-            <div><b id="previewDist">—</b><span>Distance (km)</span></div>
-            <div><b id="previewSpeed">—</b><span>Vitesse moy.</span></div>
+      <div class="card cardio-shell">
+        <div class="cardio-top-group">
+          <div class="field">
+            <span class="label">Date</span>
+            <input type="date" id="cardioDate" class="field-input">
           </div>
-          <div id="previewMeta" class="cardio-preview-meta hidden"></div>
+          <div class="field">
+            <span class="label">Activité / Machine</span>
+            <select id="cardioActivity" onchange="updateLastCardioBanner()"></select>
+          </div>
+          <div id="cardioLastBanner" class="target-bar hidden" style="margin:0; cursor:pointer;" onclick="prefillLastCardio()" title="Cliquer pour reprendre"></div>
         </div>
 
-        <button class="btn-primary" id="saveCardioBtn" style="width:100%; margin-top:12px;" onclick="saveCardioSession()">Enregistrer le Cardio</button>
+        <div class="cardio-mid-group">
+          <div class="cardio-chips">
+            <button class="chip" onclick="setCardioDur(5)">5 min</button>
+            <button class="chip" onclick="setCardioDur(15)">15 min</button>
+            <button class="chip" onclick="setCardioDur(20)">20 min</button>
+            <button class="chip" onclick="setCardioDur(25)">25 min</button>
+            <button class="chip" onclick="setCardioDur(30)">30 min</button>
+          </div>
+
+          <div id="cardioSegHead" class="cardio-seg-head">
+            <span>Durée (min)</span>
+            <span>Vitesse (km/h)</span>
+            <span>Pente (%)</span>
+          </div>
+          <div id="cardioSegments"></div>
+
+          <div class="cardio-seg-actions">
+            <button type="button" class="cardio-add-btn" onclick="addCardioSegment()">+ Ajouter un palier</button>
+            <button type="button" id="cardioCalToggle" class="cardio-cal-toggle" onclick="toggleCardioCalories()">+ Calories</button>
+          </div>
+
+          <div id="cardioCalRow" class="field hidden" style="margin-top:10px;">
+            <span class="label">Calories (optionnel)</span>
+            <input type="number" step="1" id="cardioCalories" class="field-input" placeholder="ex: 280">
+          </div>
+        </div>
+
+        <div class="cardio-bot-group">
+          <div class="cardio-preview">
+            <div class="cardio-preview-grid">
+              <div><b id="previewDur">—</b><span>Durée tot.</span></div>
+              <div><b id="previewDist">—</b><span>Distance (km)</span></div>
+              <div><b id="previewSpeed">—</b><span>Vitesse moy.</span></div>
+            </div>
+            <div id="previewMeta" class="cardio-preview-meta hidden"></div>
+          </div>
+
+          <button class="btn-primary" id="saveCardioBtn" style="width:100%; padding:15px; font-size:15px;" onclick="saveCardioSession()">Enregistrer le Cardio</button>
+        </div>
       </div>
     </section>
 
@@ -670,7 +701,7 @@
       QUEUE: "muscu_queue_v3"
     };
 
-    const APP_VERSION = "v16";
+    const APP_VERSION = "v17";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -811,15 +842,18 @@
     // ===== NAVIGATION =====
     function switchTab(tab) {
       state.activeTab = tab;
+      document.body.classList.toggle("tab-cardio", tab === "cardio");
+      document.body.classList.toggle("tab-stats", tab === "stats");
       document.getElementById("muscuView").classList.toggle("hidden", tab !== "muscu");
       document.getElementById("cardioView").classList.toggle("hidden", tab !== "cardio");
       document.getElementById("statsView").classList.toggle("hidden", tab !== "stats");
       document.getElementById("telemetryStrip").classList.toggle("hidden", tab !== "muscu");
-      document.getElementById("timerDock").classList.toggle("hidden", tab === "stats");
+      document.getElementById("timerDock").classList.toggle("hidden", tab !== "muscu");
       document.getElementById("dockFinishRow").classList.toggle("hidden", tab !== "muscu");
       document.getElementById("navMuscu").classList.toggle("active", tab === "muscu");
       document.getElementById("navCardio").classList.toggle("active", tab === "cardio");
       document.getElementById("navStats").classList.toggle("active", tab === "stats");
+      window.scrollTo(0, 0);
       if (tab === "cardio" && !state.cardioLoaded) loadCardio();
       if (tab === "stats" && !state.statsLoaded) loadStats();
     }
