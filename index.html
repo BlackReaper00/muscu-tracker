@@ -641,7 +641,8 @@
       statsCalYear: new Date().getFullYear(),
       statsCalMonth: new Date().getMonth(),
       statsSelectedDate: null,
-      statsOpenSessions: new Set()
+      statsOpenSessions: new Set(),
+      statsIncludeSec: localStorage.getItem("muscu_mobile_sec") !== "0"
     };
 
     let autoTimerEnabled = localStorage.getItem(KEYS.AUTO_TIMER) !== "0";
@@ -1343,6 +1344,15 @@
       else state.statsOpenSessions.add(sessKey);
       renderStats();
     }
+    function setStatsIncludeSec(flag) {
+      state.statsIncludeSec = flag;
+      localStorage.setItem("muscu_mobile_sec", flag ? "1" : "0");
+      renderStats();
+    }
+    function cleanTimeMobile(v) {
+      const m = String(v || "").match(/(\d{1,2}:\d{2})/);
+      return m ? m[1] : "";
+    }
     function calcSessionDurationMin(rows) {
       let maxDur = 0;
       (rows || []).forEach(r => { if (Number(r.duration) > maxDur) maxDur = Number(r.duration); });
@@ -1413,30 +1423,37 @@
         : `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Détail du <b style="color:var(--text);">${esc(selIso)}</b></div>`
           + Object.entries(selGroups).map(([sn, rows]) => {
               const dur = calcSessionDurationMin(rows);
+              const rTime = rows.find(r => cleanTimeMobile(r.startTime) || cleanTimeMobile(r.endTime)) || rows[0];
+              const st = cleanTimeMobile(rTime?.startTime), et = cleanTimeMobile(rTime?.endTime);
+              const hoursTxt = st && et ? `🕐 ${st}–${et}` : (st || et ? `🕐 ${st || et}` : "");
               const ton = Math.round(rows.reduce((a, r) => a + (r.tonnage || 0), 0));
-              return `<div class="list-row" style="padding:6px 0;"><div><b>🏋️ ${esc(sn)}</b><div style="font-size:11px; color:var(--muted);">${rows.length} exos${dur ? " • ⏱ " + formatDurShort(dur) : ""}</div></div><div style="text-align:right;"><b>${ton.toLocaleString("fr-FR")} kg</b></div></div>`;
+              const metaParts = [`${rows.length} exos`, hoursTxt, dur ? `⏱ ${formatDurShort(dur)}` : ""].filter(Boolean);
+              return `<div class="list-row" style="padding:7px 0;"><div><b>🏋️ ${esc(sn)}</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">${metaParts.join(" • ")}</div></div><div style="text-align:right;"><b>${ton.toLocaleString("fr-FR")} kg</b></div></div>`;
             }).join("")
-          + selC.map(c => `<div class="list-row" style="padding:6px 0;"><div><b>🏃 ${esc(c.activity)}</b><div style="font-size:11px; color:var(--muted);">${c.distance ? Number(c.distance).toFixed(2) + " km" : ""}${c.speed ? " • " + Number(c.speed).toFixed(1) + " km/h" : ""}</div></div><div style="text-align:right;"><b>${c.duration} min</b></div></div>`).join("");
+          + selC.map(c => `<div class="list-row" style="padding:7px 0;"><div><b>🏃 ${esc(c.activity)}</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">${c.distance ? Number(c.distance).toFixed(2) + " km" : ""}${c.speed ? " • " + Number(c.speed).toFixed(1) + " km/h" : ""}</div></div><div style="text-align:right;"><b>${c.duration} min</b></div></div>`).join("");
 
       const today = new Date(); today.setHours(0,0,0,0);
       const cut = new Date(today); cut.setDate(cut.getDate() - 30);
       const cutIso = `${cut.getFullYear()}-${String(cut.getMonth()+1).padStart(2,"0")}-${String(cut.getDate()).padStart(2,"0")}`;
+      const includeSec = state.statsIncludeSec;
       const directM = {}, indirectM = {}, allM = new Set();
       (d.history || []).filter(h => h.date >= cutIso).forEach(h => {
         const setsCount = h.sets?.length || 0;
         const { primary, secondary } = parseMuscles(h.muscleGroup);
         allM.add(primary);
         directM[primary] = (directM[primary] || 0) + setsCount;
-        secondary.forEach(sec => {
-          allM.add(sec);
-          indirectM[sec] = (indirectM[sec] || 0) + setsCount * 0.5;
-        });
+        if (includeSec) {
+          secondary.forEach(sec => {
+            allM.add(sec);
+            indirectM[sec] = (indirectM[sec] || 0) + setsCount * 0.5;
+          });
+        }
       });
       const sortedM = [...allM].map(m => ({
         m,
         dir: directM[m] || 0,
-        ind: indirectM[m] || 0,
-        tot: (directM[m] || 0) + (indirectM[m] || 0)
+        ind: includeSec ? (indirectM[m] || 0) : 0,
+        tot: (directM[m] || 0) + (includeSec ? (indirectM[m] || 0) : 0)
       })).sort((a, b) => b.tot - a.tot);
       const maxM = sortedM.length ? sortedM[0].tot : 1;
 
@@ -1491,7 +1508,13 @@
         </div>
 
         <div class="card">
-          <div class="exo-name" style="margin-bottom:10px;">Séries par muscle (30j • 100 % / 50 %)</div>
+          <div class="exo-top" style="align-items:center; margin-bottom:10px;">
+            <div class="exo-name">Séries par muscle (30j)</div>
+            <div style="display:flex; gap:4px; background:var(--surface); border:1px solid var(--border); border-radius:9px; padding:2px;">
+              <button class="t-btn ${!includeSec ? "primary" : ""}" style="padding:4px 8px; font-size:10px; border-radius:7px;" onclick="setStatsIncludeSec(false)">Principal</button>
+              <button class="t-btn ${includeSec ? "primary" : ""}" style="padding:4px 8px; font-size:10px; border-radius:7px;" onclick="setStatsIncludeSec(true)">+ Sec. 50%</button>
+            </div>
+          </div>
           ${sortedM.map(r => {
             const dPct = (r.dir / maxM) * 100;
             const iPct = (r.ind / maxM) * 100;
