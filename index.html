@@ -262,19 +262,52 @@
 
     /* ===== CARDIO ===== */
     .cardio-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
-    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .cardio-seg-head {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+      margin-top: 12px; margin-bottom: 5px; padding: 0 2px;
+    }
+    .cardio-seg-head.multi { grid-template-columns: 1fr 1fr 1fr 30px; }
+    .cardio-seg-head span {
+      font-size: 10px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.04em; text-align: center;
+    }
+    .cardio-seg-row {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+      align-items: center; margin-bottom: 8px;
+    }
+    .cardio-seg-row.multi { grid-template-columns: 1fr 1fr 1fr 30px; }
+    .cardio-seg-row .field-input { text-align: center; padding: 10px 6px; font-size: 15px; font-weight: 700; }
+    .cardio-seg-del {
+      width: 30px; height: 38px; border-radius: 9px; border: 1px solid rgba(244,63,94,.3);
+      background: rgba(244,63,94,.12); color: #fda4af; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    .cardio-seg-actions {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px;
+    }
+    .cardio-add-btn {
+      background: var(--surface); border: 1px dashed var(--border); color: #93c5fd;
+      border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; flex: 1;
+    }
+    .cardio-add-btn:active { background: var(--accent-soft); border-color: var(--accent); }
+    .cardio-cal-toggle {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 10px; padding: 8px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .cardio-cal-toggle.active { color: #fcd34d; border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.1); }
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
     .chip {
       background: var(--surface); border: 1px solid var(--border); color: var(--muted);
       border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
     .chip:active { background: var(--accent-soft); color: #bfdbfe; border-color: var(--accent); }
     .cardio-preview {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
       background: var(--emerald-soft); border: 1px solid rgba(16, 185, 129, 0.35);
       border-radius: 12px; padding: 11px 8px; margin-top: 12px; text-align: center;
     }
+    .cardio-preview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .cardio-preview b { font-size: 17px; color: #6ee7b7; display: block; font-variant-numeric: tabular-nums; }
     .cardio-preview span { font-size: 10px; color: var(--muted); }
+    .cardio-preview-meta { font-size: 11px; color: #a7f3d0; margin-top: 6px; opacity: 0.9; }
 
     .list-row {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
@@ -511,33 +544,41 @@
         <div id="cardioLastBanner" class="target-bar hidden" style="margin-top:10px; margin-bottom:0; cursor:pointer;" onclick="prefillLastCardio()" title="Cliquer pour reprendre"></div>
 
         <div class="chip-row">
+          <button class="chip" onclick="setCardioDur(5)">5 min</button>
           <button class="chip" onclick="setCardioDur(15)">15 min</button>
           <button class="chip" onclick="setCardioDur(20)">20 min</button>
+          <button class="chip" onclick="setCardioDur(25)">25 min</button>
           <button class="chip" onclick="setCardioDur(30)">30 min</button>
           <button class="chip" onclick="setCardioDur(45)">45 min</button>
         </div>
 
-        <div class="cardio-grid">
-          <div class="field"><span class="label">Durée (min) *</span><input type="number" step="1" id="cardioDuration" class="field-input" placeholder="30" oninput="onCardioInput('duration')"></div>
-          <div class="field"><span class="label">Vitesse (km/h)</span><input type="number" step="0.1" id="cardioSpeed" class="field-input" placeholder="5.0" oninput="onCardioInput('speed')"></div>
-          <div class="field"><span class="label">Pente (%)</span><input type="number" step="0.5" id="cardioIncline" class="field-input" placeholder="8"></div>
-          <div class="field"><span class="label">Distance (km)</span><input type="number" step="0.05" id="cardioDistance" class="field-input" placeholder="auto" oninput="onCardioInput('distance')"></div>
-          <div class="field"><span class="label">Calories</span><input type="number" step="1" id="cardioCalories" class="field-input" placeholder="optionnel"></div>
-          <div class="field"><span class="label">FC Moy (bpm)</span><input type="number" step="1" id="cardioHr" class="field-input" placeholder="optionnel"></div>
+        <div id="cardioSegHead" class="cardio-seg-head">
+          <span>Durée (min)</span>
+          <span>Vitesse (km/h)</span>
+          <span>Pente (%)</span>
+        </div>
+        <div id="cardioSegments"></div>
+
+        <div class="cardio-seg-actions">
+          <button type="button" class="cardio-add-btn" onclick="addCardioSegment()">+ Ajouter un palier</button>
+          <button type="button" id="cardioCalToggle" class="cardio-cal-toggle" onclick="toggleCardioCalories()">+ Calories</button>
+        </div>
+
+        <div id="cardioCalRow" class="field hidden" style="margin-top:10px;">
+          <span class="label">Calories (optionnel)</span>
+          <input type="number" step="1" id="cardioCalories" class="field-input" placeholder="ex: 280">
         </div>
 
         <div class="cardio-preview">
-          <div><b id="previewSpeed">—</b><span>Vitesse (km/h)</span></div>
-          <div><b id="previewDist">—</b><span>Distance (km)</span></div>
-          <div><b id="previewPace">—</b><span>Allure (min/km)</span></div>
+          <div class="cardio-preview-grid">
+            <div><b id="previewDur">—</b><span>Durée tot.</span></div>
+            <div><b id="previewDist">—</b><span>Distance (km)</span></div>
+            <div><b id="previewSpeed">—</b><span>Vitesse moy.</span></div>
+          </div>
+          <div id="previewMeta" class="cardio-preview-meta hidden"></div>
         </div>
 
         <button class="btn-primary" id="saveCardioBtn" style="width:100%; margin-top:12px;" onclick="saveCardioSession()">Enregistrer le Cardio</button>
-      </div>
-
-      <div class="card">
-        <div class="exo-name" style="margin-bottom:6px;">Dernières séances Cardio</div>
-        <div id="cardioHisto" class="loader">Chargement...</div>
       </div>
     </section>
 
@@ -592,7 +633,7 @@
       <p>Entre ton code secret (<code>API_TOKEN</code> dans Google Apps Script). Il est stocké <b>uniquement sur cet appareil</b>, jamais sur GitHub.</p>
       <input type="password" id="tokenInput" class="field-input" placeholder="Ton code secret..." autocomplete="off" style="margin-bottom:12px;">
       <button class="btn-primary" style="width:100%;" onclick="saveTokenFromModal()">Valider</button>
-      <button class="btn-secondary" style="width:100%; margin-top:8px; padding:11px;" onclick="forceAppUpdate()">🔄 Forcer la mise à jour de l'appli (v10)</button>
+      <button class="btn-secondary" id="forceUpdateBtn" style="width:100%; margin-top:8px; padding:11px;" onclick="forceAppUpdate()">🔄 Forcer la mise à jour de l'appli (v16)</button>
     </div>
   </div>
 
@@ -624,11 +665,12 @@
       AUTO_TIMER: "muscu_auto_timer_v3",
       CACHE_INIT: "muscu_cache_init_v5",
       CACHE_CARDIO: "muscu_cache_cardio_v3",
+      CARDIO_SEGS: "muscu_cardio_last_segs_v1",
       CACHE_DASH: "muscu_cache_dash_v5",
       QUEUE: "muscu_queue_v3"
     };
 
-    const APP_VERSION = "v15";
+    const APP_VERSION = "v16";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -642,6 +684,8 @@
       bonusSlots: [],
       cardioLoaded: false,
       cardioRecent: [],
+      cardioSegments: [{ duration: "", speed: "", incline: "" }],
+      activeCardioSeg: 0,
       statsLoaded: false,
       dashboard: null,
       statsMuscleFilter: "Tous",
@@ -727,6 +771,9 @@
     function setInitialDateTime() {
       document.getElementById("workoutDate").value = todayIso();
       document.getElementById("cardioDate").value = todayIso();
+      renderCardioSegments();
+      const fuBtn = document.getElementById("forceUpdateBtn");
+      if (fuBtn) fuBtn.textContent = `🔄 Forcer la mise à jour de l'appli (${APP_VERSION})`;
       document.getElementById("startTime").value = new Date().toTimeString().slice(0,5);
       document.getElementById("endTime").value = "";
     }
@@ -1223,9 +1270,84 @@
     }
 
     // ===== CARDIO =====
+    function renderCardioSegments() {
+      const segs = state.cardioSegments.length ? state.cardioSegments : [{ duration: "", speed: "", incline: "" }];
+      state.cardioSegments = segs;
+      const multi = segs.length > 1;
+      const head = document.getElementById("cardioSegHead");
+      if (head) {
+        head.className = "cardio-seg-head" + (multi ? " multi" : "");
+        head.innerHTML = `<span>Durée (min)</span><span>Vitesse (km/h)</span><span>Pente (%)</span>${multi ? "<span></span>" : ""}`;
+      }
+      const box = document.getElementById("cardioSegments");
+      if (!box) return;
+      box.innerHTML = segs.map((seg, i) => `
+        <div class="cardio-seg-row${multi ? " multi" : ""}">
+          <input type="number" inputmode="decimal" step="1" class="field-input" id="cSegDur_${i}" value="${esc(seg.duration)}" placeholder="${i === 0 ? "30" : "25"}" onfocus="state.activeCardioSeg=${i}" oninput="onCardioSegInput(${i},'duration',this.value)">
+          <input type="number" inputmode="decimal" step="0.1" class="field-input" id="cSegSpd_${i}" value="${esc(seg.speed)}" placeholder="${i === 0 ? "5.0" : "5.0"}" onfocus="state.activeCardioSeg=${i}" oninput="onCardioSegInput(${i},'speed',this.value)">
+          <input type="number" inputmode="decimal" step="0.5" class="field-input" id="cSegInc_${i}" value="${esc(seg.incline)}" placeholder="${i === 0 ? "8" : "8"}" onfocus="state.activeCardioSeg=${i}" oninput="onCardioSegInput(${i},'incline',this.value)">
+          ${multi ? `<button type="button" class="cardio-seg-del" onclick="removeCardioSegment(${i})" title="Supprimer ce palier">✕</button>` : ""}
+        </div>`).join("");
+      updateCardioPreview();
+    }
+
+    function onCardioSegInput(idx, field, val) {
+      if (!state.cardioSegments[idx]) return;
+      state.activeCardioSeg = idx;
+      state.cardioSegments[idx][field] = val;
+      updateCardioPreview();
+    }
+
+    function addCardioSegment() {
+      state.cardioSegments.push({ duration: "", speed: "", incline: "" });
+      state.activeCardioSeg = state.cardioSegments.length - 1;
+      renderCardioSegments();
+      const el = document.getElementById(`cSegDur_${state.activeCardioSeg}`);
+      if (el) el.focus();
+    }
+
+    function removeCardioSegment(idx) {
+      if (state.cardioSegments.length <= 1) return;
+      state.cardioSegments.splice(idx, 1);
+      state.activeCardioSeg = Math.min(state.activeCardioSeg, state.cardioSegments.length - 1);
+      renderCardioSegments();
+    }
+
+    function toggleCardioCalories() {
+      const row = document.getElementById("cardioCalRow");
+      const btn = document.getElementById("cardioCalToggle");
+      if (!row || !btn) return;
+      const show = row.classList.contains("hidden");
+      row.classList.toggle("hidden", !show);
+      btn.classList.toggle("active", show);
+      if (show) document.getElementById("cardioCalories")?.focus();
+    }
+
     function setCardioDur(min) {
-      document.getElementById("cardioDuration").value = min;
-      onCardioInput("duration");
+      const idx = Math.min(Math.max(0, state.activeCardioSeg || 0), state.cardioSegments.length - 1);
+      state.cardioSegments[idx].duration = String(min);
+      const el = document.getElementById(`cSegDur_${idx}`);
+      if (el) el.value = String(min);
+      updateCardioPreview();
+    }
+
+    function computeCardioTotals() {
+      let totalDur = 0, totalDist = 0, incWeightSum = 0, incDurSum = 0;
+      const activeSegs = [];
+      state.cardioSegments.forEach(s => {
+        const dur = num(s.duration);
+        if (dur <= 0) return;
+        const spd = num(s.speed);
+        const hasInc = String(s.incline ?? "").trim() !== "";
+        const inc = hasInc ? num(s.incline) : null;
+        totalDur += dur;
+        if (spd > 0) totalDist += spd * (dur / 60);
+        if (inc !== null) { incWeightSum += inc * dur; incDurSum += dur; }
+        activeSegs.push({ duration: String(dur), speed: spd > 0 ? String(spd) : "", incline: inc !== null ? String(inc) : "" });
+      });
+      const avgSpeed = totalDur > 0 && totalDist > 0 ? totalDist / (totalDur / 60) : 0;
+      const avgIncline = incDurSum > 0 ? Math.round((incWeightSum / incDurSum) * 10) / 10 : "";
+      return { totalDur, totalDist, avgSpeed, avgIncline, activeSegs };
     }
 
     async function loadCardio() {
@@ -1245,24 +1367,16 @@
 
     function applyCardio(data) {
       state.cardioRecent = data.recent || [];
-      document.getElementById("cardioActivity").innerHTML = (data.activities || ["Marche sur tapis incliné"])
-        .map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+      const sel = document.getElementById("cardioActivity");
+      const prevAct = sel.value;
+      const acts = data.activities || ["Marche sur tapis incliné"];
+      sel.innerHTML = acts.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+      if (prevAct && acts.includes(prevAct)) sel.value = prevAct;
       updateLastCardioBanner();
-      const box = document.getElementById("cardioHisto");
-      box.className = "";
-      box.innerHTML = state.cardioRecent.length
-        ? state.cardioRecent.map(r => `
-          <div class="list-row">
-            <div>
-              <b>${esc(r.activity)}</b>
-              <div style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(r.date)}${r.speed ? " • " + Number(r.speed).toFixed(1) + " km/h" : ""}${r.incline ? " • " + esc(r.incline) : ""}${r.hr ? " • " + r.hr + " bpm" : ""}</div>
-            </div>
-            <div style="text-align:right;">
-              <b>${r.duration} min</b>
-              <div style="font-size:11px; color:var(--muted); margin-top:2px;">${r.distance ? Number(r.distance).toFixed(2) + " km" : "—"}</div>
-            </div>
-          </div>`).join("")
-        : '<div class="loader">Aucune séance cardio.</div>';
+    }
+
+    function getSavedCardioSegsMap() {
+      try { return JSON.parse(localStorage.getItem(KEYS.CARDIO_SEGS) || "{}"); } catch { return {}; }
     }
 
     function updateLastCardioBanner() {
@@ -1270,14 +1384,19 @@
       const last = state.cardioRecent.find(r => r.activity === act);
       const banner = document.getElementById("cardioLastBanner");
       if (!last) { banner.classList.add("hidden"); return; }
-      const parts = [
-        last.date,
-        last.duration ? `${last.duration} min` : null,
-        last.speed ? `${Number(last.speed).toFixed(1)} km/h` : null,
-        last.incline ? `Pente ${last.incline}` : null,
-        last.distance ? `${Number(last.distance).toFixed(2)} km` : null
-      ].filter(Boolean);
-      banner.textContent = `Dernière : ${parts.join(" • ")}  (toucher pour reprendre)`;
+      const saved = getSavedCardioSegsMap()[act];
+      let detail = "";
+      if (saved && saved.date === last.date && Array.isArray(saved.segs) && saved.segs.length > 1) {
+        detail = saved.segs.map(s => `${s.duration}m (${s.speed || "?"} km/h${s.incline !== "" ? " • " + s.incline + "%" : ""})`).join(" + ");
+      } else {
+        detail = [
+          last.duration ? `${last.duration} min` : null,
+          last.speed ? `${Number(last.speed).toFixed(1)} km/h` : null,
+          last.incline ? `Pente ${last.incline}` : null,
+          last.distance ? `${Number(last.distance).toFixed(2)} km` : null
+        ].filter(Boolean).join(" • ");
+      }
+      banner.textContent = `Dernière (${last.date}) : ${detail}  (toucher pour reprendre)`;
       banner.classList.remove("hidden");
     }
 
@@ -1285,64 +1404,78 @@
       const act = document.getElementById("cardioActivity").value;
       const last = state.cardioRecent.find(r => r.activity === act);
       if (!last) return;
-      if (last.duration) document.getElementById("cardioDuration").value = last.duration;
-      if (last.speed) document.getElementById("cardioSpeed").value = Number(last.speed).toFixed(1);
-      if (last.inclinePct) document.getElementById("cardioIncline").value = last.inclinePct;
-      if (last.distance) document.getElementById("cardioDistance").value = Number(last.distance).toFixed(2);
-      updateCardioPreview();
-    }
-
-    function onCardioInput(src) {
-      if (src === "speed" || src === "distance") lastCardioDriver = src;
-      const dur = num(document.getElementById("cardioDuration").value);
-      const sEl = document.getElementById("cardioSpeed");
-      const dEl = document.getElementById("cardioDistance");
-      if (dur > 0) {
-        if (lastCardioDriver === "speed" && num(sEl.value) > 0) dEl.value = (num(sEl.value) * (dur / 60)).toFixed(2);
-        else if (lastCardioDriver === "distance" && num(dEl.value) > 0) sEl.value = (num(dEl.value) / (dur / 60)).toFixed(1);
+      const saved = getSavedCardioSegsMap()[act];
+      if (saved && saved.date === last.date && Array.isArray(saved.segs) && saved.segs.length) {
+        state.cardioSegments = saved.segs.map(s => ({ duration: String(s.duration || ""), speed: String(s.speed || ""), incline: String(s.incline ?? "") }));
+      } else {
+        state.cardioSegments = [{
+          duration: last.duration ? String(last.duration) : "",
+          speed: last.speed ? Number(last.speed).toFixed(1) : "",
+          incline: last.inclinePct !== undefined && last.inclinePct !== "" ? String(last.inclinePct) : ""
+        }];
       }
-      updateCardioPreview();
+      state.activeCardioSeg = state.cardioSegments.length - 1;
+      renderCardioSegments();
     }
 
     function updateCardioPreview() {
-      const dur = num(document.getElementById("cardioDuration").value);
-      const spd = num(document.getElementById("cardioSpeed").value);
-      const dist = num(document.getElementById("cardioDistance").value);
-      const fSpd = spd > 0 ? spd : (dur > 0 && dist > 0 ? dist / (dur / 60) : 0);
-      const fDist = dist > 0 ? dist : (dur > 0 && spd > 0 ? spd * (dur / 60) : 0);
-      document.getElementById("previewSpeed").textContent = fSpd > 0 ? fSpd.toFixed(1) : "—";
-      document.getElementById("previewDist").textContent = fDist > 0 ? fDist.toFixed(2) : "—";
-      if (fSpd > 0) {
-        const s = Math.round(3600 / fSpd);
-        document.getElementById("previewPace").textContent = `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
-      } else document.getElementById("previewPace").textContent = "—";
+      const { totalDur, totalDist, avgSpeed, avgIncline, activeSegs } = computeCardioTotals();
+      document.getElementById("previewDur").textContent = totalDur > 0 ? `${totalDur} min` : "—";
+      document.getElementById("previewDist").textContent = totalDist > 0 ? totalDist.toFixed(2) : "—";
+      document.getElementById("previewSpeed").textContent = avgSpeed > 0 ? `${avgSpeed.toFixed(1)} km/h` : "—";
+      const metaEl = document.getElementById("previewMeta");
+      const metaParts = [];
+      if (avgSpeed > 0) {
+        const s = Math.round(3600 / avgSpeed);
+        metaParts.push(`Allure ${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")} /km`);
+      }
+      if (avgIncline !== "") metaParts.push(`${activeSegs.length > 1 ? "Pente moy." : "Pente"} ${avgIncline}%`);
+      if (activeSegs.length > 1) metaParts.push(`${activeSegs.length} paliers`);
+      if (metaParts.length) {
+        metaEl.textContent = metaParts.join(" • ");
+        metaEl.classList.remove("hidden");
+      } else {
+        metaEl.classList.add("hidden");
+      }
     }
 
     async function saveCardioSession() {
+      const { totalDur, totalDist, avgSpeed, avgIncline, activeSegs } = computeCardioTotals();
+      if (totalDur <= 0) { showToast("Indique au moins une durée (min).", "warn"); return; }
       const btn = document.getElementById("saveCardioBtn");
       btn.disabled = true; btn.textContent = "Enregistrement...";
+      const dateVal = document.getElementById("cardioDate").value;
+      const actVal = document.getElementById("cardioActivity").value;
+      const calVal = document.getElementById("cardioCalories")?.value || "";
       const req = {
         action: "saveCardio",
         payload: {
           requestId: uuid(),
-          date: document.getElementById("cardioDate").value,
-          activity: document.getElementById("cardioActivity").value,
-          duration: document.getElementById("cardioDuration").value,
-          speed: document.getElementById("cardioSpeed").value,
-          distance: document.getElementById("cardioDistance").value,
-          incline: document.getElementById("cardioIncline").value,
-          calories: document.getElementById("cardioCalories").value,
-          hr: document.getElementById("cardioHr").value
+          date: dateVal,
+          activity: actVal,
+          duration: String(totalDur),
+          speed: avgSpeed > 0 ? avgSpeed.toFixed(1) : "",
+          distance: totalDist > 0 ? totalDist.toFixed(2) : "",
+          incline: avgIncline !== "" ? String(avgIncline) : "",
+          calories: calVal,
+          hr: ""
         }
       };
       try {
         const res = await apiPost(req);
-        ["cardioDuration","cardioSpeed","cardioDistance","cardioIncline","cardioCalories","cardioHr"].forEach(id => document.getElementById(id).value = "");
-        updateCardioPreview();
+        try {
+          const map = getSavedCardioSegsMap();
+          map[actVal] = { date: dateVal, segs: activeSegs };
+          localStorage.setItem(KEYS.CARDIO_SEGS, JSON.stringify(map));
+        } catch {}
+        state.cardioSegments = [{ duration: "", speed: "", incline: "" }];
+        state.activeCardioSeg = 0;
+        if (document.getElementById("cardioCalories")) document.getElementById("cardioCalories").value = "";
+        renderCardioSegments();
         applyCardio({ activities: [...document.getElementById("cardioActivity").options].map(o => o.value), recent: res.recent || [] });
         state.statsLoaded = false;
         localStorage.removeItem(KEYS.CACHE_DASH);
-        showToast(`✅ Cardio enregistré ! ${res.distVal ? Number(res.distVal).toFixed(2) + " km" : ""}`, "ok");
+        showToast(`✅ Cardio enregistré ! ${totalDur} min${totalDist > 0 ? " • " + totalDist.toFixed(2) + " km" : ""}`, "ok");
       } catch (err) {
         enqueue(req);
         showToast("📦 Réseau absent : cardio ajouté à la file d'attente.", "warn");
