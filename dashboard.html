@@ -855,6 +855,8 @@
           topSet1RM: Number(r?.best1RM) || 0,
           dominantLoad: maxW,
           dominantReps: reps,
+          dominantSetReps: [],
+          otherSetsText: "",
           avgWeight: avgW
         };
       }
@@ -879,6 +881,8 @@
         }
       });
       const dominantReps = sets.filter(s => s.p === dominantLoad).reduce((a, s) => a + s.r, 0);
+      const dominantSetReps = sets.filter(s => s.p === dominantLoad).map(s => s.r);
+      const otherSetsText = sets.filter(s => s.p !== dominantLoad).map(s => `${s.p}kg×${s.r}`).join(" • ");
       const e1RMPondere = tonnage > 0 ? Math.round((weightedE1rmSum / tonnage) * 10) / 10 : 0;
       const avgWeight = totalReps > 0 ? Math.round((tonnage / totalReps) * 10) / 10 : 0;
 
@@ -890,6 +894,8 @@
         topSet1RM: Math.round(topSet1RM * 10) / 10,
         dominantLoad,
         dominantReps,
+        dominantSetReps,
+        otherSetsText,
         avgWeight
       };
     }
@@ -944,25 +950,35 @@
       }
 
       let currentStatusLabel = "—";
+      let daysOnCurrentLoad = 0;
+      let daysWithoutE1rmUp = 0;
+      let stagnationAlert = false;
       if (timeline.length) {
         const latest = timeline[timeline.length - 1];
         currentStatusLabel = latest.calcStatus;
-        // Vérifier stagnation > 21 jours sans progression sur la même charge dominante
-        let refDate = latest.date;
-        for (let i = timeline.length - 1; i >= 0; i--) {
-          if (timeline[i].dominantLoad !== latest.dominantLoad) break;
-          refDate = timeline[i].date;
-          if (timeline[i].isProgression) {
-            refDate = timeline[i].date;
-            break;
+        // Première séance continue sur la charge dominante actuelle
+        let firstContIdx = timeline.length - 1;
+        while (firstContIdx > 0 && timeline[firstContIdx - 1].dominantLoad === latest.dominantLoad) {
+          firstContIdx--;
+        }
+        daysOnCurrentLoad = Math.max(0, Math.floor((parseIso(latest.date) - parseIso(timeline[firstContIdx].date)) / 86400000));
+
+        // Dernière hausse d'e1RM pondéré sur cette série continue
+        let lastE1rmUpIdx = firstContIdx;
+        let bestE1rmInStreak = timeline[firstContIdx].e1RMPondere;
+        for (let i = firstContIdx + 1; i < timeline.length; i++) {
+          if (timeline[i].e1RMPondere > bestE1rmInStreak + 0.05) {
+            bestE1rmInStreak = timeline[i].e1RMPondere;
+            lastE1rmUpIdx = i;
           }
         }
-        const daysWithoutProg = Math.max(0, Math.floor((parseIso(latest.date) - parseIso(refDate)) / 86400000));
-        if (!latest.isProgression && daysWithoutProg > 21) {
-          currentStatusLabel = `⏸️ Stagnation (${daysWithoutProg}j)`;
+        daysWithoutE1rmUp = Math.max(0, Math.floor((parseIso(latest.date) - parseIso(timeline[lastE1rmUpIdx].date)) / 86400000));
+        stagnationAlert = daysOnCurrentLoad > 21 && daysWithoutE1rmUp > 21;
+        if (stagnationAlert) {
+          currentStatusLabel = `⚠️ Stagnation (${daysWithoutE1rmUp}j)`;
         }
       }
-      return { timeline, currentStatusLabel };
+      return { timeline, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert };
     }
 
     function renderProgression() {
@@ -970,9 +986,13 @@
       const catalog=(appState.data.exercises||[]).filter(e=>appState.showArchived||!e.archived);
       if(!catalog.some(e=>e.name===appState.selectedExercise)&&catalog.length) appState.selectedExercise=catalog[0].name;
       const exMeta=catalog.find(e=>e.name===appState.selectedExercise)||{};
+      const progMeta=(appState.data.program||[]).find(p=>p.name.toLowerCase()===(appState.selectedExercise||"").toLowerCase())||{};
+      const exCategory=String(progMeta.category||exMeta.category||"").toLowerCase();
+      const isFreeWeight=/halt[eè]re|barre/i.test(exCategory)||/halt[eè]re|barre|dumbbell|barbell|squat|deadlift|soulev[eé]/i.test(appState.selectedExercise||"");
+      const targetSets=3, targetRepsPerSet=isFreeWeight?8:10, targetTotalReps=targetSets*targetRepsPerSet;
       const selLow=(appState.selectedExercise||"").toLowerCase();
       const allRawAsc=(appState.data.history||[]).filter(h=>h.exercise.toLowerCase()===selLow).sort((a,b)=>a.date.localeCompare(b.date));
-      const { timeline: allRowsAsc, currentStatusLabel } = computeExerciseTimeline(allRawAsc);
+      const { timeline: allRowsAsc, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert } = computeExerciseTimeline(allRawAsc);
       const rowsAsc = scopeInfo.start ? allRowsAsc.filter(r=>r.date>=scopeInfo.start&&r.date<=scopeInfo.end) : allRowsAsc;
 
       const monthlyAgg=rowsAsc.length>24;
@@ -987,6 +1007,7 @@
         topSet1RM:r.topSet1RM,
         setsCount:r.setsCount,
         tonnage:r.tonnage,
+        otherSetsText:r.otherSetsText||"",
         sub1:`Format : ${r.format}`
       }));
       if(monthlyAgg){
@@ -1015,6 +1036,7 @@
           topSet1RM:b.topSet,
           setsCount:Math.round((b.sets/b.n)*10)/10,
           tonnage:Math.round(b.ton/b.n),
+          otherSetsText:"",
           sub1:`Moy. par séance sur ${b.n} séance(s)`
         }));
       }
@@ -1027,9 +1049,38 @@
       const bestDomLoad=allRowsAsc.reduce((m,r)=>Math.max(m,r.dominantLoad||0),0);
       const delta1RM=(lastRef&&first&&first.e1RMPondere>0&&refRows.length>=2)?(lastRef.e1RMPondere-first.e1RMPondere).toFixed(1):null;
       const deltaLabel=rowsAsc.length>=2&&scopeInfo.mode!=="all"?"vs début de période":"vs 1ère séance";
-      const hasWeight=chartPoints.some(p=>(p.dominantLoad||0)>0||(p.avgWeight||0)>0);
-      const has1RM=chartPoints.some(p=>(p.e1RMPondere||0)>0);
-      const hasTon=chartPoints.some(p=>(p.tonnage||0)>0);
+
+      // Calcul de l'objectif prochaine séance
+      let nextGoalText="—";
+      if(latest&&latest.dominantLoad>0&&latest.dominantSetReps?.length){
+        const domRepsArr=latest.dominantSetReps;
+        const hitCount=domRepsArr.filter(r=>r>=targetRepsPerSet).length;
+        if(hitCount>=targetSets){
+          nextGoalText="Palier validé → augmenter la charge";
+        }else{
+          const nextArr=[...domRepsArr];
+          if(nextArr.length<targetSets){
+            const baseRep=Math.min(targetRepsPerSet,Math.min(...nextArr));
+            nextArr.push(baseRep);
+          }else{
+            let minIdx=0;
+            for(let i=1;i<targetSets;i++){ if(nextArr[i]<nextArr[minIdx]) minIdx=i; }
+            nextArr[minIdx]=Math.min(targetRepsPerSet,nextArr[minIdx]+1);
+          }
+          nextGoalText=`${latest.dominantLoad}kg : ${nextArr.join("•")}`;
+        }
+      }
+      const daysLoadText=latest&&latest.dominantLoad>0
+        ?(stagnationAlert
+          ?`<span style="color:#f87171;font-weight:700;">⚠️ ${daysOnCurrentLoad} j sur ${latest.dominantLoad} kg (${daysWithoutE1rmUp} j sans hausse e1RM)</span>`
+          :`${daysOnCurrentLoad} j sur ${latest.dominantLoad} kg`)
+        :"—";
+
+      const e1rmVals=chartPoints.map(p=>p.e1RMPondere).filter(v=>v>0);
+      const e1rmScale=e1rmVals.length?{min:Math.max(0,Math.floor(Math.min(...e1rmVals)-2)),max:Math.ceil(Math.max(...e1rmVals)+2)}:{min:0,suggestedMax:10};
+      const loadVals=chartPoints.map(p=>p.dominantLoad).filter(v=>v>0);
+      const loadScale=loadVals.length?{min:Math.max(0,Math.floor(Math.min(...loadVals)-2)),max:Math.ceil(Math.max(...loadVals)+2)}:{min:0,suggestedMax:10};
+      const maxDomReps=Math.max(targetTotalReps+4,...chartPoints.map(p=>p.dominantReps||0));
 
       document.getElementById("contentRoot").innerHTML = `
         <div class="card"><div class="card-head" style="margin-bottom:0;">
@@ -1044,22 +1095,21 @@
           <div class="kpi-card"><div class="kpi-label">Charge de travail</div><div class="kpi-val">${latest&&latest.dominantLoad?latest.dominantLoad+" kg":"—"}</div><div class="kpi-sub">Record travail : ${bestDomLoad?bestDomLoad+" kg":"—"}${exMeta.muscleGroup?" • "+esc(formatMusclesText(exMeta.muscleGroup)):""}</div></div>
           <div class="kpi-card violet"><div class="kpi-label">Force réelle (e1RM pond.)</div><div class="kpi-val">${latest&&latest.e1RMPondere?latest.e1RMPondere+" kg":(bestWeighted1RM?bestWeighted1RM+" kg":"—")}</div><div class="kpi-sub">${delta1RM!==null?(Number(delta1RM)>=0?"+":"")+delta1RM+" kg "+deltaLabel+" • ":""}Record : ${bestWeighted1RM?bestWeighted1RM+" kg":"—"}${bestTopSet1RM?" (Top Set "+bestTopSet1RM+" kg)":""}</div></div>
           <div class="kpi-card green"><div class="kpi-label">Séances (${esc(scopeInfo.label)})</div><div class="kpi-val">${rowsAsc.length}</div><div class="kpi-sub">${scopeInfo.mode!=="all"?"Sur "+allRowsAsc.length+" au total • ":""}Dernière : ${latest?latest.date:"—"}</div></div>
-          <div class="kpi-card amber"><div class="kpi-label">Statut actuel</div><div class="kpi-val" style="font-size:17px;margin-top:11px;">${esc(currentStatusLabel)}</div><div class="kpi-sub">${esc(latest?latest.format:(exMeta.lastFormat||"—"))}</div></div>
+          <div class="kpi-card amber"><div class="kpi-label">Statut actuel</div><div class="kpi-val" style="font-size:17px;margin-top:8px;">${esc(currentStatusLabel)}</div><div class="kpi-sub">${daysLoadText}<br><b style="color:var(--text);">Objectif :</b> ${esc(nextGoalText)}</div></div>
         </div>
         <div class="card">
           <div class="card-head">
-            <div><h3 class="card-title">Force & Volume — e1RM pondéré (kg) & Tonnage (kg)</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • ${monthlyAgg?"e1RM pondéré mensuel + tonnage moyen / séance":"Courbe violette = force réelle pondérée • Barres cyan = tonnage"}</div></div>
+            <div><h3 class="card-title">Force réelle — e1RM pondéré (kg)</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • ${monthlyAgg?"e1RM pondéré mensuel (tonnage en infobulle)":"Courbe violette = force réelle pondérée (tonnage & format au survol)"}</div></div>
             <span class="scroll-hint hidden" id="chartForceVolHint"></span>
           </div>
           <div class="chart-scroll-outer">
             <div class="chart-scroll"><div class="chart-scroll-inner tall"><canvas id="chartForceVol"></canvas></div></div>
             <canvas class="axis-overlay left hidden"></canvas>
-            <canvas class="axis-overlay right hidden"></canvas>
           </div>
         </div>
         <div class="card">
           <div class="card-head">
-            <div><h3 class="card-title">Double Progression — Charge dominante (kg) & Répétitions</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • ${monthlyAgg?"Charge dominante max + poids moy. pondéré + reps moy.":"Courbe bleue = charge dominante • Ambre = poids moy. pondéré • Barres = reps"}</div></div>
+            <div><h3 class="card-title">Double Progression — Charge dominante (kg) & Reps utiles</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • Cible : ${targetTotalReps} reps (${targetSets}×${targetRepsPerSet} — ${isFreeWeight?"poids libres":"machine / guidé"})</div></div>
             <span class="scroll-hint hidden" id="chartDoubleProgHint"></span>
           </div>
           <div class="chart-scroll-outer">
@@ -1071,14 +1121,14 @@
         <div class="card"><div class="card-head"><h3 class="card-title">Historique détaillé (${rowsAsc.length} séance${rowsAsc.length>1?"s":""} • ${esc(scopeInfo.label)})</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th>Format</th><th class="num">Charge travail</th><th class="num">Poids moy.</th><th class="num">Reps</th><th class="num">Tonnage</th><th class="num">e1RM pond.</th><th>Statut</th></tr></thead><tbody>${[...rowsAsc].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td>${esc(r.format)}</td><td class="num"><b>${r.dominantLoad} kg</b></td><td class="num" style="color:#fcd34d;">${r.avgWeight?r.avgWeight+" kg":"—"}</td><td class="num">${r.totalReps}</td><td class="num">${Math.round(r.tonnage)} kg</td><td class="num" title="Top Set : ${r.topSet1RM||"—"} kg"><b>${r.e1RMPondere?r.e1RMPondere+" kg":"—"}</b></td><td><span class="chip ${statusChipClass(r.calcStatus)}">${esc(r.calcStatus||"—")}</span></td></tr>`).join("")||'<tr><td colspan="9" style="color:var(--muted);text-align:center;">Aucune entrée sur cette période.</td></tr>'}</tbody></table></div></div>`;
 
       const labels=chartPoints.map(p=>p.label);
-      const sharedTooltip=mode=>({backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:12,callbacks:{title:i=>{const p=chartPoints[i[0].dataIndex];return p?p.title:"";},afterBody:i=>{const p=chartPoints[i[0].dataIndex];if(!p) return [];return mode==="force"?[p.sub1,`Séries : ${p.setsCount} • Top Set (e1RM max série) : ${p.topSet1RM||"—"} kg`,`Charge travail : ${p.dominantLoad} kg • Reps : ${p.totalReps}`]:[p.sub1,`Reps à la charge dominante (${p.dominantLoad} kg) : ${p.dominantReps} / ${p.totalReps} reps`,`e1RM pondéré : ${p.e1RMPondere||"—"} kg • Top Set : ${p.topSet1RM||"—"} kg`];}}});
+      const sharedTooltip=mode=>({backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:12,filter:item=>!String(item.dataset.label||"").startsWith("Cible ("),callbacks:{title:i=>{const p=chartPoints[i[0].dataIndex];return p?p.title:"";},afterBody:i=>{const p=chartPoints[i[0].dataIndex];if(!p) return [];if(mode==="force"){return [p.sub1,`Tonnage : ${Math.round(p.tonnage)} kg • Séries : ${p.setsCount}`,`Top Set (e1RM max série) : ${p.topSet1RM||"—"} kg`,`Charge dominante : ${p.dominantLoad} kg • Reps : ${p.totalReps}`];}const lines=[p.sub1,`Poids moy. pondéré : ${p.avgWeight?p.avgWeight+" kg":"—"}`];if(p.otherSetsText){lines.push(`Autres séries : ${p.otherSetsText} (${p.totalReps-p.dominantReps} reps)`);}else if(p.totalReps>p.dominantReps){lines.push(`Autres séries : ${p.totalReps-p.dominantReps} reps hors charge dominante`);}lines.push(`e1RM pondéré : ${p.e1RMPondere||"—"} kg • Top Set : ${p.topSet1RM||"—"} kg`);return lines;}}});
 
       applyChartScroll("chartForceVol", chartPoints.length, 74, 14);
-      appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"),{data:{labels,datasets:[{type:"line",label:"e1RM pondéré (kg)",data:chartPoints.map(p=>p.e1RMPondere),borderColor:"#8b5cf6",backgroundColor:"#8b5cf6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.25,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Tonnage moy. (kg)":"Tonnage (kg)",data:chartPoints.map(p=>p.tonnage),backgroundColor:"rgba(56,189,248,.24)",hoverBackgroundColor:"rgba(56,189,248,.44)",borderColor:"#38bdf8",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("force")},scales:{y:{position:"left",min:0,...(has1RM?{grace:"15%"}:{suggestedMax:10}),title:{display:true,text:"e1RM pondéré (kg)",color:"#c4b5fd"},ticks:{color:"#c4b5fd"}},y1:{position:"right",beginAtZero:true,...(hasTon?{grace:"10%"}:{suggestedMax:10}),grid:{drawOnChartArea:false},title:{display:true,text:"Tonnage (kg)",color:"#7dd3fc"},ticks:{color:"#7dd3fc"}}}}});
+      appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"),{data:{labels,datasets:[{type:"line",label:"e1RM pondéré (kg)",data:chartPoints.map(p=>p.e1RMPondere),borderColor:"#8b5cf6",fill:true,backgroundColor:ctx=>{const {ctx:c,chartArea}=ctx.chart;if(!chartArea) return "rgba(139,92,246,.14)";const g=c.createLinearGradient(0,chartArea.top,0,chartArea.bottom);g.addColorStop(0,"rgba(139,92,246,.28)");g.addColorStop(1,"rgba(139,92,246,.01)");return g;},borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.25,yAxisID:"y"}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("force")},scales:{y:{position:"left",...e1rmScale,title:{display:true,text:"e1RM pondéré (kg)",color:"#c4b5fd"},ticks:{color:"#c4b5fd"}}}}});
       scrollChartToEnd("chartForceVol");
 
       applyChartScroll("chartDoubleProg", chartPoints.length, 74, 14);
-      appState.charts.doubleProg = new Chart(document.getElementById("chartDoubleProg"),{data:{labels,datasets:[{type:"line",label:"Charge dominante (kg)",data:chartPoints.map(p=>p.dominantLoad),borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.2,yAxisID:"y",order:1},{type:"line",label:"Poids moy. pondéré (kg)",data:chartPoints.map(p=>p.avgWeight),borderColor:"#f59e0b",backgroundColor:"#f59e0b",borderDash:[6,4],borderWidth:2.2,pointRadius:3.5,pointHoverRadius:6,tension:.2,yAxisID:"y",order:1},{type:"bar",label:monthlyAgg?"Reps moy. / séance":"Répétitions totales",data:chartPoints.map(p=>p.totalReps),backgroundColor:"rgba(16,185,129,.30)",hoverBackgroundColor:"rgba(16,185,129,.50)",borderColor:"#10b981",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:2}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("double")},scales:{y:{position:"left",min:0,...(hasWeight?{grace:"15%"}:{suggestedMax:10}),title:{display:true,text:"Charge (kg)",color:"#93c5fd"},ticks:{color:"#93c5fd"}},y1:{position:"right",beginAtZero:true,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Répétitions",color:"#6ee7b7"},ticks:{color:"#6ee7b7"}}}}});
+      appState.charts.doubleProg = new Chart(document.getElementById("chartDoubleProg"),{data:{labels,datasets:[{type:"line",label:"Charge dominante (kg)",data:chartPoints.map(p=>p.dominantLoad),borderColor:"#3b82f6",backgroundColor:"#3b82f6",borderWidth:2.8,pointRadius:5,pointHoverRadius:7,stepped:true,yAxisID:"y",order:1},{type:"line",label:`Cible (${targetTotalReps} reps • ${targetSets}×${targetRepsPerSet})`,data:chartPoints.map(()=>targetTotalReps),borderColor:"rgba(250,204,21,.85)",borderDash:[6,5],borderWidth:1.8,pointRadius:0,pointHoverRadius:0,fill:false,yAxisID:"y1",order:2},{type:"bar",label:monthlyAgg?"Reps moy. à charge dom.":"Reps à charge dominante",data:chartPoints.map(p=>p.dominantReps),backgroundColor:"rgba(16,185,129,.30)",hoverBackgroundColor:"rgba(16,185,129,.50)",borderColor:"#10b981",borderWidth:1.5,borderRadius:7,maxBarThickness:42,yAxisID:"y1",order:3}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("double")},scales:{y:{position:"left",...loadScale,title:{display:true,text:"Charge (kg)",color:"#93c5fd"},ticks:{color:"#93c5fd"}},y1:{position:"right",beginAtZero:true,suggestedMax:maxDomReps,grace:"10%",grid:{drawOnChartArea:false},title:{display:true,text:"Répétitions (charge dom.)",color:"#6ee7b7"},ticks:{color:"#6ee7b7"}}}}});
       scrollChartToEnd("chartDoubleProg");
     }
 
