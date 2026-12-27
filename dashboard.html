@@ -148,6 +148,12 @@
     .prog-last-fmt{font-size:12px;font-weight:700;color:#cbd5e1;font-variant-numeric:tabular-nums;white-space:nowrap}
     .prog-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
     .prog-filter-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+    .palier-wrap{display:flex;flex-direction:column;gap:4px;min-width:118px}
+    .palier-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+    .palier-bar{height:5px;border-radius:999px;background:rgba(148,163,184,.14);overflow:hidden}
+    .palier-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#38bdf8)}
+    .palier-fill.done{background:linear-gradient(90deg,#10b981,#34d399)}
+    .gain-pos{color:#6ee7b7;font-weight:800}.gain-neg{color:#fda4af;font-weight:800}.gain-flat{color:var(--muted)}
     .sess-tag{display:inline-block;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
     .form-field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
     .form-field label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -797,7 +803,7 @@
     function setProgGroupBy(mode){appState.progGroupBy=mode;localStorage.setItem(KEYS.PROG_GROUP,mode);renderProgression();}
     function buildProgressionSelectOptions(catalog) {
       let selectedMarked=false;
-      if(appState.progGroupBy==="session"&&Array.isArray(appState.data?.program)&&appState.data.program.length){
+      if(Array.isArray(appState.data?.program)&&appState.data.program.length){
         const sessions=appState.data.sessions||[...new Set(appState.data.program.map(p=>p.session).filter(Boolean))];
         const programRows=appState.data.program.filter(p=>appState.showArchived||!p.archived);
         let html="";
@@ -811,9 +817,7 @@
         if(extras.length) html+=`<optgroup label="Autres">`+extras.map(e=>{const s=!selectedMarked&&e.name===appState.selectedExercise;if(s) selectedMarked=true;return `<option value="${esc(e.name)}" ${s?"selected":""}>${esc(e.name)}${e.archived?" (archivé)":""}</option>`;}).join("")+`</optgroup>`;
         return html;
       }
-      const groups={};
-      catalog.forEach(e=>{const m=parseMuscles(e.muscleGroup).primary;if(!groups[m]) groups[m]=[];groups[m].push(e);});
-      return Object.keys(groups).sort((a,b)=>a.localeCompare(b,"fr")).map(m=>`<optgroup label="${esc(m)}">`+groups[m].sort((a,b)=>a.name.localeCompare(b.name,"fr")).map(e=>{const s=!selectedMarked&&e.name===appState.selectedExercise;if(s) selectedMarked=true;return `<option value="${esc(e.name)}" ${s?"selected":""}>${esc(e.name)}${e.archived?" (archivé)":""}</option>`;}).join("")+`</optgroup>`).join("");
+      return catalog.slice().sort((a,b)=>a.name.localeCompare(b.name,"fr")).map(e=>{const s=!selectedMarked&&e.name===appState.selectedExercise;if(s) selectedMarked=true;return `<option value="${esc(e.name)}" ${s?"selected":""}>${esc(e.name)}${e.archived?" (archivé)":""}</option>`;}).join("");
     }
     function extractRawSets(r) {
       const out = [];
@@ -976,19 +980,60 @@
       return { timeline, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert };
     }
 
+    function computeExerciseTargetInfo(exName, exMeta, latest) {
+      const progMeta = (appState.data?.program || []).find(p => p.name.toLowerCase() === String(exName || "").toLowerCase()) || {};
+      const exCategory = String(progMeta.category || exMeta?.category || "").toLowerCase();
+      const isFreeWeight = /halt[eè]re|barre/i.test(exCategory) || /halt[eè]re|barre|dumbbell|barbell|squat|deadlift|soulev[eé]/i.test(exName || "");
+      const targetSets = 3, targetRepsPerSet = isFreeWeight ? 8 : 10, targetTotalReps = targetSets * targetRepsPerSet;
+
+      let isPalierValidated = false;
+      let nextGoalShort = "—";
+      let nextGoalFull = "—";
+      const domRepsCount = latest ? (latest.dominantReps || 0) : 0;
+      const progressPct = Math.min(100, Math.round((domRepsCount / targetTotalReps) * 100));
+
+      if (latest && latest.dominantSetReps?.length) {
+        const domRepsArr = latest.dominantSetReps;
+        const hitCount = domRepsArr.filter(r => r >= targetRepsPerSet).length;
+        if (hitCount >= targetSets) {
+          isPalierValidated = true;
+          nextGoalShort = "⬆️ Monter la charge";
+          nextGoalFull = "Palier validé → augmenter la charge";
+        } else {
+          const nextArr = [...domRepsArr];
+          if (nextArr.length < targetSets) {
+            const baseRep = Math.min(targetRepsPerSet, Math.min(...nextArr));
+            nextArr.push(baseRep);
+          } else {
+            let minIdx = 0;
+            for (let i = 1; i < targetSets; i++) { if (nextArr[i] < nextArr[minIdx]) minIdx = i; }
+            nextArr[minIdx] = Math.min(targetRepsPerSet, nextArr[minIdx] + 1);
+          }
+          const prefix = latest.dominantLoad > 0 ? `${latest.dominantLoad}kg` : "PDC";
+          nextGoalShort = `${prefix} : ${nextArr.join("•")}`;
+          nextGoalFull = nextGoalShort;
+        }
+      }
+      return { isFreeWeight, targetSets, targetRepsPerSet, targetTotalReps, isPalierValidated, domRepsCount, progressPct, nextGoalShort, nextGoalFull };
+    }
+
     function renderProgressionRecords(catalog, scopeInfo) {
       const { histByEx } = buildProgramHistoryIndex();
-      const exByLow = {};
-      catalog.forEach(e => { exByLow[String(e.name || "").toLowerCase()] = e; });
+      const todayIsoStr = toIso(new Date());
+      const items = [];
 
-      const buildRecordRow = (name, muscleGroup, archived) => {
-        const k = String(name || "").toLowerCase();
+      catalog.forEach(ex => {
+        const k = String(ex.name || "").toLowerCase();
         const allAsc = histByEx[k] || [];
-        const { timeline: allTl, currentStatusLabel } = computeExerciseTimeline(allAsc);
+        if (!allAsc.length) return;
+        const { timeline: allTl, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert } = computeExerciseTimeline(allAsc);
         const scopedTl = scopeInfo.start ? allTl.filter(r => r.date >= scopeInfo.start && r.date <= scopeInfo.end) : allTl;
-        if (!scopedTl.length) return null;
+        if (!scopedTl.length) return;
 
+        const firstRow = scopedTl[0];
+        const latestRow = scopedTl[scopedTl.length - 1];
         const isWeighted = scopedTl.some(r => (r.e1RMPondere || 0) > 0);
+
         let bestRow = scopedTl[0];
         scopedTl.forEach(r => {
           if (isWeighted) {
@@ -997,98 +1042,174 @@
             if (r.totalReps >= bestRow.totalReps) bestRow = r;
           }
         });
-        const bestDomLoad = scopedTl.reduce((m, r) => Math.max(m, r.dominantLoad || 0), 0);
-        const primaryMuscle = parseMuscles(muscleGroup).primary;
-        return {
-          name,
-          primaryMuscle,
-          archived: Boolean(archived),
+
+        const gainKg = (isWeighted && scopedTl.length >= 2 && firstRow.e1RMPondere > 0)
+          ? Math.round((latestRow.e1RMPondere - firstRow.e1RMPondere) * 10) / 10 : null;
+        const gainPct = (isWeighted && scopedTl.length >= 2 && firstRow.e1RMPondere > 0)
+          ? Math.round(((latestRow.e1RMPondere - firstRow.e1RMPondere) / firstRow.e1RMPondere) * 1000) / 10 : null;
+        const gainReps = (!isWeighted && scopedTl.length >= 2)
+          ? (latestRow.totalReps - firstRow.totalReps) : null;
+
+        const gapFromPR = isWeighted && bestRow.e1RMPondere > 0
+          ? Math.round((latestRow.e1RMPondere - bestRow.e1RMPondere) * 10) / 10
+          : (!isWeighted ? (latestRow.totalReps - bestRow.totalReps) : 0);
+        const isAtPR = Math.abs(gapFromPR) <= 0.05;
+        const daysSincePR = Math.max(0, Math.floor((parseIso(todayIsoStr) - parseIso(bestRow.date)) / 86400000));
+        const isRecentPR = scopedTl.length >= 2 && isAtPR && daysSincePR <= 14 && (latestRow.isProgression || (gainKg !== null && gainKg > 0) || (gainReps !== null && gainReps > 0));
+
+        const targetInfo = computeExerciseTargetInfo(ex.name, ex, latestRow);
+        const statusCat = classifyExoStatus(currentStatusLabel, false);
+
+        items.push({
+          name: ex.name,
+          primaryMuscle: parseMuscles(ex.muscleGroup).primary,
+          archived: Boolean(ex.archived),
           isWeighted,
-          bestDomLoad,
+          currentLoad: latestRow.dominantLoad || 0,
           bestE1RM: bestRow.e1RMPondere || 0,
           bestTopSet: bestRow.topSet1RM || 0,
+          bestReps: bestRow.totalReps || 0,
           bestFormat: formatCompactSets(bestRow),
           bestDate: bestRow.date,
-          sessionsCount: scopedTl.length,
-          status: currentStatusLabel
-        };
+          latestDate: latestRow.date,
+          gainKg, gainPct, gainReps,
+          gapFromPR, isAtPR, isRecentPR, daysSincePR,
+          daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert,
+          status: currentStatusLabel,
+          statusCat,
+          ...targetInfo
+        });
+      });
+
+      // KPIs de synthèse
+      const recentPRCount = items.filter(x => x.isRecentPR).length;
+      const latestPRItem = items.filter(x => x.isRecentPR).sort((a, b) => b.bestDate.localeCompare(a.bestDate))[0] || null;
+      const readyCount = items.filter(x => x.isPalierValidated).length;
+      const topProg = items.filter(x => x.gainPct !== null && x.gainPct > 0).sort((a, b) => b.gainPct - a.gainPct || (b.gainKg || 0) - (a.gainKg || 0))[0] || null;
+
+      // Répartition en 4 catégories mutuellement exclusives
+      const catRecords = [];
+      const catProgress = [];
+      const catStagnation = [];
+      const catDown = [];
+
+      items.forEach(x => {
+        if (x.statusCat === "down") {
+          catDown.push(x);
+        } else if (x.isPalierValidated || x.isRecentPR) {
+          catRecords.push(x);
+        } else if (x.statusCat === "up") {
+          catProgress.push(x);
+        } else {
+          catStagnation.push(x);
+        }
+      });
+
+      catRecords.sort((a, b) => (b.isPalierValidated - a.isPalierValidated) || (b.isRecentPR - a.isRecentPR) || b.bestDate.localeCompare(a.bestDate));
+      catProgress.sort((a, b) => ((b.gainPct ?? -999) - (a.gainPct ?? -999)) || b.bestE1RM - a.bestE1RM);
+      catStagnation.sort((a, b) => (b.stagnationAlert - a.stagnationAlert) || (b.daysOnCurrentLoad - a.daysOnCurrentLoad));
+      catDown.sort((a, b) => (a.gapFromPR - b.gapFromPR));
+
+      const alertCount = catStagnation.filter(x => x.stagnationAlert).length;
+
+      const renderGainCell = r => {
+        if (r.isWeighted) {
+          if (r.gainKg === null) return `<span class="gain-flat">Initial</span>`;
+          const cls = r.gainKg > 0 ? "gain-pos" : (r.gainKg < 0 ? "gain-neg" : "gain-flat");
+          const sKg = (r.gainKg > 0 ? "+" : "") + r.gainKg + " kg";
+          const sPct = (r.gainPct > 0 ? "+" : "") + r.gainPct + "%";
+          return `<span class="${cls}">${sKg}</span> <span style="font-size:11px;color:var(--muted);">(${sPct})</span>`;
+        }
+        if (r.gainReps === null) return `<span class="gain-flat">Initial</span>`;
+        const cls = r.gainReps > 0 ? "gain-pos" : (r.gainReps < 0 ? "gain-neg" : "gain-flat");
+        return `<span class="${cls}">${r.gainReps > 0 ? "+" : ""}${r.gainReps} reps</span>`;
       };
 
-      const groups = [];
-      if (appState.progGroupBy === "session" && Array.isArray(appState.data?.program) && appState.data.program.length) {
-        const sessions = appState.data.sessions || [...new Set(appState.data.program.map(p => p.session).filter(Boolean))];
-        const progRows = appState.data.program.filter(p => appState.showArchived || !p.archived);
-        const seen = new Set();
-        sessions.forEach(sess => {
-          const rows = progRows.filter(p => p.session === sess).sort((a, b) => a.rowIndex - b.rowIndex);
-          const recs = [];
-          rows.forEach(p => {
-            const low = p.name.toLowerCase();
-            if (seen.has(low)) return;
-            seen.add(low);
-            const rec = buildRecordRow(p.name, p.muscleGroup || exByLow[low]?.muscleGroup, p.archived);
-            if (rec) recs.push(rec);
-          });
-          if (recs.length) groups.push({ title: sess, color: sessionColor(sess), items: recs });
-        });
-        const extras = catalog.filter(e => !seen.has(e.name.toLowerCase())).map(e => buildRecordRow(e.name, e.muscleGroup, e.archived)).filter(Boolean);
-        if (extras.length) groups.push({ title: "Autres exercices", color: "#64748b", items: extras });
-      } else {
-        const byM = {};
-        catalog.forEach(e => {
-          const rec = buildRecordRow(e.name, e.muscleGroup, e.archived);
-          if (!rec) return;
-          if (!byM[rec.primaryMuscle]) byM[rec.primaryMuscle] = [];
-          byM[rec.primaryMuscle].push(rec);
-        });
-        Object.keys(byM).sort((a, b) => a.localeCompare(b, "fr")).forEach(m => {
-          groups.push({ title: m, color: "#8b5cf6", items: byM[m].sort((a, b) => b.bestE1RM - a.bestE1RM || a.name.localeCompare(b.name, "fr")) });
-        });
-      }
+      const renderGapCell = r => {
+        if (r.isAtPR) return `<span class="chip up" style="font-size:10px;">🏆 PR actuel</span>`;
+        const unit = r.isWeighted ? " kg" : " reps";
+        return `<span style="color:${r.statusCat === "down" ? "#fda4af" : "#fcd34d"};font-weight:700;">${r.gapFromPR}${unit}</span>`;
+      };
 
-      const totalRecs = groups.reduce((a, g) => a + g.items.length, 0);
+      const renderPalierCell = r => {
+        const loadLbl = r.currentLoad > 0 ? `${r.currentLoad} kg` : "PDC";
+        const daysBadge = r.stagnationAlert
+          ? `<span style="color:#f87171;font-weight:700;">⚠️ ${r.daysOnCurrentLoad}j</span>`
+          : `<span>${r.daysOnCurrentLoad}j</span>`;
+        return `
+          <div class="palier-wrap" title="Cible : ${r.targetSets}×${r.targetRepsPerSet} (${r.targetTotalReps} reps) à ${loadLbl}">
+            <div class="palier-top"><span><b style="color:var(--text);">${loadLbl}</b> • ${r.domRepsCount}/${r.targetTotalReps}</span>${daysBadge}</div>
+            <div class="palier-bar"><div class="palier-fill ${r.isPalierValidated ? "done" : ""}" style="width:${r.progressPct}%"></div></div>
+          </div>`;
+      };
+
+      const renderCategoryCard = (title, sub, dotColor, list) => {
+        if (!list.length) return "";
+        return `
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="prog-group-title"><span class="prog-group-dot" style="background:${dotColor};"></span>${title}</div>
+                <div class="card-sub">${sub}</div>
+              </div>
+              <span class="chip">${list.length} exercice${list.length > 1 ? "s" : ""}</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Exercice</th><th>Gain (${esc(scopeInfo.label)})</th><th class="num">Record (PR)</th><th>Écart vs PR</th><th>Avancement palier</th><th>Prochain objectif</th></tr></thead>
+                <tbody>
+                  ${list.map(r => `
+                    <tr class="clickable" style="cursor:pointer;" data-ex="${esc(r.name)}" onclick="openExercise(this.dataset.ex)" title="Ouvrir les courbes de ${esc(r.name)}">
+                      <td>
+                        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                          <b>${esc(r.name)}</b>
+                          <span class="prog-muscle-tag">${esc(r.primaryMuscle)}</span>
+                          ${r.archived ? '<span class="chip" style="font-size:10px;">Archivé</span>' : ""}
+                        </div>
+                      </td>
+                      <td>${renderGainCell(r)}</td>
+                      <td class="num" title="Séance PR : ${esc(r.bestFormat)}${r.bestTopSet ? " • Top Set : " + r.bestTopSet + " kg" : ""}">
+                        <b style="color:#c4b5fd;">${r.isWeighted ? r.bestE1RM + " kg" : r.bestReps + " reps"}</b>
+                        <div style="font-size:11px;color:var(--muted);">${esc(shortFrDate(r.bestDate))}</div>
+                      </td>
+                      <td>${renderGapCell(r)}</td>
+                      <td>${renderPalierCell(r)}</td>
+                      <td>${r.isPalierValidated ? '<span class="chip up">⬆️ Monter la charge</span>' : `<span style="font-weight:700;color:#cbd5e1;">${esc(r.nextGoalShort)}</span>`}</td>
+                    </tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+      };
+
       const topToolbar = `
         <div class="card"><div class="card-head" style="margin-bottom:0;">
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             <div class="pill-group">
               <button class="pill-btn" onclick="setProgTab('exercise')">📈 Par exercice</button>
-              <button class="pill-btn active" onclick="setProgTab('records')">🏆 Mes Records (PR)</button>
+              <button class="pill-btn active" onclick="setProgTab('records')">🏆 Records & Bilan</button>
             </div>
-            <div class="pill-group">
-              <button class="pill-btn ${appState.progGroupBy==="session"?"active":""}" onclick="setProgGroupBy('session')">Par séance</button>
-              <button class="pill-btn ${appState.progGroupBy==="muscle"?"active":""}" onclick="setProgGroupBy('muscle')">Par muscle</button>
-            </div>
-            <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${appState.showArchived?"checked":""} onchange="appState.showArchived=this.checked;renderProgression();">Inclure archivés</label>
+            <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${appState.showArchived ? "checked" : ""} onchange="appState.showArchived=this.checked;renderProgression();">Inclure archivés</label>
           </div>
-          <span class="chip blue">${esc(scopeInfo.label)} • ${totalRecs} exercice${totalRecs>1?"s":""}</span>
+          <span class="chip blue">${esc(scopeInfo.label)} • ${items.length} exercice${items.length > 1 ? "s" : ""}</span>
         </div></div>`;
 
-      const bodyHtml = groups.length ? groups.map(g => `
-        <div class="card">
-          <div class="card-head">
-            <div class="prog-group-title"><span class="prog-group-dot" style="background:${g.color};"></span>${esc(g.title)}</div>
-            <span class="card-sub">${g.items.length} exercice${g.items.length>1?"s":""}</span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Exercice</th><th>Muscle</th><th class="num">Charge travail max</th><th>Meilleure séance</th><th class="num">Meilleur e1RM pond.</th><th>Date PR</th><th>Statut</th></tr></thead>
-              <tbody>
-                ${g.items.map(r => `
-                  <tr class="clickable" style="cursor:pointer;" data-ex="${esc(r.name)}" onclick="openExercise(this.dataset.ex)" title="Ouvrir la courbe de ${esc(r.name)}">
-                    <td><b>${esc(r.name)}</b>${r.archived?' <span class="chip" style="font-size:10px;">Archivé</span>':""}</td>
-                    <td><span class="prog-muscle-tag">${esc(r.primaryMuscle)}</span></td>
-                    <td class="num"><b>${r.bestDomLoad > 0 ? r.bestDomLoad + " kg" : "PDC"}</b></td>
-                    <td style="font-variant-numeric:tabular-nums;">${esc(r.bestFormat)}</td>
-                    <td class="num" title="${r.bestTopSet?"Top Set : "+r.bestTopSet+" kg":""}"><b style="color:#c4b5fd;">${r.bestE1RM > 0 ? r.bestE1RM + " kg" : "—"}</b></td>
-                    <td style="color:var(--muted);">${esc(shortFrDate(r.bestDate))} <span style="font-size:11px;">${esc(r.bestDate.slice(0,4))}</span></td>
-                    <td><span class="chip ${statusChipClass(r.status)}">${esc(r.status)}</span></td>
-                  </tr>`).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>`).join("") : `<div class="card"><div class="card-sub">Aucun record enregistré sur cette période.</div></div>`;
+      const kpiHtml = `
+        <div class="kpi-grid cols-4">
+          <div class="kpi-card amber"><div class="kpi-label">🏆 PR récents (14j)</div><div class="kpi-val">${recentPRCount}</div><div class="kpi-sub">${latestPRItem ? "Dernier : " + esc(latestPRItem.name) : "Aucun PR ces 14 jours"}</div></div>
+          <div class="kpi-card green"><div class="kpi-label">⬆️ Prêts à monter</div><div class="kpi-val">${readyCount}</div><div class="kpi-sub">Palier 3×10 / 3×8 validé</div></div>
+          <div class="kpi-card violet ${topProg ? "clickable" : ""}" ${topProg ? `data-ex="${esc(topProg.name)}" onclick="openExercise(this.dataset.ex)" title="Ouvrir ${esc(topProg.name)}"` : ""}><div class="kpi-label">🚀 Top progression</div><div class="kpi-val">${topProg ? "+" + topProg.gainPct + " %" : "—"}</div><div class="kpi-sub">${topProg ? esc(topProg.name) + " (+" + topProg.gainKg + " kg e1RM)" : "Pas encore de hausse"}</div></div>
+          <div class="kpi-card rose"><div class="kpi-label">⚠️ Stagnation / Baisse</div><div class="kpi-val">${catDown.length + alertCount}</div><div class="kpi-sub">${alertCount} stagn. >21j • ${catDown.length} en baisse</div></div>
+        </div>`;
 
-      document.getElementById("contentRoot").innerHTML = topToolbar + bodyHtml;
+      const catsHtml = items.length
+        ? renderCategoryCard("🏆 Records récents & Paliers validés", "Tes derniers PR battus (≤ 14j) et les exercices prêts à monter en charge", "#10b981", catRecords)
+          + renderCategoryCard("📈 En progression", "Triés du plus gros gain en % d'e1RM pondéré sur la période", "#3b82f6", catProgress)
+          + renderCategoryCard("⏸️ Stagnation & Paliers", "Exercices stables ou bloqués sur la même charge (triés par jours sur la charge)", "#f59e0b", catStagnation)
+          + renderCategoryCard("🔻 En baisse", "Exercices en régression récente par rapport à ton PR — clique pour analyser", "#f43f5e", catDown)
+        : `<div class="card"><div class="card-sub">Aucun exercice enregistré sur cette période.</div></div>`;
+
+      document.getElementById("contentRoot").innerHTML = topToolbar + kpiHtml + catsHtml;
     }
 
     function renderProgression() {
@@ -1097,10 +1218,6 @@
       if(appState.progTab==="records"){ renderProgressionRecords(catalog, scopeInfo); return; }
       if(!catalog.some(e=>e.name===appState.selectedExercise)&&catalog.length) appState.selectedExercise=catalog[0].name;
       const exMeta=catalog.find(e=>e.name===appState.selectedExercise)||{};
-      const progMeta=(appState.data.program||[]).find(p=>p.name.toLowerCase()===(appState.selectedExercise||"").toLowerCase())||{};
-      const exCategory=String(progMeta.category||exMeta.category||"").toLowerCase();
-      const isFreeWeight=/halt[eè]re|barre/i.test(exCategory)||/halt[eè]re|barre|dumbbell|barbell|squat|deadlift|soulev[eé]/i.test(appState.selectedExercise||"");
-      const targetSets=3, targetRepsPerSet=isFreeWeight?8:10, targetTotalReps=targetSets*targetRepsPerSet;
       const selLow=(appState.selectedExercise||"").toLowerCase();
       const allRawAsc=(appState.data.history||[]).filter(h=>h.exercise.toLowerCase()===selLow).sort((a,b)=>a.date.localeCompare(b.date));
       const { timeline: allRowsAsc, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert } = computeExerciseTimeline(allRawAsc);
@@ -1161,26 +1278,8 @@
       const delta1RM=(lastRef&&first&&first.e1RMPondere>0&&refRows.length>=2)?(lastRef.e1RMPondere-first.e1RMPondere).toFixed(1):null;
       const deltaLabel=rowsAsc.length>=2&&scopeInfo.mode!=="all"?"vs début de période":"vs 1ère séance";
 
-      // Calcul de l'objectif prochaine séance
-      let nextGoalText="—";
-      if(latest&&latest.dominantLoad>0&&latest.dominantSetReps?.length){
-        const domRepsArr=latest.dominantSetReps;
-        const hitCount=domRepsArr.filter(r=>r>=targetRepsPerSet).length;
-        if(hitCount>=targetSets){
-          nextGoalText="Palier validé → augmenter la charge";
-        }else{
-          const nextArr=[...domRepsArr];
-          if(nextArr.length<targetSets){
-            const baseRep=Math.min(targetRepsPerSet,Math.min(...nextArr));
-            nextArr.push(baseRep);
-          }else{
-            let minIdx=0;
-            for(let i=1;i<targetSets;i++){ if(nextArr[i]<nextArr[minIdx]) minIdx=i; }
-            nextArr[minIdx]=Math.min(targetRepsPerSet,nextArr[minIdx]+1);
-          }
-          nextGoalText=`${latest.dominantLoad}kg : ${nextArr.join("•")}`;
-        }
-      }
+      const { isFreeWeight, targetSets, targetRepsPerSet, targetTotalReps, nextGoalFull } = computeExerciseTargetInfo(appState.selectedExercise, exMeta, latest);
+      const nextGoalText = nextGoalFull;
       const daysLoadText=latest&&latest.dominantLoad>0
         ?(stagnationAlert
           ?`<span style="color:#f87171;font-weight:700;">⚠️ ${daysOnCurrentLoad} j sur ${latest.dominantLoad} kg (${daysWithoutE1rmUp} j sans hausse e1RM)</span>`
@@ -1198,9 +1297,8 @@
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             <div class="pill-group">
               <button class="pill-btn active" onclick="setProgTab('exercise')">📈 Par exercice</button>
-              <button class="pill-btn" onclick="setProgTab('records')">🏆 Mes Records (PR)</button>
+              <button class="pill-btn" onclick="setProgTab('records')">🏆 Records & Bilan</button>
             </div>
-            <div class="pill-group"><button class="pill-btn ${appState.progGroupBy==="session"?"active":""}" onclick="setProgGroupBy('session')">Par séance</button><button class="pill-btn ${appState.progGroupBy==="muscle"?"active":""}" onclick="setProgGroupBy('muscle')">Par muscle</button></div>
             <select style="min-width:280px;" onchange="appState.selectedExercise=this.value;renderProgression();">${buildProgressionSelectOptions(catalog)}</select>
             <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" ${appState.showArchived?"checked":""} onchange="appState.showArchived=this.checked;renderProgression();">Inclure archivés</label>
           </div>
