@@ -1,4 +1,4 @@
-const CACHE_NAME = "muscu-tracker-v21";
+const CACHE_NAME = "muscu-tracker-v22";
 const ASSETS = [
   "./",
   "./index.html",

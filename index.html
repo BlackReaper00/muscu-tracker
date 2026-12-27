@@ -706,7 +706,7 @@
       QUEUE: "muscu_queue_v3"
     };
 
-    const APP_VERSION = "v21";
+    const APP_VERSION = "v22";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -1899,7 +1899,6 @@
         document.getElementById("timerToggleBtn").textContent = "OK ✓";
         document.getElementById("timerProg").style.width = "100%";
         if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-        playBeep();
       }
     }
     function stopInterval() { if (timerInterval) clearInterval(timerInterval); timerInterval = null; unlockScreen(); }
