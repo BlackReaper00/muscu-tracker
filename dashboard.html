@@ -1579,7 +1579,7 @@
 
       document.getElementById("contentRoot").innerHTML = `
         <div class="kpi-grid cols-4">
-          <div class="kpi-card green clickable" onclick="editWeeklyGoal()" title="Cliquer pour modifier l'objectif hebdomadaire"><div class="kpi-label">Séances (${MONTHS_FR[m]})</div><div class="kpi-val">${mTot}</div><div class="kpi-sub">${mMuscuCount} muscu${mCardioCount?" + "+mCardioCount+" cardio":""} • Obj. ${weeklyGoal}/sem (~${monthGoal}/mois) ✎</div></div>
+          <div class="kpi-card green"><div class="kpi-label">Séances (${MONTHS_FR[m]})</div><div class="kpi-val">${mTot}</div><div class="kpi-sub">${mMuscuCount} muscu${mCardioCount?" + "+mCardioCount+" cardio":""}</div></div>
           <div class="kpi-card violet"><div class="kpi-label">Temps passé</div><div class="kpi-val">${mTotalMin?formatDur(mTotalMin):"—"}</div><div class="kpi-sub">Muscu ${formatDur(mMuscuMin)} • Cardio ${formatDur(mCardioMin)}</div></div>
           <div class="kpi-card rose"><div class="kpi-label">Durée moy. muscu</div><div class="kpi-val">${avgMuscuMin?formatDur(avgMuscuMin):"—"}</div><div class="kpi-sub">Sur ${mMuscuDurCount} séance(s) chronométrée(s)</div></div>
           <div class="kpi-card amber clickable" onclick="editWeeklyGoal()" title="Cliquer pour modifier l'objectif hebdomadaire"><div class="kpi-label">Assiduité</div><div class="kpi-val">${assiduitePct}%</div><div class="kpi-sub">${actualPerWeek.toFixed(1)} / ${weeklyGoal} séances par sem ✎</div></div>
