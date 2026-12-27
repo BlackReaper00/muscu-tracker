@@ -703,10 +703,11 @@
       CACHE_CARDIO: "muscu_cache_cardio_v3",
       CARDIO_SEGS: "muscu_cardio_last_segs_v1",
       CACHE_DASH: "muscu_cache_dash_v5",
-      QUEUE: "muscu_queue_v3"
+      QUEUE: "muscu_queue_v3",
+      RECENT_SENT: "muscu_recent_sent_v1"
     };
 
-    const APP_VERSION = "v28";
+    const APP_VERSION = "v29";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -936,25 +937,81 @@
       return data;
     }
 
-    // ===== OFFLINE QUEUE =====
+    // ===== OFFLINE QUEUE + ANTI-DOUBLON =====
+    let isFlushingQueue = false;
     function getQueue() { try { return JSON.parse(localStorage.getItem(KEYS.QUEUE) || "[]"); } catch { return []; } }
     function saveQueue(q) { localStorage.setItem(KEYS.QUEUE, JSON.stringify(q)); renderQueueBanner(); }
-    function enqueue(req) { const q = getQueue(); q.push(req); saveQueue(q); }
+    function makeReqFingerprint(req) {
+      const p = req?.payload || {};
+      if (req?.action === "save") {
+        const exSig = (p.exercises || []).map(e => `${e.name}:${(e.sets || []).map(s => `${s.w}x${s.r}`).join(",")}`).join("|");
+        return `save|${p.date}|${p.session}|${exSig}`;
+      }
+      if (req?.action === "saveCardio") {
+        return `saveCardio|${p.date}|${p.activity}|${p.duration}|${p.speed}|${p.distance}|${p.incline}`;
+      }
+      return "";
+    }
+    function getRecentSentMap() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(KEYS.RECENT_SENT) || "{}");
+        const now = Date.now(), clean = {};
+        Object.entries(raw).forEach(([k, ts]) => { if (now - ts < 30 * 60 * 1000) clean[k] = ts; });
+        return clean;
+      } catch { return {}; }
+    }
+    function markFingerprintSent(fp) {
+      if (!fp) return;
+      try {
+        const map = getRecentSentMap();
+        map[fp] = Date.now();
+        localStorage.setItem(KEYS.RECENT_SENT, JSON.stringify(map));
+      } catch {}
+    }
+    function isDuplicateReq(req) {
+      const fp = makeReqFingerprint(req);
+      if (!fp) return false;
+      if (getQueue().some(item => makeReqFingerprint(item) === fp)) return true;
+      return Boolean(getRecentSentMap()[fp]);
+    }
+    function enqueue(req) {
+      const q = getQueue();
+      const fp = makeReqFingerprint(req);
+      if (fp && q.some(item => makeReqFingerprint(item) === fp)) return false;
+      q.push(req);
+      saveQueue(q);
+      return true;
+    }
     function renderQueueBanner() {
       const q = getQueue();
       const el = document.getElementById("queueBanner");
       if (!q.length) { el.style.display = "none"; return; }
       el.style.display = "flex";
-      el.innerHTML = `<span>⏳ <b>${q.length}</b> séance(s) en attente d'envoi</span><button class="t-btn primary" onclick="flushQueue()">Synchroniser</button>`;
+      el.innerHTML = `<span>⏳ <b>${q.length}</b> séance(s) en attente d'envoi</span><button class="t-btn primary" ${isFlushingQueue ? "disabled" : ""} onclick="flushQueue()">${isFlushingQueue ? "Synchro..." : "Synchroniser"}</button>`;
     }
     async function flushQueue() {
+      if (isFlushingQueue) return;
       const q = getQueue();
       if (!q.length) return;
-      const keep = []; let ok = 0;
-      for (const req of q) {
-        try { await apiPost(req); ok++; } catch { keep.push(req); }
+      isFlushingQueue = true;
+      renderQueueBanner();
+      let ok = 0;
+      try {
+        for (let i = 0; i < q.length; i++) {
+          const req = q[i];
+          try {
+            await apiPost(req);
+            ok++;
+            markFingerprintSent(makeReqFingerprint(req));
+            // Retirer immédiatement l'élément envoyé pour éviter tout renvoi en double
+            const cur = getQueue().filter(item => item?.payload?.requestId !== req?.payload?.requestId);
+            saveQueue(cur);
+          } catch {}
+        }
+      } finally {
+        isFlushingQueue = false;
+        renderQueueBanner();
       }
-      saveQueue(keep);
       if (ok > 0) {
         showToast(`✅ ${ok} séance(s) synchronisée(s) !`, "ok");
         state.statsLoaded = false;
@@ -1281,21 +1338,41 @@
         }
       };
 
-      try {
-        const res = await apiPost(req);
+      if (isDuplicateReq(req)) {
+        showToast("ℹ️ Cette séance identique est déjà enregistrée ou en attente d'envoi.", "warn", 4500);
+        btn.disabled = false; btn.textContent = "Terminer & Enregistrer";
+        return;
+      }
+
+      const resetWorkoutFormUI = () => {
         clearDraft();
+        state.exercises.forEach(e => {
+          e.sets = [{ w: "", r: "", done: false }, { w: "", r: "", done: false }, { w: "", r: "", done: false }];
+        });
+        state.bonusSlots.forEach(b => {
+          b.active = false; b.name = "";
+          b.sets = [{ w: "", r: "", done: false }, { w: "", r: "", done: false }, { w: "", r: "", done: false }];
+        });
         setInitialDateTime();
         resetTimerUI();
+        renderExercises();
+        renderBonus();
+        updateLiveMetrics();
+      };
+
+      try {
+        const res = await apiPost(req);
+        markFingerprintSent(makeReqFingerprint(req));
+        resetWorkoutFormUI();
         state.statsLoaded = false;
         localStorage.removeItem(KEYS.CACHE_DASH);
         showToast(`✅ Séance enregistrée !\n${res.totalReps} reps • ${res.totalTonnage} kg • ${res.duree} min`, "ok", 6000);
         init();
       } catch (err) {
         enqueue(req);
-        clearDraft();
-        setInitialDateTime();
+        resetWorkoutFormUI();
         setNet("En file locale", "warn");
-        showToast("📦 Réseau absent : séance sauvegardée en file d'attente.\nTu pourras synchroniser en 1 clic.", "warn", 6000);
+        showToast("📦 Réseau absent : séance mise en file d'attente.\nElle s'enverra automatiquement au retour du réseau.", "warn", 6000);
       }
       btn.disabled = false; btn.textContent = "Terminer & Enregistrer";
     }
@@ -1500,24 +1577,34 @@
           hr: ""
         }
       };
+      if (isDuplicateReq(req)) {
+        showToast("ℹ️ Ce bloc cardio identique est déjà enregistré ou en attente d'envoi.", "warn", 4000);
+        btn.disabled = false; btn.textContent = "Enregistrer le Cardio";
+        return;
+      }
+      const resetCardioFormUI = () => {
+        state.cardioSegments = [{ duration: "", speed: "", incline: "" }];
+        state.activeCardioSeg = 0;
+        if (document.getElementById("cardioCalories")) document.getElementById("cardioCalories").value = "";
+        renderCardioSegments();
+      };
       try {
         const res = await apiPost(req);
+        markFingerprintSent(makeReqFingerprint(req));
         try {
           const map = getSavedCardioSegsMap();
           map[actVal] = { date: dateVal, segs: activeSegs };
           localStorage.setItem(KEYS.CARDIO_SEGS, JSON.stringify(map));
         } catch {}
-        state.cardioSegments = [{ duration: "", speed: "", incline: "" }];
-        state.activeCardioSeg = 0;
-        if (document.getElementById("cardioCalories")) document.getElementById("cardioCalories").value = "";
-        renderCardioSegments();
+        resetCardioFormUI();
         applyCardio({ activities: [...document.getElementById("cardioActivity").options].map(o => o.value), recent: res.recent || [] });
         state.statsLoaded = false;
         localStorage.removeItem(KEYS.CACHE_DASH);
         showToast(`✅ Cardio enregistré ! ${totalDur} min${totalDist > 0 ? " • " + totalDist.toFixed(2) + " km" : ""}`, "ok");
       } catch (err) {
         enqueue(req);
-        showToast("📦 Réseau absent : cardio ajouté à la file d'attente.", "warn");
+        resetCardioFormUI();
+        showToast("📦 Réseau absent : cardio mis en file d'attente.\nIl s'enverra automatiquement au retour du réseau.", "warn", 5000);
       }
       btn.disabled = false; btn.textContent = "Enregistrer le Cardio";
     }
