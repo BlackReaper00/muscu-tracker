@@ -143,8 +143,10 @@
     .prog-name{font-weight:800;font-size:14px;color:var(--text);cursor:pointer;transition:color .15s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .prog-name:hover{color:#93c5fd;text-decoration:underline;text-underline-offset:3px}
     .prog-muscle-tag{font-size:11px;font-weight:600;color:var(--muted);background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.14);padding:2px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0}
-    .prog-center{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .prog-center{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .prog-center .chip{min-width:118px;text-align:center}
     .prog-last-fmt{font-size:12px;font-weight:700;color:#cbd5e1;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .prog-extra-sets{color:var(--muted);font-weight:600;font-size:11px;margin-left:4px}
     .prog-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
     .prog-filter-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
     .palier-wrap{display:flex;flex-direction:column;gap:4px;min-width:118px}
@@ -1508,21 +1510,24 @@
       }
       return 0;
     }
-    function getMonthlyGoalDays() {
-      const v = parseInt(localStorage.getItem("muscu_monthly_goal") || "16", 10);
-      return (v > 0 && v <= 31) ? v : 16;
+    function getWeeklyGoal() {
+      const v = parseFloat(String(localStorage.getItem("muscu_weekly_goal") || "4").replace(",", "."));
+      return (v > 0 && v <= 14) ? v : 4;
     }
-    function editMonthlyGoal() {
-      const cur = getMonthlyGoalDays();
-      const ans = prompt("Objectif de jours actifs par mois :", String(cur));
+    function editWeeklyGoal() {
+      const cur = getWeeklyGoal();
+      const ans = prompt("Objectif de séances par semaine (ex : 4) :", String(cur));
       if (ans === null) return;
-      const n = parseInt(ans, 10);
-      if (n > 0 && n <= 31) { localStorage.setItem("muscu_monthly_goal", String(n)); renderAgenda(); }
+      const n = parseFloat(String(ans).replace(",", "."));
+      if (n > 0 && n <= 14) { localStorage.setItem("muscu_weekly_goal", String(n)); renderAgenda(); }
     }
     function shiftMonth(delta){let m=appState.calMonth+delta,y=appState.calYear;if(m<0){m=11;y--;}if(m>11){m=0;y++;}appState.calMonth=m;appState.calYear=y;renderAgenda();}
     function renderAgenda() {
-      const y=appState.calYear, m=appState.calMonth, first=new Date(y,m,1), daysIn=new Date(y,m+1,0).getDate(), startGrid=new Date(y,m,1-((first.getDay()+6)%7)), todayStr=toIso(new Date());
-      const goalDays=getMonthlyGoalDays();
+      const now=new Date(), y=appState.calYear, m=appState.calMonth, first=new Date(y,m,1), daysIn=new Date(y,m+1,0).getDate(), startGrid=new Date(y,m,1-((first.getDay()+6)%7)), todayStr=toIso(now);
+      const weeklyGoal=getWeeklyGoal();
+      const monthGoal=Math.round((weeklyGoal*daysIn)/7);
+      const isCurMonth=(y===now.getFullYear()&&m===now.getMonth());
+      const effDays=isCurMonth?Math.max(1,now.getDate()):daysIn;
       const muscuByDay={}, cardioByDay={};
       (appState.data.history||[]).forEach(h=>{if(!muscuByDay[h.date]) muscuByDay[h.date]=[];muscuByDay[h.date].push(h);});
       (appState.data.cardio||[]).forEach(c=>{if(!cardioByDay[c.date]) cardioByDay[c.date]=[];cardioByDay[c.date].push(c);});
@@ -1569,13 +1574,15 @@
       const selAddedCardioMin=(!selM.length || (sel && sel>=CARDIO_SPLIT_DATE)) ? selC.reduce((a,c)=>a+Math.round(Number(c.duration)||0),0) : 0;
       const selTotalMin=selMuscuMin+selAddedCardioMin;
 
+      const actualPerWeek=(mTot/effDays)*7;
+      const assiduitePct=weeklyGoal>0?Math.round((actualPerWeek/weeklyGoal)*100):0;
+
       document.getElementById("contentRoot").innerHTML = `
-        <div class="kpi-grid">
-          <div class="kpi-card green clickable" onclick="editMonthlyGoal()" title="Cliquer pour modifier l'objectif mensuel"><div class="kpi-label">Jours actifs (${MONTHS_FR[m]})</div><div class="kpi-val">${mAct}</div><div class="kpi-sub">Objectif : ${goalDays} j / mois ✎</div></div>
-          <div class="kpi-card"><div class="kpi-label">Séances totales</div><div class="kpi-val">${mTot}</div><div class="kpi-sub">${mMuscuCount} muscu${mCardioWithMuscu?" ("+mCardioWithMuscu+" +cardio)":""}${mSoloCardioCount?" • "+mSoloCardioCount+" cardio seul":""}</div></div>
+        <div class="kpi-grid cols-4">
+          <div class="kpi-card green clickable" onclick="editWeeklyGoal()" title="Cliquer pour modifier l'objectif hebdomadaire"><div class="kpi-label">Séances (${MONTHS_FR[m]})</div><div class="kpi-val">${mTot}</div><div class="kpi-sub">${mMuscuCount} muscu${mCardioCount?" + "+mCardioCount+" cardio":""} • Obj. ${weeklyGoal}/sem (~${monthGoal}/mois) ✎</div></div>
           <div class="kpi-card violet"><div class="kpi-label">Temps passé</div><div class="kpi-val">${mTotalMin?formatDur(mTotalMin):"—"}</div><div class="kpi-sub">Muscu ${formatDur(mMuscuMin)} • Cardio ${formatDur(mCardioMin)}</div></div>
           <div class="kpi-card rose"><div class="kpi-label">Durée moy. muscu</div><div class="kpi-val">${avgMuscuMin?formatDur(avgMuscuMin):"—"}</div><div class="kpi-sub">Sur ${mMuscuDurCount} séance(s) chronométrée(s)</div></div>
-          <div class="kpi-card amber"><div class="kpi-label">Assiduité</div><div class="kpi-val">${Math.round((mAct/goalDays)*100)}%</div><div class="kpi-sub">${((mTot/daysIn)*7).toFixed(1)} séances / sem</div></div>
+          <div class="kpi-card amber clickable" onclick="editWeeklyGoal()" title="Cliquer pour modifier l'objectif hebdomadaire"><div class="kpi-label">Assiduité</div><div class="kpi-val">${assiduitePct}%</div><div class="kpi-sub">${actualPerWeek.toFixed(1)} / ${weeklyGoal} séances par sem ✎</div></div>
         </div>
         <div class="grid-agenda">
           <div class="card" style="padding:20px 22px;"><div class="card-head" style="margin-bottom:16px;"><div style="display:flex;align-items:center;gap:10px;"><button class="btn ghost" onclick="shiftMonth(-1)">‹</button><h3 class="card-title" style="min-width:165px;text-align:center;font-size:16px;">${MONTHS_FR[m]} ${y}</h3><button class="btn ghost" onclick="shiftMonth(1)">›</button></div><button class="btn ghost" onclick="const t=new Date();appState.calYear=t.getFullYear();appState.calMonth=t.getMonth();appState.selectedDate=toIso(t);renderAgenda();">Aujourd'hui</button></div><div class="cal-head">${DAYS_FR.map(d=>`<div class="cal-dow">${d}</div>`).join("")}</div><div class="cal-grid">${cells}</div></div>
@@ -1678,16 +1685,40 @@
     }
     const findProgItem = row => (appState.data?.program||[]).find(p=>p.rowIndex===row)||null;
 
-    function formatCompactSets(row) {
+    function parseCompactSetsParts(row) {
       const sets = extractRawSets(row);
-      if (!sets.length) return row?.format || "—";
-      const groups = [];
+      if (!sets.length) return { main: row?.format || "—", extra: "" };
+      const byLoad = new Map();
       sets.forEach(({ p, r }) => {
-        const last = groups[groups.length - 1];
-        if (last && last.p === p) last.reps.push(r);
-        else groups.push({ p, reps: [r] });
+        if (!byLoad.has(p)) byLoad.set(p, []);
+        byLoad.get(p).push(r);
       });
-      return groups.map(g => `${g.p > 0 ? g.p + "kg" : "PDC"} : ${g.reps.join("•")}`).join(" | ");
+      // Charge dominante = celle avec le plus de séries (en cas d'égalité, la plus lourde)
+      let domLoad = 0, bestCnt = -1;
+      byLoad.forEach((repsArr, load) => {
+        if (repsArr.length > bestCnt || (repsArr.length === bestCnt && load > domLoad)) {
+          bestCnt = repsArr.length;
+          domLoad = load;
+        }
+      });
+      const mainLabel = domLoad > 0 ? `${domLoad}kg` : "PDC";
+      const main = `${mainLabel} : ${byLoad.get(domLoad).join("•")}`;
+      const others = [];
+      byLoad.forEach((repsArr, load) => {
+        if (load === domLoad) return;
+        const lbl = load > 0 ? `${load}kg` : "PDC";
+        others.push(`${lbl}×${repsArr.join("•")}`);
+      });
+      const extra = others.length ? `(+${others.join(", ")})` : "";
+      return { main, extra };
+    }
+    function formatCompactSets(row) {
+      const { main, extra } = parseCompactSetsParts(row);
+      return extra ? `${main} ${extra}` : main;
+    }
+    function formatCompactSetsHtml(row) {
+      const { main, extra } = parseCompactSetsParts(row);
+      return extra ? `${esc(main)}<span class="prog-extra-sets">${esc(extra)}</span>` : esc(main);
     }
 
     function buildProgramHistoryIndex() {
@@ -1710,8 +1741,9 @@
       const statusCat=classifyExoStatus(rawStatus,it.archived);
       const chipCls=it.archived?"":statusChipClass(rawStatus);
       const compactLast=latest?formatCompactSets(latest):"—";
+      const compactLastHtml=latest?formatCompactSetsHtml(latest):"—";
       const lastDate=latest?shortFrDate(latest.date):"";
-      return {rawStatus,statusCat,chipCls,compactLast,lastDate,latest};
+      return {rawStatus,statusCat,chipCls,compactLast,compactLastHtml,lastDate,latest};
     }
 
     function renderProgram() {
@@ -1763,7 +1795,7 @@
                 <span class="prog-muscle-tag">${esc(primaryMuscle)}</span>
               </div>
               <div class="prog-center">
-                <span class="prog-last-fmt" title="${info.lastDate?"Dernière séance : "+esc(info.lastDate):"Aucune séance enregistrée"}">${esc(info.compactLast)}</span>
+                <span class="prog-last-fmt" title="${info.lastDate?"Dernière séance : "+esc(info.lastDate):"Aucune séance enregistrée"}">${info.compactLastHtml}</span>
                 ${statusChip}
               </div>
               <div class="prog-actions">
