@@ -1415,12 +1415,18 @@
       const [pPush,pPull,hasPP]=pctPair(push,pull);
       const [pQuads,pPost,hasLeg]=pctPair(quads,postLeg);
 
-      const rankedWk=rows.filter(r=>r.muscle!=="Autre").sort((a,b)=>b.perWk-a.perWk);
-      const top3=rankedWk.slice(0,3);
-      const low3=[...rankedWk].reverse().slice(0,3);
+      const ranked = rows.filter(r => r.muscle !== "Autre");
+      const top3 = ranked.slice(0, 3);
+      const low3 = [...ranked].reverse().slice(0, 3);
 
       const metricTitle = metric==="tonnage"?"Tonnage (kg)":"Séries totales";
-      const wkBadgeClass = w => w>=10&&w<=22?"up":w>=6?"blue":"warn";
+      const wkBadgeClass = w => w>=10&&w<=20?"up":w>=6?"blue":"warn";
+      const fmtMetricChip = r => metric === "tonnage"
+        ? `${esc(r.muscle)} • ${formatTon(r.totTon / weeksSpan)}/sem`
+        : `${esc(r.muscle)} • ${formatNum(r.perWk)} sér./sem`;
+      const footerHint = metric === "tonnage"
+        ? `Astuce : le tonnage dépend des charges utilisées (ex. jambes plus lourdes). Passe sur <b>Séries</b> pour le repère hypertrophie.`
+        : `Repère hypertrophie : <span class="chip up" style="font-size:10px;">10–20 sér./sem</span> optimal • <span class="chip blue" style="font-size:10px;">6–10/sem</span> maintien • <span class="chip warn" style="font-size:10px;">&lt; 6/sem</span> sous-entraîné`;
 
       document.getElementById("contentRoot").innerHTML = `
         <div class="card"><div class="card-head" style="margin-bottom:0;">
@@ -1459,14 +1465,14 @@
             <div style="padding-top:10px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:12px;">
               <div>
                 <div class="kpi-label" style="margin-bottom:8px;">💪 Les plus travaillés</div>
-                <div class="chips-wrap">${top3.map(r=>`<span class="chip up">${esc(r.muscle)} • ${formatNum(r.perWk)}/sem</span>`).join("")||'<span class="card-sub">—</span>'}</div>
+                <div class="chips-wrap">${top3.map(r=>`<span class="chip ${metric==="tonnage"?"up":wkBadgeClass(r.perWk)}">${fmtMetricChip(r)}</span>`).join("")||'<span class="card-sub">—</span>'}</div>
               </div>
               <div>
                 <div class="kpi-label" style="margin-bottom:8px;">🎯 À renforcer</div>
-                <div class="chips-wrap">${low3.map(r=>`<span class="chip warn">${esc(r.muscle)} • ${formatNum(r.perWk)}/sem</span>`).join("")||'<span class="card-sub">—</span>'}</div>
+                <div class="chips-wrap">${low3.map(r=>`<span class="chip ${metric==="tonnage"?"warn":wkBadgeClass(r.perWk)}">${fmtMetricChip(r)}</span>`).join("")||'<span class="card-sub">—</span>'}</div>
               </div>
             </div>
-            <div class="card-sub" style="margin-top:12px;">Repère hypertrophie : <span class="chip up" style="font-size:10px;">10–20 sér./sem</span> optimal • <span class="chip warn" style="font-size:10px;">&lt; 6/sem</span> sous-entraîné</div>
+            <div class="card-sub" style="margin-top:12px;">${footerHint}</div>
           </div>
         </div>
 
@@ -1476,13 +1482,17 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Muscle</th><th style="width:28%;">Répartition</th><th class="num">Direct</th>${includeSec?'<th class="num">Secondaire</th>':''}<th class="num">Total</th><th class="num">Rythme / sem.</th><th class="num">Tonnage</th></tr></thead>
+              <thead><tr><th>Muscle</th><th style="width:28%;">Répartition</th><th class="num">Direct</th>${includeSec?'<th class="num">Secondaire</th>':''}<th class="num">Total</th><th class="num">${metric==="tonnage"?"Tonnage / sem.":"Séries / sem."}</th><th class="num">${metric==="tonnage"?"Séries tot.":"Tonnage"}</th></tr></thead>
               <tbody>
                 ${rows.map((r,idx)=>{
                   const dP=(r.dirVal/maxVal)*100, iP=(r.indVal/maxVal)*100, isOpen=appState.expandedMuscle===r.muscle;
                   const dirTxt=metric==="tonnage"?formatTon(r.dirTon):formatNum(r.dirSets);
                   const indTxt=r.indSets>0?(metric==="tonnage"?"+ "+formatTon(r.indTon):"+ "+formatNum(r.indSets)):"—";
                   const totTxt=metric==="tonnage"?formatTon(r.totTon):`${formatNum(r.totSets)} sér.`;
+                  const rateHtml=metric==="tonnage"
+                    ?`<span class="chip blue">${formatTon(r.totTon/weeksSpan)} / sem</span>`
+                    :`<span class="chip ${wkBadgeClass(r.perWk)}">${formatNum(r.perWk)} / sem</span>`;
+                  const lastColTxt=metric==="tonnage"?`${formatNum(r.totSets)} sér.`:formatTon(r.totTon);
                   return `
                     <tr class="muscle-row-btn" onclick="toggleMuscleDetail(${idx})">
                       <td><b>${isOpen?"▾":"▸"} ${esc(r.muscle)}</b></td>
@@ -1490,8 +1500,8 @@
                       <td class="num" style="color:#93c5fd;font-weight:700;">${dirTxt}</td>
                       ${includeSec?`<td class="num" style="color:#c4b5fd;">${indTxt}</td>`:''}
                       <td class="num"><b>${totTxt}</b></td>
-                      <td class="num"><span class="chip ${wkBadgeClass(r.perWk)}">${formatNum(r.perWk)} / sem</span></td>
-                      <td class="num"><b>${formatTon(r.totTon)}</b></td>
+                      <td class="num">${rateHtml}</td>
+                      <td class="num"><b>${lastColTxt}</b></td>
                     </tr>
                     ${isOpen?`<tr><td colspan="${includeSec?7:6}" class="muscle-detail-cell"><div class="muscle-sub-grid">${r.exList.map(ex=>`<div class="muscle-sub-item" onclick="openExercise('${esc(ex.name)}')"><div><b>${esc(ex.name)}</b><div style="margin-top:3px;"><span class="chip ${ex.role==="Principal"?"blue":"sec"}" style="font-size:10px;">${ex.role}</span></div></div><div style="text-align:right;"><b>${formatNum(ex.sets)} sér.</b><div class="card-sub">${formatTon(ex.ton)}</div></div></div>`).join("")}</div></td></tr>`:""}`;
                 }).join("")||`<tr><td colspan="${includeSec?7:6}" style="text-align:center;color:var(--muted);">Aucune donnée sur cette période.</td></tr>`}
