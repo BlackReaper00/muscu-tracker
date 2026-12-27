@@ -92,7 +92,6 @@
     .chart-scroll-inner.tall{height:340px}
     .chart-scroll-inner.sm{height:230px}
     .chart-scroll.is-scrolling .chart-scroll-inner.sm{height:216px}
-    .scroll-hint{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.28);white-space:nowrap}
     select,input[type="text"],input[type="password"]{background:var(--sidebar);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;outline:none}
     select optgroup{background:#070b14;color:#38bdf8;font-weight:800;font-style:normal}
     select option{background:#0b1120;color:#f1f5f9;font-weight:600}
@@ -428,11 +427,6 @@
       const needsScroll = count > threshold || (count > 6 && targetW > scroller.clientWidth + 4);
       scroller.classList.toggle("is-scrolling", needsScroll);
       inner.style.width = needsScroll ? `${Math.max(targetW, scroller.clientWidth)}px` : "100%";
-      const hint = document.getElementById(canvasId + "Hint");
-      if (hint) {
-        hint.classList.toggle("hidden", !needsScroll);
-        hint.textContent = `↔ Défiler (${count})`;
-      }
       return needsScroll;
     }
     function scrollChartToEnd(canvasId) {
@@ -700,7 +694,6 @@
             <div class="card-head">
               <div><h3 class="card-title">${isPeriodMode?`Tonnage ${granMeta.unit}`:"Tonnage par séance"}</h3><div class="card-sub">${esc(scopeInfo.label)} • ${isPeriodMode?"Survole une barre pour le détail":`${allSessionsAsc.length} séance(s) • Cliquer pour l'Agenda`}</div></div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span class="scroll-hint hidden" id="chartWeekTonnageHint"></span>
                 <div class="pill-group"><button class="pill-btn ${isPeriodMode?"active":""}" onclick="setTonnageMode('period')">${granMeta.btn}</button><button class="pill-btn ${!isPeriodMode?"active":""}" onclick="setTonnageMode('session')">Par séance</button></div>
               </div>
             </div>
@@ -721,7 +714,6 @@
             <div class="card-head">
               <div><h3 class="card-title">📅 Régularité — Séances ${granMeta.unit}</h3><div class="card-sub">${esc(scopeInfo.label)}${hasSoloCardio?" • Muscu + Cardio seul":""}</div></div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span class="scroll-hint hidden" id="chartWeeklyFreqHint"></span>
                 <span class="chip up">🔥 ${streakWeeks} sem. d'affilée</span>
               </div>
             </div>
@@ -1313,7 +1305,6 @@
         <div class="card">
           <div class="card-head">
             <div><h3 class="card-title">Force réelle — e1RM pondéré (kg)</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • ${monthlyAgg?"e1RM pondéré mensuel (tonnage en infobulle)":"Courbe violette = force réelle pondérée (tonnage & format au survol)"}</div></div>
-            <span class="scroll-hint hidden" id="chartForceVolHint"></span>
           </div>
           <div class="chart-scroll-outer">
             <div class="chart-scroll"><div class="chart-scroll-inner tall"><canvas id="chartForceVol"></canvas></div></div>
@@ -1323,7 +1314,6 @@
         <div class="card">
           <div class="card-head">
             <div><h3 class="card-title">Double Progression — Charge dominante (kg) & Reps utiles</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • Cible : ${targetTotalReps} reps (${targetSets}×${targetRepsPerSet} — ${isFreeWeight?"poids libres":"machine / guidé"})</div></div>
-            <span class="scroll-hint hidden" id="chartDoubleProgHint"></span>
           </div>
           <div class="chart-scroll-outer">
             <div class="chart-scroll"><div class="chart-scroll-inner"><canvas id="chartDoubleProg"></canvas></div></div>
@@ -1623,14 +1613,14 @@
         </div>
         <div class="grid-2-eq">
           <div class="card">
-            <div class="card-head"><h3 class="card-title">Distance (km) par bloc cardio</h3><span class="scroll-hint hidden" id="chartCardioDistHint"></span></div>
+            <div class="card-head"><h3 class="card-title">Distance (km) par bloc cardio</h3></div>
             <div class="chart-scroll-outer">
               <div class="chart-scroll"><div class="chart-scroll-inner"><canvas id="chartCardioDist"></canvas></div></div>
               <canvas class="axis-overlay left hidden"></canvas>
             </div>
           </div>
           <div class="card">
-            <div class="card-head"><h3 class="card-title">Vitesse (km/h) & Pente (%)</h3><span class="scroll-hint hidden" id="chartCardioSpdIncHint"></span></div>
+            <div class="card-head"><h3 class="card-title">Vitesse (km/h) & Pente (%)</h3></div>
             <div class="chart-scroll-outer">
               <div class="chart-scroll"><div class="chart-scroll-inner"><canvas id="chartCardioSpdInc"></canvas></div></div>
               <canvas class="axis-overlay left hidden"></canvas>
