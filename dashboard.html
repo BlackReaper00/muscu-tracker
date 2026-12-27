@@ -715,7 +715,7 @@
           <div class="kpi-card"><div class="kpi-label">Tonnage (${esc(scopeInfo.label)})</div><div class="kpi-val">${(tonnage/1000).toFixed(1)} t</div><div class="kpi-sub">${totalReps.toLocaleString("fr-FR")} reps • ${totalSets} séries</div></div>
           <div class="kpi-card green"><div class="kpi-label">Séances totales</div><div class="kpi-val">${totalSessions}</div><div class="kpi-sub">${sessionsSet.size} muscu${hasSoloCardio?" + "+soloCardio.length+" cardio seul":""} • ${freqWeek} / sem</div></div>
           <div class="kpi-card violet"><div class="kpi-label">Volume horaire</div><div class="kpi-val">${formatDur(totalMin)}</div><div class="kpi-sub">Moy. ${totalSessions?Math.round(totalMin/totalSessions):0} min / séance • ${activeDays.size} j actifs</div></div>
-          <div class="kpi-card amber"><div class="kpi-label">Cardio cumulé</div><div class="kpi-val">${cardioKm.toFixed(1)} km</div><div class="kpi-sub">${formatDur(cardioMin)} • ${cardioWithMuscu} fin muscu${hasSoloCardio?" • "+soloCardio.length+" seul":""}</div></div>
+          <div class="kpi-card amber"><div class="kpi-label">Cardio cumulé</div><div class="kpi-val">${cardioKm.toFixed(1)} km</div><div class="kpi-sub">${formatDur(cardioMin)} • ${cardioWithMuscu} après muscu${hasSoloCardio?" • "+soloCardio.length+" seul":""}</div></div>
         </div>
         <div class="grid-2-eq">
           <div class="card">
@@ -803,7 +803,7 @@
       appState.charts.weeklyFreq = new Chart(document.getElementById("chartWeeklyFreq"),{
         type:"bar",
         data:{labels:buckets.map(b=>b.label),datasets:freqDatasets},
-        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:hasSoloCardio,position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},afterBody:i=>{const b=buckets[i[0].dataIndex];if(!b) return [];const lines=[`Total : ${b.muscu.length+b.cardioSolo} séance(s)`];if(b.cardioWithMuscu) lines.push(`+ ${b.cardioWithMuscu} bloc(s) cardio en fin de muscu`);return lines;}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:hasSoloCardio,position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},afterBody:i=>{const b=buckets[i[0].dataIndex];if(!b) return [];const lines=[`Total : ${b.muscu.length+b.cardioSolo} séance(s)`];if(b.cardioWithMuscu) lines.push(`+ ${b.cardioWithMuscu} cardio après muscu`);return lines;}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
       });
       scrollChartToEnd("chartWeeklyFreq");
       const favDatasets=[{label:"Muscu",data:dowMuscu,backgroundColor:"#10b981",borderRadius:5,stack:"d"}];
@@ -1633,7 +1633,7 @@
 
       document.getElementById("contentRoot").innerHTML = `
         <div class="kpi-grid cols-4">
-          <div class="kpi-card"><div class="kpi-label">Blocs Cardio (${esc(scopeInfo.label)})</div><div class="kpi-val">${rows.length}</div><div class="kpi-sub">${withMuscuCount} fin de muscu • ${soloCount} séance${soloCount>1?"s":""} seule${soloCount>1?"s":""}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Blocs Cardio (${esc(scopeInfo.label)})</div><div class="kpi-val">${rows.length}</div><div class="kpi-sub">${withMuscuCount} après muscu • ${soloCount} séance${soloCount>1?"s":""} seule${soloCount>1?"s":""}</div></div>
           <div class="kpi-card green"><div class="kpi-label">Distance totale</div><div class="kpi-val">${tKm.toFixed(2)} km</div><div class="kpi-sub">Moy. ${rows.length?(tKm/rows.length).toFixed(2):0} km / bloc</div></div>
           <div class="kpi-card amber"><div class="kpi-label">Temps total</div><div class="kpi-val">${formatDur(tMin)}</div><div class="kpi-sub">${tCal?tCal+" kcal brûlées":"Moy. "+(rows.length?Math.round(tMin/rows.length):0)+" min / bloc"}</div></div>
           <div class="kpi-card violet"><div class="kpi-label">Vitesse moyenne</div><div class="kpi-val">${avgSpd?avgSpd.toFixed(1)+" km/h":"—"}</div><div class="kpi-sub">${avgInc!==null?"Pente moy. "+avgInc.toFixed(1)+" %":"Sur "+rows.length+" bloc(s)"}</div></div>
@@ -1655,7 +1655,7 @@
             </div>
           </div>
         </div>
-        <div class="card"><div class="card-head"><h3 class="card-title">Historique Cardio — ${esc(scopeInfo.label)}</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activité</th><th>Type</th><th class="num">Durée</th><th class="num">Distance</th><th class="num">Pente</th><th class="num">Vitesse</th><th>Allure</th><th class="num">Calories</th></tr></thead><tbody>${[...rows].reverse().map(r=>{const isSolo=!muscuDatesSet.has(r.date);return `<tr><td><b>${esc(r.date)}</b></td><td>${esc(r.activity)}</td><td><span class="chip ${isSolo?"blue":""}" style="font-size:10px;">${isSolo?"Séance seule":"Fin de muscu"}</span></td><td class="num">${r.duration} min</td><td class="num">${r.distance?Number(r.distance).toFixed(2)+" km":"—"}</td><td class="num">${esc(r.incline||"—")}</td><td class="num">${r.speed?Number(r.speed).toFixed(1)+" km/h":"—"}</td><td>${esc(r.pace||"—")}</td><td class="num">${r.calories||"—"}</td></tr>`;}).join("")||'<tr><td colspan="9" style="text-align:center;color:var(--muted);">Aucun cardio sur cette période.</td></tr>'}</tbody></table></div></div>`;
+        <div class="card"><div class="card-head"><h3 class="card-title">Historique Cardio — ${esc(scopeInfo.label)}</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activité</th><th>Type</th><th class="num">Durée</th><th class="num">Distance</th><th class="num">Pente</th><th class="num">Vitesse</th><th>Allure</th><th class="num">Calories</th></tr></thead><tbody>${[...rows].reverse().map(r=>{const isSolo=!muscuDatesSet.has(r.date);return `<tr><td><b>${esc(r.date)}</b></td><td>${esc(r.activity)}</td><td><span class="chip ${isSolo?"blue":""}" style="font-size:10px;">${isSolo?"Séance seule":"Après muscu"}</span></td><td class="num">${r.duration} min</td><td class="num">${r.distance?Number(r.distance).toFixed(2)+" km":"—"}</td><td class="num">${esc(r.incline||"—")}</td><td class="num">${r.speed?Number(r.speed).toFixed(1)+" km/h":"—"}</td><td>${esc(r.pace||"—")}</td><td class="num">${r.calories||"—"}</td></tr>`;}).join("")||'<tr><td colspan="9" style="text-align:center;color:var(--muted);">Aucun cardio sur cette période.</td></tr>'}</tbody></table></div></div>`;
       applyChartScroll("chartCardioDist", rows.length, 66, 8);
       appState.charts.cDist = new Chart(document.getElementById("chartCardioDist"),{type:"bar",data:{labels:rows.map(r=>shortFrDate(r.date)),datasets:[{label:"Distance (km)",data:rows.map(r=>Number((Number(r.distance)||0).toFixed(2))),backgroundColor:"#3b82f6",borderRadius:7,maxBarThickness:52}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
       scrollChartToEnd("chartCardioDist");
