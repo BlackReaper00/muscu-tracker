@@ -530,6 +530,7 @@
         const res=await fetch(`${API_URL}?token=${encodeURIComponent(getToken())}&action=dashboard`);
         const json=await res.json();
         if(json.error){if(/token/i.test(json.error)) openTokenModal();throw new Error(json.error);}
+        lastAutoSyncAt=Date.now();
         appState.data=json; localStorage.setItem(KEYS.CACHE,JSON.stringify(json)); initDefaultsAfterData();
         const dt=new Date(json.generatedAt||Date.now());
         setBadge("En ligne • "+dt.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}));
@@ -539,6 +540,31 @@
         if(!appState.data) document.getElementById("contentRoot").innerHTML=`<div class="loading-state">⚠️ Impossible de charger les données : ${esc(err.message)}</div>`;
       }
     }
+
+    let lastAutoSyncAt = 0, autoSyncRunning = false;
+    async function silentRefreshDashboard(minIntervalMs = 45000) {
+      if (autoSyncRunning || document.hidden || !getToken()) return;
+      if (Date.now() - lastAutoSyncAt < minIntervalMs) return;
+      if (document.querySelector(".modal-bg:not(.hidden)")) return;
+      autoSyncRunning = true;
+      try {
+        const res = await fetch(`${API_URL}?token=${encodeURIComponent(getToken())}&action=dashboard`);
+        const json = await res.json();
+        if (!json || json.error) return;
+        lastAutoSyncAt = Date.now();
+        const sig = d => `${d?.history?.length||0}|${d?.history?.[0]?.date||""}|${d?.history?.[0]?.exercise||""}|${d?.cardio?.length||0}|${d?.program?.length||0}`;
+        const changed = sig(appState.data) !== sig(json);
+        appState.data = json;
+        localStorage.setItem(KEYS.CACHE, JSON.stringify(json));
+        initDefaultsAfterData();
+        const dt = new Date(json.generatedAt || Date.now());
+        setBadge("En ligne • " + dt.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+        if (changed) render();
+      } catch {}
+      finally { autoSyncRunning = false; }
+    }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) silentRefreshDashboard(15000); });
+    setInterval(() => silentRefreshDashboard(120000), 120000);
 
     function initDefaultsAfterData() {
       const exos=(appState.data?.exercises||[]).filter(e=>!e.archived);
@@ -1011,6 +1037,19 @@
       return { isFreeWeight, targetSets, targetRepsPerSet, targetTotalReps, isPalierValidated, domRepsCount, progressPct, nextGoalShort, nextGoalFull };
     }
 
+    function getMergedExerciseCatalog() {
+      const byLow = new Map();
+      (appState.data?.exercises || []).forEach(e => {
+        byLow.set(String(e.name || "").toLowerCase(), e);
+      });
+      (appState.data?.history || []).forEach(h => {
+        const low = String(h.exercise || "").toLowerCase();
+        if (!low || byLow.has(low)) return;
+        byLow.set(low, { name: h.exercise, muscleGroup: h.muscleGroup || "", archived: false });
+      });
+      return [...byLow.values()].filter(e => appState.showArchived || !e.archived);
+    }
+
     function renderProgressionRecords(catalog, scopeInfo) {
       const { histByEx } = buildProgramHistoryIndex();
       const todayIsoStr = toIso(new Date());
@@ -1024,117 +1063,97 @@
         const scopedTl = scopeInfo.start ? allTl.filter(r => r.date >= scopeInfo.start && r.date <= scopeInfo.end) : allTl;
         if (!scopedTl.length) return;
 
-        const firstRow = scopedTl[0];
         const latestRow = scopedTl[scopedTl.length - 1];
         const isWeighted = scopedTl.some(r => (r.e1RMPondere || 0) > 0);
 
+        // Vrai PR strict (>) : une simple égalité ne décale jamais la date du record !
         let bestRow = scopedTl[0];
-        scopedTl.forEach(r => {
+        let hasBeatenInitial = false;
+        for (let i = 1; i < scopedTl.length; i++) {
+          const r = scopedTl[i];
           if (isWeighted) {
-            if (r.e1RMPondere > bestRow.e1RMPondere || (r.e1RMPondere === bestRow.e1RMPondere && r.tonnage >= bestRow.tonnage)) bestRow = r;
+            if (r.e1RMPondere > bestRow.e1RMPondere + 0.05 || (Math.abs(r.e1RMPondere - bestRow.e1RMPondere) <= 0.05 && r.tonnage > bestRow.tonnage + 1)) {
+              bestRow = r;
+              hasBeatenInitial = true;
+            }
           } else {
-            if (r.totalReps >= bestRow.totalReps) bestRow = r;
+            if (r.totalReps > bestRow.totalReps) {
+              bestRow = r;
+              hasBeatenInitial = true;
+            }
           }
-        });
+        }
 
-        const gainKg = (isWeighted && scopedTl.length >= 2 && firstRow.e1RMPondere > 0)
-          ? Math.round((latestRow.e1RMPondere - firstRow.e1RMPondere) * 10) / 10 : null;
-        const gainPct = (isWeighted && scopedTl.length >= 2 && firstRow.e1RMPondere > 0)
-          ? Math.round(((latestRow.e1RMPondere - firstRow.e1RMPondere) / firstRow.e1RMPondere) * 1000) / 10 : null;
-        const gainReps = (!isWeighted && scopedTl.length >= 2)
-          ? (latestRow.totalReps - firstRow.totalReps) : null;
-
-        const gapFromPR = isWeighted && bestRow.e1RMPondere > 0
-          ? Math.round((latestRow.e1RMPondere - bestRow.e1RMPondere) * 10) / 10
-          : (!isWeighted ? (latestRow.totalReps - bestRow.totalReps) : 0);
-        const isAtPR = Math.abs(gapFromPR) <= 0.05;
         const daysSincePR = Math.max(0, Math.floor((parseIso(todayIsoStr) - parseIso(bestRow.date)) / 86400000));
-        const isRecentPR = scopedTl.length >= 2 && isAtPR && daysSincePR <= 14 && (latestRow.isProgression || (gainKg !== null && gainKg > 0) || (gainReps !== null && gainReps > 0));
-
-        const targetInfo = computeExerciseTargetInfo(ex.name, ex, latestRow);
         const statusCat = classifyExoStatus(currentStatusLabel, false);
+        const isTrueRecentPR = hasBeatenInitial && daysSincePR <= 14 && statusCat !== "down";
+        const targetInfo = computeExerciseTargetInfo(ex.name, ex, latestRow);
 
         items.push({
           name: ex.name,
           primaryMuscle: parseMuscles(ex.muscleGroup).primary,
           archived: Boolean(ex.archived),
           isWeighted,
-          currentLoad: latestRow.dominantLoad || 0,
+          latestRow,
+          bestRow,
           bestE1RM: bestRow.e1RMPondere || 0,
           bestTopSet: bestRow.topSet1RM || 0,
-          bestReps: bestRow.totalReps || 0,
-          bestFormat: formatCompactSets(bestRow),
-          bestDate: bestRow.date,
           latestDate: latestRow.date,
-          gainKg, gainPct, gainReps,
-          gapFromPR, isAtPR, isRecentPR, daysSincePR,
-          daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert,
+          bestDate: bestRow.date,
+          isTrueRecentPR,
+          daysOnCurrentLoad,
+          daysWithoutE1rmUp,
+          stagnationAlert,
           status: currentStatusLabel,
           statusCat,
           ...targetInfo
         });
       });
 
-      // KPIs de synthèse
-      const recentPRCount = items.filter(x => x.isRecentPR).length;
-      const latestPRItem = items.filter(x => x.isRecentPR).sort((a, b) => b.bestDate.localeCompare(a.bestDate))[0] || null;
-      const readyCount = items.filter(x => x.isPalierValidated).length;
-      const topProg = items.filter(x => x.gainPct !== null && x.gainPct > 0).sort((a, b) => b.gainPct - a.gainPct || (b.gainKg || 0) - (a.gainKg || 0))[0] || null;
-
-      // Répartition en 4 catégories mutuellement exclusives
-      const catRecords = [];
+      // 4 catégories nettes, mutuellement exclusives et sans contradiction
+      const catReady = [];
+      const catRecentPR = [];
       const catProgress = [];
-      const catStagnation = [];
-      const catDown = [];
+      const catAlert = [];
 
       items.forEach(x => {
-        if (x.statusCat === "down") {
-          catDown.push(x);
-        } else if (x.isPalierValidated || x.isRecentPR) {
-          catRecords.push(x);
+        if (x.isPalierValidated && x.statusCat !== "down") {
+          catReady.push(x);
+        } else if (x.isTrueRecentPR) {
+          catRecentPR.push(x);
         } else if (x.statusCat === "up") {
           catProgress.push(x);
         } else {
-          catStagnation.push(x);
+          catAlert.push(x);
         }
       });
 
-      catRecords.sort((a, b) => (b.isPalierValidated - a.isPalierValidated) || (b.isRecentPR - a.isRecentPR) || b.bestDate.localeCompare(a.bestDate));
-      catProgress.sort((a, b) => ((b.gainPct ?? -999) - (a.gainPct ?? -999)) || b.bestE1RM - a.bestE1RM);
-      catStagnation.sort((a, b) => (b.stagnationAlert - a.stagnationAlert) || (b.daysOnCurrentLoad - a.daysOnCurrentLoad));
-      catDown.sort((a, b) => (a.gapFromPR - b.gapFromPR));
+      catReady.sort((a, b) => (b.daysOnCurrentLoad - a.daysOnCurrentLoad) || a.name.localeCompare(b.name, "fr"));
+      catRecentPR.sort((a, b) => b.bestDate.localeCompare(a.bestDate));
+      catProgress.sort((a, b) => b.latestDate.localeCompare(a.latestDate));
+      catAlert.sort((a, b) => ((b.statusCat === "down") - (a.statusCat === "down")) || (b.stagnationAlert - a.stagnationAlert) || (b.daysOnCurrentLoad - a.daysOnCurrentLoad));
 
-      const alertCount = catStagnation.filter(x => x.stagnationAlert).length;
+      const allTruePRs = items.filter(x => x.isTrueRecentPR).sort((a, b) => b.bestDate.localeCompare(a.bestDate));
+      const totalUpCount = items.filter(x => x.statusCat === "up").length;
+      const downCount = catAlert.filter(x => x.statusCat === "down").length;
+      const stagnCount = catAlert.filter(x => x.stagnationAlert).length;
 
-      const renderGainCell = r => {
-        if (r.isWeighted) {
-          if (r.gainKg === null) return `<span class="gain-flat">Initial</span>`;
-          const cls = r.gainKg > 0 ? "gain-pos" : (r.gainKg < 0 ? "gain-neg" : "gain-flat");
-          const sKg = (r.gainKg > 0 ? "+" : "") + r.gainKg + " kg";
-          const sPct = (r.gainPct > 0 ? "+" : "") + r.gainPct + "%";
-          return `<span class="${cls}">${sKg}</span> <span style="font-size:11px;color:var(--muted);">(${sPct})</span>`;
+      const renderActionCell = r => {
+        if (r.isPalierValidated && r.statusCat !== "down") {
+          const lbl = r.isWeighted ? "⬆️ Augmenter la charge" : "⬆️ Lester ou +1 rep";
+          const sub = r.daysOnCurrentLoad >= 14 ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">Palier atteint (${r.daysOnCurrentLoad}j)</div>` : "";
+          return `<span class="chip up">${lbl}</span>${sub}`;
         }
-        if (r.gainReps === null) return `<span class="gain-flat">Initial</span>`;
-        const cls = r.gainReps > 0 ? "gain-pos" : (r.gainReps < 0 ? "gain-neg" : "gain-flat");
-        return `<span class="${cls}">${r.gainReps > 0 ? "+" : ""}${r.gainReps} reps</span>`;
-      };
-
-      const renderGapCell = r => {
-        if (r.isAtPR) return `<span class="chip up" style="font-size:10px;">🏆 PR actuel</span>`;
-        const unit = r.isWeighted ? " kg" : " reps";
-        return `<span style="color:${r.statusCat === "down" ? "#fda4af" : "#fcd34d"};font-weight:700;">${r.gapFromPR}${unit}</span>`;
-      };
-
-      const renderPalierCell = r => {
-        const loadLbl = r.currentLoad > 0 ? `${r.currentLoad} kg` : "PDC";
-        const daysBadge = r.stagnationAlert
-          ? `<span style="color:#f87171;font-weight:700;">⚠️ ${r.daysOnCurrentLoad}j</span>`
-          : `<span>${r.daysOnCurrentLoad}j</span>`;
-        return `
-          <div class="palier-wrap" title="Cible : ${r.targetSets}×${r.targetRepsPerSet} (${r.targetTotalReps} reps) à ${loadLbl}">
-            <div class="palier-top"><span><b style="color:var(--text);">${loadLbl}</b> • ${r.domRepsCount}/${r.targetTotalReps}</span>${daysBadge}</div>
-            <div class="palier-bar"><div class="palier-fill ${r.isPalierValidated ? "done" : ""}" style="width:${r.progressPct}%"></div></div>
-          </div>`;
+        if (r.isTrueRecentPR) {
+          return `<span class="chip up">🏆 PR battu</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">🎯 ${esc(r.nextGoalShort)}</div>`;
+        }
+        if (r.statusCat === "down") {
+          return `<span class="chip down">🔻 En baisse</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">🎯 ${esc(r.nextGoalShort)}</div>`;
+        }
+        if (r.stagnationAlert) {
+          return `<span class="chip warn">⚠️ Bloqué ${r.daysOnCurrentLoad}j</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">🎯 ${esc(r.nextGoalShort)}</div>`;
+        }
+        return `<b style="color:#e2e8f0;font-variant-numeric:tabular-nums;">🎯 ${esc(r.nextGoalShort)}</b><div style="font-size:11px;color:var(--muted);margin-top:2px;">${r.domRepsCount}/${r.targetTotalReps} reps à la charge</div>`;
       };
 
       const renderCategoryCard = (title, sub, dotColor, list) => {
@@ -1150,7 +1169,7 @@
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Exercice</th><th>Gain (${esc(scopeInfo.label)})</th><th class="num">Record (PR)</th><th>Écart vs PR</th><th>Avancement palier</th><th>Prochain objectif</th></tr></thead>
+                <thead><tr><th>Exercice</th><th>Dernière séance</th><th>Meilleur Record (PR)</th><th>Objectif / Action</th></tr></thead>
                 <tbody>
                   ${list.map(r => `
                     <tr class="clickable" style="cursor:pointer;" data-ex="${esc(r.name)}" onclick="openExercise(this.dataset.ex)" title="Ouvrir les courbes de ${esc(r.name)}">
@@ -1161,14 +1180,15 @@
                           ${r.archived ? '<span class="chip" style="font-size:10px;">Archivé</span>' : ""}
                         </div>
                       </td>
-                      <td>${renderGainCell(r)}</td>
-                      <td class="num" title="Séance PR : ${esc(r.bestFormat)}${r.bestTopSet ? " • Top Set : " + r.bestTopSet + " kg" : ""}">
-                        <b style="color:#c4b5fd;">${r.isWeighted ? r.bestE1RM + " kg" : r.bestReps + " reps"}</b>
-                        <div style="font-size:11px;color:var(--muted);">${esc(shortFrDate(r.bestDate))}</div>
+                      <td>
+                        <div style="font-weight:700;color:#e2e8f0;">${formatCompactSetsHtml(r.latestRow)}</div>
+                        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(shortFrDate(r.latestDate))}</div>
                       </td>
-                      <td>${renderGapCell(r)}</td>
-                      <td>${renderPalierCell(r)}</td>
-                      <td>${r.isPalierValidated ? '<span class="chip up">⬆️ Monter la charge</span>' : `<span style="font-weight:700;color:#cbd5e1;">${esc(r.nextGoalShort)}</span>`}</td>
+                      <td title="${r.bestTopSet ? "Top Set : " + r.bestTopSet + " kg" : ""}">
+                        <div style="font-weight:700;color:#c4b5fd;">${formatCompactSetsHtml(r.bestRow)}</div>
+                        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(shortFrDate(r.bestDate))}${r.isWeighted && r.bestE1RM ? " • e1RM " + r.bestE1RM + " kg" : ""}</div>
+                      </td>
+                      <td>${renderActionCell(r)}</td>
                     </tr>`).join("")}
                 </tbody>
               </table>
@@ -1190,17 +1210,17 @@
 
       const kpiHtml = `
         <div class="kpi-grid cols-4">
-          <div class="kpi-card amber"><div class="kpi-label">🏆 PR récents (14j)</div><div class="kpi-val">${recentPRCount}</div><div class="kpi-sub">${latestPRItem ? "Dernier : " + esc(latestPRItem.name) : "Aucun PR ces 14 jours"}</div></div>
-          <div class="kpi-card green"><div class="kpi-label">⬆️ Prêts à monter</div><div class="kpi-val">${readyCount}</div><div class="kpi-sub">Palier 3×10 / 3×8 validé</div></div>
-          <div class="kpi-card violet ${topProg ? "clickable" : ""}" ${topProg ? `data-ex="${esc(topProg.name)}" onclick="openExercise(this.dataset.ex)" title="Ouvrir ${esc(topProg.name)}"` : ""}><div class="kpi-label">🚀 Top progression</div><div class="kpi-val">${topProg ? "+" + topProg.gainPct + " %" : "—"}</div><div class="kpi-sub">${topProg ? esc(topProg.name) + " (+" + topProg.gainKg + " kg e1RM)" : "Pas encore de hausse"}</div></div>
-          <div class="kpi-card rose"><div class="kpi-label">⚠️ Stagnation / Baisse</div><div class="kpi-val">${catDown.length + alertCount}</div><div class="kpi-sub">${alertCount} stagn. >21j • ${catDown.length} en baisse</div></div>
+          <div class="kpi-card green"><div class="kpi-label">⬆️ Prêts à monter</div><div class="kpi-val">${catReady.length}</div><div class="kpi-sub">Palier 3×10 / 3×8 validé</div></div>
+          <div class="kpi-card amber"><div class="kpi-label">🏆 Vrais PR (14j)</div><div class="kpi-val">${allTruePRs.length}</div><div class="kpi-sub">${allTruePRs[0] ? "Dernier : " + esc(allTruePRs[0].name) : "Aucun nouveau record (14j)"}</div></div>
+          <div class="kpi-card violet"><div class="kpi-label">📈 En progression</div><div class="kpi-val">${totalUpCount}</div><div class="kpi-sub">Sur ${items.length} exercices suivis</div></div>
+          <div class="kpi-card rose"><div class="kpi-label">⚠️ Stagnation / Baisse</div><div class="kpi-val">${catAlert.length}</div><div class="kpi-sub">${stagnCount} bloqué${stagnCount > 1 ? "s" : ""} >21j • ${downCount} en baisse</div></div>
         </div>`;
 
       const catsHtml = items.length
-        ? renderCategoryCard("🏆 Records récents & Paliers validés", "Tes derniers PR battus (≤ 14j) et les exercices prêts à monter en charge", "#10b981", catRecords)
-          + renderCategoryCard("📈 En progression", "Triés du plus gros gain en % d'e1RM pondéré sur la période", "#3b82f6", catProgress)
-          + renderCategoryCard("⏸️ Stagnation & Paliers", "Exercices stables ou bloqués sur la même charge (triés par jours sur la charge)", "#f59e0b", catStagnation)
-          + renderCategoryCard("🔻 En baisse", "Exercices en régression récente par rapport à ton PR — clique pour analyser", "#f43f5e", catDown)
+        ? renderCategoryCard("⬆️ Prêts à augmenter la charge", "Tu as validé le palier cible — monte le poids (ou ajoute reps/lest au PDC) à la prochaine séance", "#10b981", catReady)
+          + renderCategoryCard("🏆 Vrais PR récents (14 derniers jours)", "Records réellement dépassés récemment (les simples égalités ne comptent plus)", "#f59e0b", catRecentPR)
+          + renderCategoryCard("📈 En progression", "Exercices en hausse — continue la double progression jusqu'au palier", "#3b82f6", catProgress)
+          + renderCategoryCard("⚠️ Stagnation & Baisse", "Exercices bloqués ou en recul à surveiller — clique sur une ligne pour voir la courbe", "#f43f5e", catAlert)
         : `<div class="card"><div class="card-sub">Aucun exercice enregistré sur cette période.</div></div>`;
 
       document.getElementById("contentRoot").innerHTML = topToolbar + kpiHtml + catsHtml;
@@ -1208,7 +1228,7 @@
 
     function renderProgression() {
       const scopeInfo=getScopeInfo();
-      const catalog=(appState.data.exercises||[]).filter(e=>appState.showArchived||!e.archived);
+      const catalog=getMergedExerciseCatalog();
       if(appState.progTab==="records"){ renderProgressionRecords(catalog, scopeInfo); return; }
       if(!catalog.some(e=>e.name===appState.selectedExercise)&&catalog.length) appState.selectedExercise=catalog[0].name;
       const exMeta=catalog.find(e=>e.name===appState.selectedExercise)||{};
