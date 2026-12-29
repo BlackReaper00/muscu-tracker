@@ -707,7 +707,7 @@
       RECENT_SENT: "muscu_recent_sent_v1"
     };
 
-    const APP_VERSION = "v30";
+    const APP_VERSION = "v31";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -1703,6 +1703,12 @@
       const m = String(v || "").match(/(\d{1,2}:\d{2})/);
       return m ? m[1] : "";
     }
+    function addMinutesToTimeMobile(timeStr, addMin) {
+      const m = String(timeStr || "").match(/^(\d{1,2}):(\d{2})$/);
+      if (!m || !addMin) return timeStr || "";
+      const tot = ((Number(m[1]) * 60 + Number(m[2]) + Math.round(addMin)) % 1440 + 1440) % 1440;
+      return `${String(Math.floor(tot / 60)).padStart(2, "0")}:${String(tot % 60).padStart(2, "0")}`;
+    }
     function calcSessionDurationMin(rows) {
       let maxDur = 0;
       (rows || []).forEach(r => { if (Number(r.duration) > maxDur) maxDur = Number(r.duration); });
@@ -1794,9 +1800,15 @@
       const selMuscuMin = Object.values(selGroups).reduce((a, rows) => a + calcSessionDurationMin(rows), 0);
       const selCardioMin = selC.reduce((a, c) => a + Math.round(Number(c.duration) || 0), 0);
       const selTotalMin = selMuscuMin + selCardioMin;
+      const firstTimeRow = selM.find(r => cleanTimeMobile(r.startTime) || cleanTimeMobile(r.endTime));
+      const dayStartT = cleanTimeMobile(firstTimeRow?.startTime);
+      const muscuEndT = cleanTimeMobile(firstTimeRow?.endTime);
+      const dayEndT = (muscuEndT && selCardioMin > 0) ? addMinutesToTimeMobile(muscuEndT, selCardioMin) : muscuEndT;
+      const dayHoursBadge = dayStartT && dayEndT ? `🕐 ${dayStartT}–${dayEndT} • ` : "";
       const selDurBadge = selTotalMin
-        ? `<span style="background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(59,130,246,.35);padding:2px 8px;border-radius:999px;font-weight:700;font-size:11px;">⏱ ${formatDurShort(selTotalMin)}${selMuscuMin && selCardioMin ? ` (${formatDurShort(selMuscuMin)} + ${selCardioMin}m)` : ""}</span>`
+        ? `<span style="background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(59,130,246,.35);padding:2px 8px;border-radius:999px;font-weight:700;font-size:11px;">${dayHoursBadge}⏱ ${formatDurShort(selTotalMin)}</span>`
         : "";
+      let cardioCursorT = muscuEndT;
       const selDetailHtml = (!selM.length && !selC.length)
         ? `<div style="color:var(--muted);">Aucune séance le <b>${esc(selIso)}</b>.</div>`
         : `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px; color:var(--muted); margin-bottom:6px;"><span>Détail du <b style="color:var(--text);">${esc(selIso)}</b></span>${selDurBadge}</div>`
@@ -1810,7 +1822,15 @@
               return `<div class="list-row" style="padding:7px 0;"><div><b>🏋️ ${esc(sn)}</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">${metaParts.join(" • ")}</div></div><div style="text-align:right;"><b>${ton.toLocaleString("fr-FR")} kg</b></div></div>`;
             }).join("")
           + selC.map(c => {
-              return `<div class="list-row" style="padding:7px 0;"><div><b>🏃 ${esc(c.activity)}</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">${c.distance ? Number(c.distance).toFixed(2) + " km" : ""}${c.speed ? " • " + Number(c.speed).toFixed(1) + " km/h" : ""}${selM.length ? " • + durée totale" : ""}</div></div><div style="text-align:right;"><b>+${c.duration} min</b></div></div>`;
+              const cDur = Math.round(Number(c.duration) || 0);
+              let cHours = "";
+              if (cardioCursorT && cDur > 0) {
+                const cEnd = addMinutesToTimeMobile(cardioCursorT, cDur);
+                cHours = `🕐 ${cardioCursorT}–${cEnd}`;
+                cardioCursorT = cEnd;
+              }
+              const metaC = [cHours, c.distance ? Number(c.distance).toFixed(2) + " km" : "", c.speed ? Number(c.speed).toFixed(1) + " km/h" : ""].filter(Boolean).join(" • ");
+              return `<div class="list-row" style="padding:7px 0;"><div><b>🏃 ${esc(c.activity)}</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">${metaC}</div></div><div style="text-align:right;"><b>+${c.duration} min</b></div></div>`;
             }).join("");
 
       const today = new Date(); today.setHours(0,0,0,0);

@@ -1531,6 +1531,13 @@
       });
     }
 
+    function addMinutesToTime(timeStr, addMin) {
+      const m = String(timeStr || "").match(/^(\d{1,2}):(\d{2})$/);
+      if (!m || !addMin) return timeStr || "";
+      const tot = ((Number(m[1]) * 60 + Number(m[2]) + Math.round(addMin)) % 1440 + 1440) % 1440;
+      return `${String(Math.floor(tot / 60)).padStart(2, "0")}:${String(tot % 60).padStart(2, "0")}`;
+    }
+
     function getSessionDurationMin(rows) {
       let maxDur = 0;
       (rows || []).forEach(r => { if (Number(r.duration) > maxDur) maxDur = Number(r.duration); });
@@ -1603,13 +1610,18 @@
         const dayMuscuMin=Object.values(byS).reduce((a,rows)=>a+getSessionDurationMin(rows),0);
         const dayTotalMin=dayMuscuMin+dayCardioMin;
         const cls=["cal-day",cur.getMonth()!==m?"outside":"",iso===todayStr?"today":"",iso===appState.selectedDate?"selected":"",mR.length||cR.length?"has-data":""].join(" ");
-        cells+=`<div class="${cls}" onclick="appState.selectedDate='${iso}';renderAgenda();"><div class="cal-num">${cur.getDate()}</div>${Object.entries(byS).map(([sn,sRows])=>{const dm=getSessionDurationMin(sRows);const rt=sRows.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime))||sRows[0];const st=cleanTime(rt?.startTime),et=cleanTime(rt?.endTime);const timeRange=st&&et?`${st}–${et}`:(st||et||"");const dispDur=(dayCardioMin>0 && Object.keys(byS).length===1)?dayTotalMin:dm;const sub=[timeRange,dispDur?formatDur(dispDur):""].filter(Boolean).join(" • ");const lbl=sn.replace(/^Séance\s+\d+\s*:\s*/i,"");return `<div class="cal-tag muscu" title="${esc(sn)}${sub?" ("+sub+")":""}">${esc(lbl)}${sub?`<span class="cal-time">${esc(sub)}</span>`:""}</div>`;}).join("")}${cR.map(cr=>`<div class="cal-tag cardio">🏃 ${mR.length?"+":""}${cr.duration} min</div>`).join("")}</div>`;
+        cells+=`<div class="${cls}" onclick="appState.selectedDate='${iso}';renderAgenda();"><div class="cal-num">${cur.getDate()}</div>${Object.entries(byS).map(([sn,sRows])=>{const dm=getSessionDurationMin(sRows);const rt=sRows.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime))||sRows[0];const st=cleanTime(rt?.startTime),rawEt=cleanTime(rt?.endTime);const hasSingleSessWithCardio=(dayCardioMin>0 && Object.keys(byS).length===1);const et=(hasSingleSessWithCardio && rawEt)?addMinutesToTime(rawEt,dayCardioMin):rawEt;const timeRange=st&&et?`${st}–${et}`:(st||et||"");const dispDur=hasSingleSessWithCardio?dayTotalMin:dm;const sub=[timeRange,dispDur?formatDur(dispDur):""].filter(Boolean).join(" • ");const lbl=sn.replace(/^Séance\s+\d+\s*:\s*/i,"");return `<div class="cal-tag muscu" title="${esc(sn)}${sub?" ("+sub+")":""}">${esc(lbl)}${sub?`<span class="cal-time">${esc(sub)}</span>`:""}</div>`;}).join("")}${cR.map(cr=>`<div class="cal-tag cardio">🏃 ${mR.length?"+":""}${cr.duration} min</div>`).join("")}</div>`;
       }
       const sel=appState.selectedDate, selM=sel?(muscuByDay[sel]||[]):[], selC=sel?(cardioByDay[sel]||[]):[], selG={};
       selM.forEach(r=>{if(!selG[r.session]) selG[r.session]=[];selG[r.session].push(r);});
       const selMuscuMin=Object.values(selG).reduce((a,rows)=>a+getSessionDurationMin(rows),0);
       const selCardioMin=selC.reduce((a,c)=>a+Math.round(Number(c.duration)||0),0);
       const selTotalMin=selMuscuMin+selCardioMin;
+      const selFirstTime=selM.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime));
+      const selStartT=cleanTime(selFirstTime?.startTime);
+      const selMuscuEndT=cleanTime(selFirstTime?.endTime);
+      const selTotalEndT=(selMuscuEndT && selCardioMin>0)?addMinutesToTime(selMuscuEndT,selCardioMin):selMuscuEndT;
+      let cardioCursorT=selMuscuEndT;
 
       const actualPerWeek=(mTot/effDays)*7;
       const assiduitePct=weeklyGoal>0?Math.round((actualPerWeek/weeklyGoal)*100):0;
@@ -1623,10 +1635,10 @@
         </div>
         <div class="grid-agenda">
           <div class="card" style="padding:20px 22px;"><div class="card-head" style="margin-bottom:16px;"><div style="display:flex;align-items:center;gap:10px;"><button class="btn ghost" onclick="shiftMonth(-1)">‹</button><h3 class="card-title" style="min-width:165px;text-align:center;font-size:16px;">${MONTHS_FR[m]} ${y}</h3><button class="btn ghost" onclick="shiftMonth(1)">›</button></div><button class="btn ghost" onclick="const t=new Date();appState.calYear=t.getFullYear();appState.calMonth=t.getMonth();appState.selectedDate=toIso(t);renderAgenda();">Aujourd'hui</button></div><div class="cal-head">${DAYS_FR.map(d=>`<div class="cal-dow">${d}</div>`).join("")}</div><div class="cal-grid">${cells}</div></div>
-          <div class="card agenda-detail-card"><div class="card-head"><h3 class="card-title">Détail du ${esc(sel||"—")}</h3>${selTotalMin?`<span class="chip blue">⏱ Total : ${formatDur(selTotalMin)}${selMuscuMin&&selCardioMin?` (${formatDur(selMuscuMin)} + ${selCardioMin}m)`:""}</span>`:""}</div>
+          <div class="card agenda-detail-card"><div class="card-head"><h3 class="card-title">Détail du ${esc(sel||"—")}</h3><div style="display:flex;gap:6px;flex-wrap:wrap;">${selStartT&&selTotalEndT?`<span class="chip blue">🕐 ${selStartT} → ${selTotalEndT}</span>`:""}${selTotalMin?`<span class="chip up">⏱ Total : ${formatDur(selTotalMin)}</span>`:""}</div></div>
             ${!selM.length&&!selC.length?'<div class="card-sub">Aucune séance enregistrée ce jour-là.</div>':""}
             ${Object.entries(selG).map(([sn,rows])=>{const dur=getSessionDurationMin(rows),rTime=rows.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime))||rows[0],st=cleanTime(rTime.startTime),et=cleanTime(rTime.endTime),ton=Math.round(rows.reduce((a,r)=>a+r.tonnage,0));return `<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;"><span class="chip up">${esc(sn)}</span><div style="display:flex;gap:5px;flex-wrap:wrap;">${st||et?`<span class="chip blue">🕐 ${st||"?"} → ${et||"?"}</span>`:""}<span class="chip">${dur?"⏱ "+formatDur(dur):"⏱ Durée n/c"}</span></div></div><div class="card-sub" style="margin-bottom:8px;">Tonnage séance : <b style="color:var(--text);">${ton.toLocaleString("fr-FR")} kg</b> • ${rows.length} exercice(s)</div><div class="mini-list">${rows.map(r=>`<div class="mini-row clickable" onclick="openExercise('${esc(r.exercise)}')"><div><b>${esc(r.exercise)}</b><div class="card-sub">${esc(r.format)}</div></div><div style="text-align:right;"><b>${r.tonnage} kg</b><div class="card-sub">${r.totalReps} reps</div></div></div>`).join("")}</div></div>`;}).join("")}
-            ${selC.map(c=>{return `<div style="padding:10px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(59,130,246,.3);margin-top:8px;"><b style="color:#93c5fd;">🏃 ${esc(c.activity)}</b><div class="card-sub" style="margin-top:4px;color:#dbeafe;">⏱ +${c.duration} min (ajouté au total jour) • ${c.distance?Number(c.distance).toFixed(2)+" km • ":""}${c.speed?Number(c.speed).toFixed(1)+" km/h":""}${c.incline?" • Pente "+esc(c.incline):""}</div></div>`;}).join("")}
+            ${selC.map(c=>{const cDur=Math.round(Number(c.duration)||0);let cTimeTxt="";if(cardioCursorT&&cDur>0){const cEnd=addMinutesToTime(cardioCursorT,cDur);cTimeTxt=`🕐 ${cardioCursorT} → ${cEnd} • `;cardioCursorT=cEnd;}return `<div style="padding:10px;border-radius:10px;background:var(--accent-soft);border:1px solid rgba(59,130,246,.3);margin-top:8px;"><b style="color:#93c5fd;">🏃 ${esc(c.activity)}</b><div class="card-sub" style="margin-top:4px;color:#dbeafe;">${cTimeTxt}⏱ +${c.duration} min • ${c.distance?Number(c.distance).toFixed(2)+" km • ":""}${c.speed?Number(c.speed).toFixed(1)+" km/h":""}${c.incline?" • Pente "+esc(c.incline):""}</div></div>`;}).join("")}
           </div>
         </div>`;
     }
