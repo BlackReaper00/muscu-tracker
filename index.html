@@ -707,7 +707,7 @@
       RECENT_SENT: "muscu_recent_sent_v1"
     };
 
-    const APP_VERSION = "v29";
+    const APP_VERSION = "v30";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -982,12 +982,27 @@
       saveQueue(q);
       return true;
     }
+    function clearQueueManual() {
+      if (!confirm("Vider la file d'attente locale ? (Fais-le si la séance est déjà enregistrée dans Google Sheets)")) return;
+      saveQueue([]);
+      showToast("🧹 File d'attente vidée.", "ok", 2500);
+    }
     function renderQueueBanner() {
-      const q = getQueue();
+      // Nettoyer automatiquement les doublons déjà envoyés (ex. hérités de l'ancien bug v29)
+      const recent = getRecentSentMap();
+      const raw = getQueue();
+      const cleaned = raw.filter(item => {
+        const fp = makeReqFingerprint(item);
+        return !fp || !recent[fp];
+      });
+      if (cleaned.length !== raw.length) {
+        localStorage.setItem(KEYS.QUEUE, JSON.stringify(cleaned));
+      }
+      const q = cleaned;
       const el = document.getElementById("queueBanner");
       if (!q.length) { el.style.display = "none"; return; }
       el.style.display = "flex";
-      el.innerHTML = `<span>⏳ <b>${q.length}</b> séance(s) en attente d'envoi</span><button class="t-btn primary" ${isFlushingQueue ? "disabled" : ""} onclick="flushQueue()">${isFlushingQueue ? "Synchro..." : "Synchroniser"}</button>`;
+      el.innerHTML = `<span>⏳ <b>${q.length}</b> séance(s) en attente d'envoi</span><div style="display:flex;gap:6px;"><button class="t-btn primary" ${isFlushingQueue ? "disabled" : ""} onclick="flushQueue()">${isFlushingQueue ? "Synchro..." : "Synchroniser"}</button><button class="t-btn" ${isFlushingQueue ? "disabled" : ""} onclick="clearQueueManual()" title="Vider la file">✕</button></div>`;
     }
     async function flushQueue() {
       if (isFlushingQueue) return;
@@ -995,18 +1010,26 @@
       if (!q.length) return;
       isFlushingQueue = true;
       renderQueueBanner();
-      let ok = 0;
+      let ok = 0, failed = 0, lastErr = "";
       try {
         for (let i = 0; i < q.length; i++) {
           const req = q[i];
+          const fp = makeReqFingerprint(req);
+          if (fp && getRecentSentMap()[fp]) {
+            const cur = getQueue().filter(item => item?.payload?.requestId !== req?.payload?.requestId);
+            saveQueue(cur);
+            continue;
+          }
           try {
             await apiPost(req);
             ok++;
-            markFingerprintSent(makeReqFingerprint(req));
-            // Retirer immédiatement l'élément envoyé pour éviter tout renvoi en double
+            markFingerprintSent(fp);
             const cur = getQueue().filter(item => item?.payload?.requestId !== req?.payload?.requestId);
             saveQueue(cur);
-          } catch {}
+          } catch (err) {
+            failed++;
+            lastErr = err?.message || "Réseau indisponible";
+          }
         }
       } finally {
         isFlushingQueue = false;
@@ -1016,6 +1039,8 @@
         showToast(`✅ ${ok} séance(s) synchronisée(s) !`, "ok");
         state.statsLoaded = false;
         localStorage.removeItem(KEYS.CACHE_DASH);
+      } else if (failed > 0) {
+        showToast(`⚠️ Synchro impossible (${lastErr}). Vérifie le réseau ou vide la file (✕).`, "warn", 5000);
       }
     }
     window.addEventListener("online", () => { setNet("En ligne"); flushQueue(); });
@@ -1318,63 +1343,74 @@
 
     async function saveAll() {
       const btn = document.getElementById("saveBtn");
+      if (btn.disabled) return;
       const exercises = collectPayloadExercises();
       const hasAnyRep = exercises.some(e => e.sets.some(s => (parseInt(s.r, 10) || 0) > 0));
       if (!hasAnyRep) { showToast("Saisis au moins une série avec des reps avant d'enregistrer.", "warn"); return; }
 
       btn.disabled = true; btn.textContent = "Envoi...";
-      const endInput = document.getElementById("endTime");
-      if (!endInput.value) endInput.value = new Date().toTimeString().slice(0, 5);
-
-      const req = {
-        action: "save",
-        payload: {
-          requestId: uuid(),
-          session: state.currentSession,
-          date: document.getElementById("workoutDate").value,
-          startTime: document.getElementById("startTime").value,
-          endTime: endInput.value,
-          exercises
-        }
-      };
-
-      if (isDuplicateReq(req)) {
-        showToast("ℹ️ Cette séance identique est déjà enregistrée ou en attente d'envoi.", "warn", 4500);
-        btn.disabled = false; btn.textContent = "Terminer & Enregistrer";
-        return;
-      }
-
-      const resetWorkoutFormUI = () => {
-        clearDraft();
-        state.exercises.forEach(e => {
-          e.sets = [{ w: "", r: "", done: false }, { w: "", r: "", done: false }, { w: "", r: "", done: false }];
-        });
-        state.bonusSlots.forEach(b => {
-          b.active = false; b.name = "";
-          b.sets = [{ w: "", r: "", done: false }, { w: "", r: "", done: false }, { w: "", r: "", done: false }];
-        });
-        setInitialDateTime();
-        resetTimerUI();
-        renderExercises();
-        renderBonus();
-        updateLiveMetrics();
-      };
-
       try {
-        const res = await apiPost(req);
+        const endInput = document.getElementById("endTime");
+        if (!endInput.value) endInput.value = new Date().toTimeString().slice(0, 5);
+
+        const req = {
+          action: "save",
+          payload: {
+            requestId: uuid(),
+            session: state.currentSession,
+            date: document.getElementById("workoutDate").value,
+            startTime: document.getElementById("startTime").value,
+            endTime: endInput.value,
+            exercises
+          }
+        };
+
+        if (isDuplicateReq(req)) {
+          showToast("ℹ️ Cette séance identique est déjà enregistrée ou en attente d'envoi.", "warn", 4500);
+          return;
+        }
+
+        const resetWorkoutFormUI = () => {
+          clearDraft();
+          state.exercises.forEach(e => {
+            e.sets = [{ w: "", r: "", done: false }, { w: "", r: "", done: false }, { w: "", r: "", done: false }];
+          });
+          state.bonusSlots.forEach(b => {
+            b.active = false; b.name = "";
+            b.sets = [{ w: "", r: "", done: false }, { w: "", r: "", done: false }, { w: "", r: "", done: false }];
+          });
+          setInitialDateTime();
+          resetTimerUI();
+          renderWorkout();
+        };
+
+        let res;
+        try {
+          res = await apiPost(req);
+        } catch (err) {
+          const msg = String(err?.message || "");
+          if (/token|code secret|requis|invalide/i.test(msg)) {
+            showToast("❌ " + msg, "warn", 5000);
+            return;
+          }
+          enqueue(req);
+          resetWorkoutFormUI();
+          setNet("En file locale", "warn");
+          showToast("📦 Réseau absent : séance mise en file d'attente.\nElle s'enverra automatiquement au retour du réseau.", "warn", 6000);
+          return;
+        }
+
+        // Envoi réseau réussi -> jamais remis en file d'attente !
         markFingerprintSent(makeReqFingerprint(req));
         resetWorkoutFormUI();
         state.statsLoaded = false;
         localStorage.removeItem(KEYS.CACHE_DASH);
         showToast(`✅ Séance enregistrée !\n${res.totalReps} reps • ${res.totalTonnage} kg • ${res.duree} min`, "ok", 6000);
         init();
-      } catch (err) {
-        enqueue(req);
-        resetWorkoutFormUI();
-        setNet("En file locale", "warn");
-        showToast("📦 Réseau absent : séance mise en file d'attente.\nElle s'enverra automatiquement au retour du réseau.", "warn", 6000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Terminer & Enregistrer";
       }
-      btn.disabled = false; btn.textContent = "Terminer & Enregistrer";
     }
 
     async function runAI() {
@@ -1589,7 +1625,20 @@
         renderCardioSegments();
       };
       try {
-        const res = await apiPost(req);
+        let res;
+        try {
+          res = await apiPost(req);
+        } catch (err) {
+          const msg = String(err?.message || "");
+          if (/token|code secret|requis|invalide/i.test(msg)) {
+            showToast("❌ " + msg, "warn", 5000);
+            return;
+          }
+          enqueue(req);
+          resetCardioFormUI();
+          showToast("📦 Réseau absent : cardio mis en file d'attente.\nIl s'enverra automatiquement au retour du réseau.", "warn", 5000);
+          return;
+        }
         markFingerprintSent(makeReqFingerprint(req));
         try {
           const map = getSavedCardioSegsMap();
@@ -1601,12 +1650,10 @@
         state.statsLoaded = false;
         localStorage.removeItem(KEYS.CACHE_DASH);
         showToast(`✅ Cardio enregistré ! ${totalDur} min${totalDist > 0 ? " • " + totalDist.toFixed(2) + " km" : ""}`, "ok");
-      } catch (err) {
-        enqueue(req);
-        resetCardioFormUI();
-        showToast("📦 Réseau absent : cardio mis en file d'attente.\nIl s'enverra automatiquement au retour du réseau.", "warn", 5000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Enregistrer le Cardio";
       }
-      btn.disabled = false; btn.textContent = "Enregistrer le Cardio";
     }
 
     // ===== STATS (100 % PRINCIPAL + 50 % SECONDAIRES) =====
@@ -1711,7 +1758,7 @@
           monthMuscuMin += calcSessionDurationMin(sRows);
         });
       });
-      let monthCardioCount = 0, monthSoloCardioCount = 0, monthCardioMin = 0, monthAddedCardioMin = 0, monthCardioKm = 0;
+      let monthCardioCount = 0, monthSoloCardioCount = 0, monthCardioMin = 0, monthCardioKm = 0;
       monthCardioDays.forEach(dt => {
         const hasMuscuSameDay = Boolean(muscuByDay[dt]?.length);
         (cardioByDay[dt] || []).forEach(c => {
@@ -1720,11 +1767,10 @@
           monthCardioMin += dur;
           monthCardioKm += Number(c.distance) || 0;
           if (!hasMuscuSameDay) monthSoloCardioCount++;
-          if (!hasMuscuSameDay || dt >= CARDIO_SPLIT_DATE) monthAddedCardioMin += dur;
         });
       });
       const monthTotalSessions = monthMuscuCount + monthSoloCardioCount;
-      const monthTotalMin = monthMuscuMin + monthAddedCardioMin;
+      const monthTotalMin = monthMuscuMin + monthCardioMin;
 
       let calCells = "";
       for (let i = 0; i < 42; i++) {
@@ -1745,9 +1791,15 @@
       const selM = muscuByDay[selIso] || [], selC = cardioByDay[selIso] || [];
       const selGroups = {};
       selM.forEach(r => { if (!selGroups[r.session]) selGroups[r.session] = []; selGroups[r.session].push(r); });
+      const selMuscuMin = Object.values(selGroups).reduce((a, rows) => a + calcSessionDurationMin(rows), 0);
+      const selCardioMin = selC.reduce((a, c) => a + Math.round(Number(c.duration) || 0), 0);
+      const selTotalMin = selMuscuMin + selCardioMin;
+      const selDurBadge = selTotalMin
+        ? `<span style="background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(59,130,246,.35);padding:2px 8px;border-radius:999px;font-weight:700;font-size:11px;">⏱ ${formatDurShort(selTotalMin)}${selMuscuMin && selCardioMin ? ` (${formatDurShort(selMuscuMin)} + ${selCardioMin}m)` : ""}</span>`
+        : "";
       const selDetailHtml = (!selM.length && !selC.length)
         ? `<div style="color:var(--muted);">Aucune séance le <b>${esc(selIso)}</b>.</div>`
-        : `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">Détail du <b style="color:var(--text);">${esc(selIso)}</b></div>`
+        : `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px; color:var(--muted); margin-bottom:6px;"><span>Détail du <b style="color:var(--text);">${esc(selIso)}</b></span>${selDurBadge}</div>`
           + Object.entries(selGroups).map(([sn, rows]) => {
               const dur = calcSessionDurationMin(rows);
               const rTime = rows.find(r => cleanTimeMobile(r.startTime) || cleanTimeMobile(r.endTime)) || rows[0];
@@ -1758,8 +1810,7 @@
               return `<div class="list-row" style="padding:7px 0;"><div><b>🏋️ ${esc(sn)}</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">${metaParts.join(" • ")}</div></div><div style="text-align:right;"><b>${ton.toLocaleString("fr-FR")} kg</b></div></div>`;
             }).join("")
           + selC.map(c => {
-              const included = selM.length > 0 && selIso < CARDIO_SPLIT_DATE;
-              return `<div class="list-row" style="padding:7px 0;"><div><b>🏃 ${esc(c.activity)}</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">${c.distance ? Number(c.distance).toFixed(2) + " km" : ""}${c.speed ? " • " + Number(c.speed).toFixed(1) + " km/h" : ""}${included ? " • inclus dans séance" : ""}</div></div><div style="text-align:right;"><b>${c.duration} min</b></div></div>`;
+              return `<div class="list-row" style="padding:7px 0;"><div><b>🏃 ${esc(c.activity)}</b><div style="font-size:11px; color:var(--muted); margin-top:2px;">${c.distance ? Number(c.distance).toFixed(2) + " km" : ""}${c.speed ? " • " + Number(c.speed).toFixed(1) + " km/h" : ""}${selM.length ? " • + durée totale" : ""}</div></div><div style="text-align:right;"><b>+${c.duration} min</b></div></div>`;
             }).join("");
 
       const today = new Date(); today.setHours(0,0,0,0);
