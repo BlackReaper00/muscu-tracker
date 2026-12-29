@@ -92,7 +92,7 @@
     .chart-scroll-inner.tall{height:340px}
     .chart-scroll-inner.sm{height:230px}
     .chart-scroll.is-scrolling .chart-scroll-inner.sm{height:216px}
-    select,input[type="text"],input[type="password"]{background:var(--sidebar);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;outline:none}
+    select,input[type="text"],input[type="search"],input[type="password"]{background:var(--sidebar);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;outline:none}
     select optgroup{background:#070b14;color:#38bdf8;font-weight:800;font-style:normal}
     select option{background:#0b1120;color:#f1f5f9;font-weight:600}
     select:focus,input:focus{border-color:var(--accent)}
@@ -254,7 +254,7 @@
     <div class="modal">
       <h2>🔐 Connexion au Dashboard</h2>
       <p>Entre ton code secret (<code>API_TOKEN</code> dans Google Apps Script). Il reste enregistré <b>uniquement sur ce PC</b>.</p>
-      <input type="password" id="tokenInput" placeholder="Ton code secret..." style="width:100%;margin-bottom:14px;" onkeydown="if(event.key==='Enter') saveToken()">
+      <input type="password" id="tokenInput" placeholder="Ton code secret..." autocomplete="new-password" style="width:100%;margin-bottom:14px;" onkeydown="if(event.key==='Enter') saveToken()">
       <button class="btn green" style="width:100%;padding:12px;" onclick="saveToken()">Accéder au Dashboard</button>
     </div>
   </div>
@@ -1711,7 +1711,7 @@
       const rows=getHistoryFilteredRows();
       document.getElementById("contentRoot").innerHTML = `
         <div class="card"><div class="card-head" style="margin-bottom:0;"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-          <input type="text" placeholder="🔍 Rechercher un exercice..." value="${esc(appState.histSearch)}" oninput="appState.histSearch=this.value;renderHistoryTableOnly();" style="min-width:220px;">
+          <input type="search" name="muscu_hist_q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" placeholder="🔍 Rechercher un exercice..." value="${esc(appState.histSearch)}" oninput="if(this.hasAttribute('readonly')){this.value='';return;}appState.histSearch=this.value;renderHistoryTableOnly();" style="min-width:220px;">
           <select onchange="appState.histSession=this.value;renderHistory();">${sessions.map(s=>`<option value="${esc(s)}" ${s===appState.histSession?"selected":""}>${esc(s)}</option>`).join("")}</select>
           <select onchange="appState.histMuscle=this.value;renderHistory();">${muscles.map(m=>`<option value="${esc(m)}" ${m===appState.histMuscle?"selected":""}>${esc(m)}</option>`).join("")}</select>
         </div><div style="display:flex;gap:8px;"><button class="btn ghost" onclick="exportCSV()">⬇ Export CSV</button><button class="btn ghost" onclick="exportJSON()">⬇ Export JSON</button></div></div></div>

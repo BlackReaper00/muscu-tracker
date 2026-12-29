@@ -667,7 +667,7 @@
     <div class="modal">
       <h2>🔐 Connexion & Application</h2>
       <p>Entre ton code secret (<code>API_TOKEN</code> dans Google Apps Script). Il est stocké <b>uniquement sur cet appareil</b>, jamais sur GitHub.</p>
-      <input type="password" id="tokenInput" class="field-input" placeholder="Ton code secret..." autocomplete="off" style="margin-bottom:12px;">
+      <input type="password" id="tokenInput" class="field-input" placeholder="Ton code secret..." autocomplete="new-password" style="margin-bottom:12px;">
       <button class="btn-primary" style="width:100%;" onclick="saveTokenFromModal()">Valider</button>
       <button class="btn-secondary" id="forceUpdateBtn" style="width:100%; margin-top:8px; padding:11px;" onclick="forceAppUpdate()">🔄 Forcer la mise à jour de l'appli (v16)</button>
     </div>
@@ -707,7 +707,7 @@
       RECENT_SENT: "muscu_recent_sent_v1"
     };
 
-    const APP_VERSION = "v31";
+    const APP_VERSION = "v32";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
