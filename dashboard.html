@@ -75,7 +75,7 @@
     .card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
     .card-title{margin:0;font-size:15px;font-weight:800;letter-spacing:-.01em}
     .card-sub{font-size:12px;color:var(--muted)}
-    .chart-box{position:relative;height:270px;width:100%}.chart-box.tall{height:340px}.chart-box.sm{height:230px}.chart-box.eq{height:300px}
+    .chart-box{position:relative;height:270px;width:100%}.chart-box.tall{height:340px}.chart-box.sm{height:230px}.chart-box.eq{height:300px}.chart-box.hero-tall{height:430px}
     .chart-scroll-outer{position:relative;width:100%;flex:1;display:flex;flex-direction:column}
     .axis-overlay{position:absolute;top:0;z-index:3;pointer-events:none;transition:opacity .12s ease;opacity:0}
     .axis-overlay.left{left:0;border-right:1px solid rgba(148,163,184,.14)}
@@ -89,9 +89,28 @@
     .chart-scroll-inner{position:relative;height:270px;width:100%;min-width:100%}
     .chart-scroll-inner.eq{height:300px}
     .chart-scroll.is-scrolling .chart-scroll-inner.eq{height:286px}
+    .chart-scroll-inner.hero-tall{height:430px}
+    .chart-scroll.is-scrolling .chart-scroll-inner.hero-tall{height:416px}
     .chart-scroll-inner.tall{height:340px}
     .chart-scroll-inner.sm{height:230px}
     .chart-scroll.is-scrolling .chart-scroll-inner.sm{height:216px}
+    .heatmap-wrap{overflow-x:auto;padding-bottom:6px}
+    .heatmap-inner{display:inline-flex;flex-direction:column;gap:5px;min-width:740px}
+    .heatmap-months{display:grid;grid-auto-flow:column;grid-auto-columns:14px;gap:4px;padding-left:32px;font-size:10px;font-weight:700;color:var(--muted);height:14px}
+    .heatmap-body{display:flex;gap:6px;align-items:flex-start}
+    .heatmap-days{display:grid;grid-template-rows:repeat(7,14px);gap:4px;font-size:10px;font-weight:700;color:var(--muted);width:26px;text-align:right;line-height:14px}
+    .heatmap-cols{display:grid;grid-auto-flow:column;grid-auto-columns:14px;gap:4px}
+    .heatmap-col{display:grid;grid-template-rows:repeat(7,14px);gap:4px}
+    .hm-cell{width:14px;height:14px;border-radius:3px;background:rgba(148,163,184,.09);border:1px solid rgba(148,163,184,.06);transition:transform .12s ease,border-color .12s ease}
+    .hm-cell.clickable{cursor:pointer}
+    .hm-cell.clickable:hover{transform:scale(1.28);border-color:#fff;z-index:2}
+    .hm-cell.out{opacity:.18}
+    .hm-cell.lvl-c{background:rgba(59,130,246,.75);border-color:rgba(96,165,250,.6)}
+    .hm-cell.lvl-1{background:rgba(16,185,129,.35);border-color:rgba(16,185,129,.45)}
+    .hm-cell.lvl-2{background:rgba(16,185,129,.68);border-color:rgba(52,211,153,.55)}
+    .hm-cell.lvl-3{background:#10b981;border-color:#6ee7b7;box-shadow:0 0 8px rgba(16,185,129,.35)}
+    .hm-legend{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+    .hm-swatch{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:middle}
     select,input[type="text"],input[type="search"],input[type="password"]{background:var(--sidebar);border:1px solid var(--border-strong);color:var(--text);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;outline:none}
     select optgroup{background:#070b14;color:#38bdf8;font-weight:800;font-style:normal}
     select option{background:#0b1120;color:#f1f5f9;font-weight:600}
@@ -199,7 +218,7 @@
     .loading-state{text-align:center;padding:80px 20px;color:var(--muted);font-size:15px}
     .hidden{display:none!important}
     @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-2,.grid-agenda{grid-template-columns:1fr}}
-    @media(max-width:860px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;flex-direction:row;align-items:center;padding:12px;gap:8px;overflow-x:auto}.brand-sub,.nav-section,.sidebar-footer{display:none}.nav-group{flex-direction:row;gap:4px}.nav-item{width:auto;white-space:nowrap;padding:8px 10px;font-size:13px}.content,.topbar{padding:16px}.kpi-grid,.kpi-grid.cols-4,.prog-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2-eq{grid-template-columns:1fr}.cal-day{min-height:64px;padding:5px}}
+    @media(max-width:860px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;flex-direction:row;align-items:center;padding:12px;gap:8px;overflow-x:auto}.brand-sub,.nav-section,.sidebar-footer{display:none}.nav-group{flex-direction:row;gap:4px}.nav-item{width:auto;white-space:nowrap;padding:8px 10px;font-size:13px}.content,.topbar{padding:16px}.kpi-grid,.kpi-grid.cols-4,.prog-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2-eq{grid-template-columns:1fr}.chart-box.hero-tall,.chart-scroll-inner.hero-tall{height:280px}.cal-day{min-height:64px;padding:5px}}
   </style>
 </head>
 <body>
@@ -216,6 +235,7 @@
         <button class="nav-item" data-view="program" onclick="switchView('program')"><span class="ico">🏋️</span>Programme</button>
         <button class="nav-item" data-view="progression" onclick="switchView('progression')"><span class="ico">📈</span>Progression</button>
         <button class="nav-item" data-view="muscles" onclick="switchView('muscles')"><span class="ico">💪</span>Muscles</button>
+        <button class="nav-item" data-view="consistency" onclick="switchView('consistency')"><span class="ico">🔥</span>Assiduité</button>
         <button class="nav-item" data-view="agenda" onclick="switchView('agenda')"><span class="ico">📅</span>Agenda</button>
         <button class="nav-item" data-view="cardio" onclick="switchView('cardio')"><span class="ico">🏃</span>Cardio</button>
         <button class="nav-item" data-view="history" onclick="switchView('history')"><span class="ico">📋</span>Historique</button>
@@ -584,6 +604,7 @@
       program:["Programme","Ajoute, archive, modifie et réordonne tes exercices en 1 clic"],
       progression:["Progression par exercice","Double progression combinée : Charge + Reps & Force + Volume"],
       muscles:["Analyse musculaire","Équilibre anatomique, ratios clés, séries et tonnage par groupe musculaire"],
+      consistency:["Assiduité & Rythme","Régularité, heatmap annuelle, récupération, jours favoris et créneaux horaires"],
       agenda:["Agenda d'entraînement","Calendrier mensuel interactif Muscu + Cardio"],
       cardio:["Cardio & Endurance","Évolution durée, distance, vitesse et pente"],
       history:["Explorateur d'historique","Recherche, filtres, tri et export CSV / JSON"]
@@ -609,17 +630,26 @@
     function render() {
       if(!appState.data) return;
       destroyCharts(); updateScopeUI();
-      const map={overview:renderOverview,program:renderProgram,progression:renderProgression,muscles:renderMuscles,agenda:renderAgenda,cardio:renderCardio,history:renderHistory};
+      const map={overview:renderOverview,program:renderProgram,progression:renderProgression,muscles:renderMuscles,consistency:renderConsistency,agenda:renderAgenda,cardio:renderCardio,history:renderHistory};
       if(map[appState.view]) map[appState.view]();
     }
 
-    function computeGlobalWeekStreak() {
+    function computeWeekStreakStats() {
       const allDates=[...(appState.data?.history||[]).map(h=>h.date),...(appState.data?.cardio||[]).map(c=>c.date)].filter(Boolean);
-      if(!allDates.length) return 0;
+      if(!allDates.length) return { current: 0, best: 0 };
       const wks=new Set(allDates.map(weekStartIso)), sorted=[...wks].sort();
-      let cur=parseIso(sorted[sorted.length-1]), streak=0;
-      while(wks.has(toIso(cur))){streak++;cur.setDate(cur.getDate()-7);}
-      return streak;
+      let cur=parseIso(sorted[sorted.length-1]), current=0;
+      while(wks.has(toIso(cur))){current++;cur.setDate(cur.getDate()-7);}
+      let best=1, run=1;
+      for(let i=1;i<sorted.length;i++){
+        const diff=Math.round((parseIso(sorted[i])-parseIso(sorted[i-1]))/(7*86400000));
+        if(diff===1){ run++; if(run>best) best=run; } else run=1;
+      }
+      return { current, best: Math.max(best, current) };
+    }
+
+    function computeGlobalWeekStreak() {
+      return computeWeekStreakStats().current;
     }
 
     function buildOverviewBuckets(allSessionsAsc,cardio,scopeInfo,muscuDatesSet) {
@@ -700,13 +730,6 @@
       });
       const allSessionsAsc=Object.values(sessionMap).sort((a,b)=>a.date.localeCompare(b.date)||a.session.localeCompare(b.session));
       const {gran,granMeta,buckets}=buildOverviewBuckets(allSessionsAsc,cardio,scopeInfo,muscuDatesSet);
-      const streakWeeks=computeGlobalWeekStreak();
-
-      const dowMuscu=[0,0,0,0,0,0,0], dowCardioSolo=[0,0,0,0,0,0,0];
-      allSessionsAsc.forEach(s=>{dowMuscu[(parseIso(s.date).getDay()+6)%7]++;});
-      soloCardio.forEach(c=>{dowCardioSolo[(parseIso(c.date).getDay()+6)%7]++;});
-      const dowTotal=dowMuscu.map((v,i)=>v+dowCardioSolo[i]), maxDow=Math.max(...dowTotal,0);
-      const topDays=maxDow>0?DAYS_FR.filter((_,i)=>dowTotal[i]>=maxDow-1&&dowTotal[i]>0).slice(0,3):[];
 
       const sessCounts={};
       allSessionsAsc.forEach(s=>{const n=s.session||"Autre";sessCounts[n]=(sessCounts[n]||0)+1;});
@@ -718,11 +741,11 @@
       document.getElementById("contentRoot").innerHTML = `
         <div class="kpi-grid cols-4">
           <div class="kpi-card"><div class="kpi-label">Tonnage (${esc(scopeInfo.label)})</div><div class="kpi-val">${(tonnage/1000).toFixed(1)} t</div><div class="kpi-sub">${totalReps.toLocaleString("fr-FR")} reps • ${totalSets} séries</div></div>
-          <div class="kpi-card green"><div class="kpi-label">Séances totales</div><div class="kpi-val">${totalSessions}</div><div class="kpi-sub">${sessionsSet.size} muscu${hasSoloCardio?" + "+soloCardio.length+" cardio seul":""} • ${freqWeek} / sem</div></div>
-          <div class="kpi-card violet"><div class="kpi-label">Volume horaire</div><div class="kpi-val">${formatDur(totalMin)}</div><div class="kpi-sub">Moy. ${totalSessions?Math.round(totalMin/totalSessions):0} min / séance • ${activeDays.size} j actifs</div></div>
-          <div class="kpi-card amber"><div class="kpi-label">Cardio cumulé</div><div class="kpi-val">${cardioKm.toFixed(1)} km</div><div class="kpi-sub">${formatDur(cardioMin)} • ${cardioWithMuscu} après muscu${hasSoloCardio?" • "+soloCardio.length+" seul":""}</div></div>
+          <div class="kpi-card green clickable" onclick="switchView('consistency')" title="Voir l'onglet Assiduité & Rythme"><div class="kpi-label">Séances totales</div><div class="kpi-val">${totalSessions}</div><div class="kpi-sub">${sessionsSet.size} muscu${hasSoloCardio?" + "+soloCardio.length+" cardio seul":""} • ${freqWeek} / sem</div></div>
+          <div class="kpi-card violet clickable" onclick="switchView('consistency')" title="Voir horaires & durées dans Assiduité"><div class="kpi-label">Volume horaire</div><div class="kpi-val">${formatDur(totalMin)}</div><div class="kpi-sub">Moy. ${totalSessions?Math.round(totalMin/totalSessions):0} min / séance • ${activeDays.size} j actifs</div></div>
+          <div class="kpi-card amber clickable" onclick="switchView('cardio')" title="Voir l'onglet Cardio"><div class="kpi-label">Cardio cumulé</div><div class="kpi-val">${cardioKm.toFixed(1)} km</div><div class="kpi-sub">${formatDur(cardioMin)} • ${cardioWithMuscu} après muscu${hasSoloCardio?" • "+soloCardio.length+" seul":""}</div></div>
         </div>
-        <div class="grid-2-eq">
+        <div class="grid-2-eq" style="margin-bottom:0;">
           <div class="card">
             <div class="card-head">
               <div><h3 class="card-title">${isPeriodMode?`Tonnage ${granMeta.unit}`:"Tonnage par séance"}</h3><div class="card-sub">${esc(scopeInfo.label)} • ${isPeriodMode?"Survole une barre pour le détail":`${allSessionsAsc.length} séance(s) • Cliquer pour l'Agenda`}</div></div>
@@ -731,7 +754,7 @@
               </div>
             </div>
             <div class="chart-scroll-outer">
-              <div class="chart-scroll"><div class="chart-scroll-inner eq"><canvas id="chartWeekTonnage"></canvas></div></div>
+              <div class="chart-scroll"><div class="chart-scroll-inner hero-tall"><canvas id="chartWeekTonnage"></canvas></div></div>
               <canvas class="axis-overlay left hidden"></canvas>
             </div>
           </div>
@@ -739,28 +762,7 @@
             <div class="card-head">
               <div><h3 class="card-title">Répartition des séances</h3><div class="card-sub">${esc(scopeInfo.label)} • ${totalDonut} séance(s)</div></div>
             </div>
-            <div class="chart-box eq"><canvas id="chartSessionSplit"></canvas></div>
-          </div>
-        </div>
-        <div class="grid-2-eq">
-          <div class="card">
-            <div class="card-head">
-              <div><h3 class="card-title">📅 Régularité — Séances ${granMeta.unit}</h3><div class="card-sub">${esc(scopeInfo.label)}${hasSoloCardio?" • Muscu + Cardio seul":""}</div></div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <span class="chip up">🔥 ${streakWeeks} sem. d'affilée</span>
-              </div>
-            </div>
-            <div class="chart-scroll-outer">
-              <div class="chart-scroll"><div class="chart-scroll-inner sm"><canvas id="chartWeeklyFreq"></canvas></div></div>
-              <canvas class="axis-overlay left hidden"></canvas>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-head">
-              <div><h3 class="card-title">📆 Jours d'entraînement favoris</h3><div class="card-sub">${esc(scopeInfo.label)} • Lundi → Dimanche</div></div>
-              ${topDays.length?`<span class="chip blue">⭐ Top : ${topDays.join(", ")}</span>`:""}
-            </div>
-            <div class="chart-box sm"><canvas id="chartFavDays"></canvas></div>
+            <div class="chart-box hero-tall"><canvas id="chartSessionSplit"></canvas></div>
           </div>
         </div>`;
 
@@ -800,24 +802,287 @@
       appState.charts.sessSplit = new Chart(document.getElementById("chartSessionSplit"),{
         type:"doughnut",
         data:{labels:sLabels,datasets:[{data:sLabels.map(k=>sessCounts[k]),backgroundColor:sLabels.map(k=>sessionColor(k)),borderColor:"#101829",borderWidth:3}]},
-        options:{responsive:true,maintainAspectRatio:false,cutout:"62%",radius:"92%",plugins:{legend:{position:"bottom",labels:{padding:12,boxWidth:11}},tooltip:{...ttStyle,callbacks:{label:i=>{const v=Number(i.raw)||0,pct=totalDonut?Math.round((v/totalDonut)*100):0;return `${i.label} : ${v} séance(s) (${pct} %)`;}}}}}
+        options:{responsive:true,maintainAspectRatio:false,cutout:"62%",radius:"90%",plugins:{legend:{position:"bottom",labels:{padding:14,boxWidth:12}},tooltip:{...ttStyle,callbacks:{label:i=>{const v=Number(i.raw)||0,pct=totalDonut?Math.round((v/totalDonut)*100):0;return `${i.label} : ${v} séance(s) (${pct} %)`;}}}}}
       });
+    }
+
+    function renderConsistency() {
+      const scopeInfo=getScopeInfo(), hist=filteredHistory(), cardio=filteredCardio();
+      const allHist=appState.data?.history||[], allCardio=appState.data?.cardio||[];
+      const muscuDatesSet=new Set(allHist.map(h=>h.date));
+      const soloCardio=cardio.filter(c=>!muscuDatesSet.has(c.date));
+      const hasSoloCardio=soloCardio.length>0;
+
+      const cardioMinByDate={};
+      cardio.forEach(c=>{cardioMinByDate[c.date]=(cardioMinByDate[c.date]||0)+Math.round(Number(c.duration)||0);});
+
+      const sessionMap={};
+      hist.forEach(h=>{
+        const k=`${h.date}|${h.session}`;
+        if(!sessionMap[k]) sessionMap[k]={date:h.date,session:h.session,tonnage:0,reps:0,sets:0,exos:0,duration:0,startMin:null,rows:[]};
+        sessionMap[k].tonnage+=h.tonnage; sessionMap[k].reps+=h.totalReps; sessionMap[k].sets+=h.sets?.length||0; sessionMap[k].exos+=1;
+        sessionMap[k].rows.push(h);
+      });
+      Object.values(sessionMap).forEach(s=>{
+        s.duration=getSessionDurationMin(s.rows);
+        s.cardioDuration=cardioMinByDate[s.date]||0;
+        s.totalDuration=s.duration+s.cardioDuration;
+        const rt=s.rows.find(r=>cleanTime(r.startTime));
+        if(rt){
+          const [hh,mm]=cleanTime(rt.startTime).split(":").map(Number);
+          if(isFinite(hh)&&isFinite(mm)) s.startMin=hh*60+mm;
+        }
+      });
+      const allSessionsAsc=Object.values(sessionMap).sort((a,b)=>a.date.localeCompare(b.date)||a.session.localeCompare(b.session));
+      const totalSessions=allSessionsAsc.length+soloCardio.length;
+
+      // 1. Séries & Objectif hebdo
+      const streak=computeWeekStreakStats();
+      const weeklyGoal=getWeeklyGoal();
+      let weeksSpan=1;
+      if(scopeInfo.mode==="month"){
+        const now=new Date();
+        const isCur=appState.scopeYear===now.getFullYear()&&appState.scopeMonth===now.getMonth();
+        const effD=isCur?Math.max(1,now.getDate()):new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate();
+        weeksSpan=effD/7;
+      } else if(allSessionsAsc.length>1){
+        weeksSpan=Math.max(1,(parseIso(allSessionsAsc[allSessionsAsc.length-1].date)-parseIso(allSessionsAsc[0].date))/(7*86400000));
+      }
+      const freqWeek=totalSessions/weeksSpan;
+      const assiduitePct=weeklyGoal>0?Math.round((freqWeek/weeklyGoal)*100):0;
+
+      // 2. Récupération (repos moyen & plus longue coupure)
+      const activeDatesAsc=[...new Set([...allSessionsAsc.map(s=>s.date),...soloCardio.map(c=>c.date)])].sort();
+      const gaps=[];
+      for(let i=1;i<activeDatesAsc.length;i++){
+        const dDiff=Math.round((parseIso(activeDatesAsc[i])-parseIso(activeDatesAsc[i-1]))/86400000)-1;
+        gaps.push(Math.max(0,dDiff));
+      }
+      const avgRest=gaps.length?(gaps.reduce((a,b)=>a+b,0)/gaps.length):0;
+      const maxRest=gaps.length?Math.max(...gaps):0;
+
+      // 3. Horaires & Durées moyennes
+      const withStart=allSessionsAsc.filter(s=>s.startMin!==null);
+      const avgStartMin=withStart.length?Math.round(withStart.reduce((a,s)=>a+s.startMin,0)/withStart.length):null;
+      const avgStartStr=avgStartMin!==null?`${String(Math.floor(avgStartMin/60)).padStart(2,"0")}h${String(avgStartMin%60).padStart(2,"0")}`:"—";
+      const withDur=allSessionsAsc.filter(s=>s.totalDuration>0);
+      const avgDurMin=withDur.length?Math.round(withDur.reduce((a,s)=>a+s.totalDuration,0)/withDur.length):0;
+
+      // 4. Buckets régularité + ligne d'objectif
+      const {gran,granMeta,buckets}=buildOverviewBuckets(allSessionsAsc,cardio,scopeInfo,muscuDatesSet);
+      const goalPerBucket = gran==="week" ? weeklyGoal : (gran==="month" ? Math.round((weeklyGoal*4.33)*10)/10 : Math.round(weeklyGoal*52));
+
+      // 5. Jours favoris enrichis (tonnage moyen & durée par jour)
+      const dowMuscu=[0,0,0,0,0,0,0], dowCardioSolo=[0,0,0,0,0,0,0], dowTon=[0,0,0,0,0,0,0], dowDur=[0,0,0,0,0,0,0], dowDurCnt=[0,0,0,0,0,0,0];
+      allSessionsAsc.forEach(s=>{
+        const idx=(parseIso(s.date).getDay()+6)%7;
+        dowMuscu[idx]++; dowTon[idx]+=s.tonnage;
+        if(s.totalDuration>0){ dowDur[idx]+=s.totalDuration; dowDurCnt[idx]++; }
+      });
+      soloCardio.forEach(c=>{ dowCardioSolo[(parseIso(c.date).getDay()+6)%7]++; });
+      const dowTotal=dowMuscu.map((v,i)=>v+dowCardioSolo[i]), maxDow=Math.max(...dowTotal,0);
+      const topDays=maxDow>0?DAYS_FR.filter((_,i)=>dowTotal[i]>=maxDow-1&&dowTotal[i]>0).slice(0,3):[];
+      let bestDayIdx=-1, bestDayAvgTon=0;
+      dowMuscu.forEach((c,i)=>{ if(c>0){ const avg=dowTon[i]/c; if(avg>bestDayAvgTon){ bestDayAvgTon=avg; bestDayIdx=i; } } });
+
+      // 6. Créneaux horaires (Matin / Midi / Après-midi / Soir)
+      const slots=[
+        { label:"Matin (<12h)", count:0, ton:0, dur:0 },
+        { label:"Midi (12h–15h)", count:0, ton:0, dur:0 },
+        { label:"Après-midi (15h–18h)", count:0, ton:0, dur:0 },
+        { label:"Soir (≥18h)", count:0, ton:0, dur:0 }
+      ];
+      withStart.forEach(s=>{
+        const h=s.startMin/60;
+        const idx=h<12?0:(h<15?1:(h<18?2:3));
+        slots[idx].count++; slots[idx].ton+=s.tonnage; slots[idx].dur+=s.totalDuration;
+      });
+      const bestSlot=slots.reduce((best,cur)=>cur.count>0&&(!best||(cur.ton/cur.count)>(best.ton/best.count))?cur:best,null);
+
+      // 7. Heatmap annuelle (52 semaines)
+      const hmYear = scopeInfo.mode==="all" ? new Date().getFullYear() : appState.scopeYear;
+      const dayTonAll={}, dayCardioAll={}, dayLabelAll={};
+      allHist.forEach(h=>{
+        dayTonAll[h.date]=(dayTonAll[h.date]||0)+h.tonnage;
+        if(!dayLabelAll[h.date]) dayLabelAll[h.date]=h.session.replace(/^Séance\s+\d+\s*:\s*/i,"");
+      });
+      allCardio.forEach(c=>{ dayCardioAll[c.date]=(dayCardioAll[c.date]||0)+Math.round(Number(c.duration)||0); });
+
+      const jan1=new Date(hmYear,0,1), dec31=new Date(hmYear,11,31);
+      const startHm=new Date(jan1); startHm.setDate(jan1.getDate()-((jan1.getDay()+6)%7));
+      const hmCols=[], hmMonths=[];
+      let curHm=new Date(startHm), prevM=-1, hmActiveDays=0;
+      while(curHm<=dec31){
+        const col=[];
+        let colMonthLabel="";
+        for(let d=0;d<7;d++){
+          const iso=toIso(curHm);
+          const inYear=curHm.getFullYear()===hmYear;
+          if(d===0 && inYear && curHm.getMonth()!==prevM){ colMonthLabel=MONTHS_SHORT[curHm.getMonth()]; prevM=curHm.getMonth(); }
+          const ton=dayTonAll[iso]||0, cMin=dayCardioAll[iso]||0;
+          let cls="hm-cell";
+          if(!inYear) cls+=" out";
+          else if(ton>0){
+            hmActiveDays++;
+            cls += ton>=7000?" lvl-3":(ton>=4000?" lvl-2":" lvl-1");
+            cls += " clickable";
+          } else if(cMin>0){
+            hmActiveDays++;
+            cls += " lvl-c clickable";
+          }
+          const tip = !inYear ? "" : (ton>0
+            ? `${shortFrDate(iso)} — ${dayLabelAll[iso]||"Muscu"} (${Math.round(ton).toLocaleString("fr-FR")} kg${cMin?" + "+cMin+" min cardio":""})`
+            : (cMin>0 ? `${shortFrDate(iso)} — Cardio (${cMin} min)` : `${shortFrDate(iso)} — Repos`));
+          col.push({ iso, cls, tip, active: inYear&&(ton>0||cMin>0) });
+          curHm.setDate(curHm.getDate()+1);
+        }
+        hmCols.push(col);
+        hmMonths.push(colMonthLabel);
+      }
+
+      document.getElementById("contentRoot").innerHTML = `
+        <div class="kpi-grid cols-4">
+          <div class="kpi-card green">
+            <div class="kpi-label">🔥 Série active</div>
+            <div class="kpi-val">${streak.current} sem.</div>
+            <div class="kpi-sub">🏆 Record absolu : ${streak.best} sem. d'affilée</div>
+          </div>
+          <div class="kpi-card amber clickable" onclick="editWeeklyGoal()" title="Cliquer pour modifier ton objectif hebdomadaire">
+            <div class="kpi-label">🎯 Assiduité (${esc(scopeInfo.label)})</div>
+            <div class="kpi-val">${assiduitePct} %</div>
+            <div class="kpi-sub">${freqWeek.toFixed(1)} / ${weeklyGoal} séances par sem ✎</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">🛌 Récupération</div>
+            <div class="kpi-val">${gaps.length?avgRest.toFixed(1)+" j":"—"}</div>
+            <div class="kpi-sub">Repos moy. entre séances • Max : ${maxRest} j</div>
+          </div>
+          <div class="kpi-card violet">
+            <div class="kpi-label">🕐 Créneau habituel</div>
+            <div class="kpi-val">${avgStartStr}</div>
+            <div class="kpi-sub">Durée moy. : ${avgDurMin?formatDur(avgDurMin):"—"} (${withStart.length} séances horodatées)</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">🟩 Heatmap d'assiduité — ${hmYear}</h3>
+              <div class="card-sub">${hmActiveDays} jour(s) actif(s) sur ${hmYear} • Clique sur un jour coloré pour ouvrir sa séance dans l'Agenda</div>
+            </div>
+            <div class="hm-legend">
+              <span>Repos</span><i class="hm-swatch" style="background:rgba(148,163,184,.12)"></i>
+              <i class="hm-swatch" style="background:rgba(59,130,246,.75)" title="Cardio seul"></i>
+              <i class="hm-swatch" style="background:rgba(16,185,129,.35)"></i>
+              <i class="hm-swatch" style="background:rgba(16,185,129,.68)"></i>
+              <i class="hm-swatch" style="background:#10b981"></i><span>Grosse séance</span>
+            </div>
+          </div>
+          <div class="heatmap-wrap">
+            <div class="heatmap-inner">
+              <div class="heatmap-months">${hmMonths.map(m=>`<span>${m}</span>`).join("")}</div>
+              <div class="heatmap-body">
+                <div class="heatmap-days"><span>Lun</span><span></span><span>Mer</span><span></span><span>Ven</span><span></span><span>Dim</span></div>
+                <div class="heatmap-cols">
+                  ${hmCols.map(col=>`<div class="heatmap-col">${col.map(c=>`<div class="${c.cls}" title="${esc(c.tip)}" ${c.active?`onclick="jumpToDate('${c.iso}')"`:""}></div>`).join("")}</div>`).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2-eq">
+          <div class="card">
+            <div class="card-head">
+              <div><h3 class="card-title">📅 Régularité — Séances ${granMeta.unit}</h3><div class="card-sub">${esc(scopeInfo.label)} • Ligne pointillée = objectif (${goalPerBucket} ${gran==="week"?"/ sem":(gran==="month"?"/ mois":"/ an")})</div></div>
+              <span class="chip up">🔥 ${streak.current} sem. d'affilée</span>
+            </div>
+            <div class="chart-scroll-outer">
+              <div class="chart-scroll"><div class="chart-scroll-inner eq"><canvas id="chartWeeklyFreq"></canvas></div></div>
+              <canvas class="axis-overlay left hidden"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div><h3 class="card-title">📆 Jours d'entraînement favoris</h3><div class="card-sub">${esc(scopeInfo.label)} • Survole pour voir le tonnage moyen par jour</div></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${topDays.length?`<span class="chip blue">⭐ Top : ${topDays.join(", ")}</span>`:""}
+                ${bestDayIdx>=0?`<span class="chip up">💪 + fort : ${DAYS_FR[bestDayIdx]}</span>`:""}
+              </div>
+            </div>
+            <div class="chart-box eq"><canvas id="chartFavDays"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2-eq">
+          <div class="card">
+            <div class="card-head">
+              <div><h3 class="card-title">🕐 Performance par créneau horaire</h3><div class="card-sub">Nb de séances (barres) vs Tonnage moyen (courbe)</div></div>
+              ${bestSlot?`<span class="chip amber">⚡ Pic : ${esc(bestSlot.label)}</span>`:""}
+            </div>
+            ${withStart.length?`<div class="chart-box sm"><canvas id="chartTimeSlots"></canvas></div>`:`<div class="card-sub" style="padding:40px 0;text-align:center;">Pas encore assez de séances avec heure de début sur cette période.</div>`}
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div><h3 class="card-title">⏱️ Évolution de la durée des séances</h3><div class="card-sub">Muscu + cardio inclus • Cliquer sur un point ouvre la séance</div></div>
+              ${avgDurMin?`<span class="chip blue">Moy. ${formatDur(avgDurMin)}</span>`:""}
+            </div>
+            ${withDur.length?`<div class="chart-box sm"><canvas id="chartDurTrend"></canvas></div>`:`<div class="card-sub" style="padding:40px 0;text-align:center;">Aucune durée enregistrée sur cette période.</div>`}
+          </div>
+        </div>`;
+
+      const ttStyle = { backgroundColor:"rgba(11,17,32,.96)", borderColor:"rgba(148,163,184,.28)", borderWidth:1, padding:12 };
+
+      // Chart 1: Régularité + ligne d'objectif
       applyChartScroll("chartWeeklyFreq", buckets.length, 46, 12);
-      const freqDatasets=[{label:"Muscu",data:buckets.map(b=>b.muscu.length),backgroundColor:"#10b981",borderRadius:5,stack:"s",maxBarThickness:44}];
-      if(hasSoloCardio) freqDatasets.push({label:"Cardio seul",data:buckets.map(b=>b.cardioSolo),backgroundColor:"#3b82f6",borderRadius:5,stack:"s",maxBarThickness:44});
+      const freqDatasets=[
+        {type:"bar",label:"Muscu",data:buckets.map(b=>b.muscu.length),backgroundColor:"#10b981",borderRadius:5,stack:"s",maxBarThickness:44},
+        {type:"line",label:`Objectif (${goalPerBucket})`,data:buckets.map(()=>goalPerBucket),borderColor:"rgba(245,158,11,.85)",borderDash:[6,5],borderWidth:2,pointRadius:0,fill:false,order:0}
+      ];
+      if(hasSoloCardio) freqDatasets.splice(1,0,{type:"bar",label:"Cardio seul",data:buckets.map(b=>b.cardioSolo),backgroundColor:"#3b82f6",borderRadius:5,stack:"s",maxBarThickness:44});
       appState.charts.weeklyFreq = new Chart(document.getElementById("chartWeeklyFreq"),{
-        type:"bar",
         data:{labels:buckets.map(b=>b.label),datasets:freqDatasets},
-        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:hasSoloCardio,position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},afterBody:i=>{const b=buckets[i[0].dataIndex];if(!b) return [];const lines=[`Total : ${b.muscu.length+b.cardioSolo} séance(s)`];if(b.cardioWithMuscu) lines.push(`+ ${b.cardioWithMuscu} cardio après muscu`);return lines;}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},afterBody:i=>{const b=buckets[i[0].dataIndex];if(!b) return [];const tot=b.muscu.length+b.cardioSolo;const lines=[`Total : ${tot} séance(s) (objectif : ${goalPerBucket})`];if(b.cardioWithMuscu) lines.push(`+ ${b.cardioWithMuscu} cardio après muscu`);return lines;}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
       });
       scrollChartToEnd("chartWeeklyFreq");
-      const favDatasets=[{label:"Muscu",data:dowMuscu,backgroundColor:"#10b981",borderRadius:5,stack:"d"}];
-      if(hasSoloCardio) favDatasets.push({label:"Cardio seul",data:dowCardioSolo,backgroundColor:"#3b82f6",borderRadius:5,stack:"d"});
+
+      // Chart 2: Jours favoris enrichis
+      const favDatasets=[{label:"Muscu",data:dowMuscu,backgroundColor:"#10b981",borderRadius:6,stack:"d"}];
+      if(hasSoloCardio) favDatasets.push({label:"Cardio seul",data:dowCardioSolo,backgroundColor:"#3b82f6",borderRadius:6,stack:"d"});
       appState.charts.favDays = new Chart(document.getElementById("chartFavDays"),{
         type:"bar",
         data:{labels:DAYS_FR,datasets:favDatasets},
-        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:hasSoloCardio,position:"bottom",labels:{boxWidth:11,padding:12}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:hasSoloCardio,position:"bottom",labels:{boxWidth:11,padding:12}},tooltip:{...ttStyle,callbacks:{afterBody:i=>{const idx=i[0].dataIndex;const lines=[];if(dowMuscu[idx]>0) lines.push(`Tonnage moy. : ${Math.round(dowTon[idx]/dowMuscu[idx]).toLocaleString("fr-FR")} kg`);if(dowDurCnt[idx]>0) lines.push(`Durée moy. : ${formatDur(Math.round(dowDur[idx]/dowDurCnt[idx]))}`);return lines;}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{stepSize:1}}}}
       });
+
+      // Chart 3: Créneaux horaires
+      if(withStart.length){
+        appState.charts.timeSlots = new Chart(document.getElementById("chartTimeSlots"),{
+          data:{
+            labels:slots.map(s=>s.label),
+            datasets:[
+              {type:"bar",label:"Séances",data:slots.map(s=>s.count),backgroundColor:"rgba(59,130,246,.72)",borderRadius:6,yAxisID:"y",maxBarThickness:46},
+              {type:"line",label:"Tonnage moy. (kg)",data:slots.map(s=>s.count?Math.round(s.ton/s.count):null),borderColor:"#f59e0b",backgroundColor:"#f59e0b",borderWidth:2.5,tension:.25,pointRadius:4,yAxisID:"y1",spanGaps:true}
+            ]
+          },
+          options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{boxWidth:11,padding:10}},tooltip:{...ttStyle}},scales:{y:{beginAtZero:true,ticks:{stepSize:1},position:"left"},y1:{beginAtZero:true,position:"right",grid:{drawOnChartArea:false}}}}
+        });
+      }
+
+      // Chart 4: Durée des séances dans le temps
+      if(withDur.length){
+        appState.charts.durTrend = new Chart(document.getElementById("chartDurTrend"),{
+          type:"line",
+          data:{
+            labels:withDur.map(s=>shortFrDate(s.date)),
+            datasets:[
+              {label:"Durée (min)",data:withDur.map(s=>s.totalDuration),borderColor:"#8b5cf6",backgroundColor:"rgba(139,92,246,.16)",fill:true,tension:.28,borderWidth:2.5,pointRadius:4,pointHoverRadius:6},
+              {label:`Moyenne (${avgDurMin} min)`,data:withDur.map(()=>avgDurMin),borderColor:"rgba(148,163,184,.55)",borderDash:[5,5],borderWidth:1.5,pointRadius:0,fill:false}
+            ]
+          },
+          options:{responsive:true,maintainAspectRatio:false,onClick:(_,els)=>{if(els.length&&withDur[els[0].index]) jumpToDate(withDur[els[0].index].date);},plugins:{legend:{position:"bottom",labels:{boxWidth:11,padding:10}},tooltip:{...ttStyle,callbacks:{title:i=>{const s=withDur[i[0].dataIndex];return s?`${shortFrDate(s.date)} — ${s.session}`:"";},label:i=>i.datasetIndex===0?`Durée totale : ${formatDur(i.raw)} (${i.raw} min)`:`Moyenne : ${formatDur(i.raw)}`}}},scales:{y:{beginAtZero:true}}}
+        });
+      }
     }
 
     function openExercise(name){appState.selectedExercise=name;appState.progTab="exercise";switchView("progression");}
@@ -1561,7 +1826,7 @@
       const ans = prompt("Objectif de séances par semaine (ex : 4) :", String(cur));
       if (ans === null) return;
       const n = parseFloat(String(ans).replace(",", "."));
-      if (n > 0 && n <= 14) { localStorage.setItem("muscu_weekly_goal", String(n)); renderAgenda(); }
+      if (n > 0 && n <= 14) { localStorage.setItem("muscu_weekly_goal", String(n)); render(); }
     }
     function shiftMonth(delta){let m=appState.calMonth+delta,y=appState.calYear;if(m<0){m=11;y--;}if(m>11){m=0;y++;}appState.calMonth=m;appState.calYear=y;renderAgenda();}
     function renderAgenda() {

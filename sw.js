@@ -1,4 +1,4 @@
-const CACHE_NAME = "muscu-tracker-v32";
+const CACHE_NAME = "muscu-tracker-v33";
 const ASSETS = [
   "./",
   "./index.html",
@@ -36,7 +36,7 @@ self.addEventListener("fetch", event => {
     return;
   }
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-cache" })
       .then(response => {
         if (response && response.ok) {
           const clone = response.clone();
