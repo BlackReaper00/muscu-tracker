@@ -187,6 +187,40 @@
     .muscle-pill.sec {
       background: rgba(139, 92, 246, 0.16); color: #c4b5fd;
     }
+    .setup-pill {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+      margin: 0 0 8px; padding: 5px 10px; border-radius: 9px;
+      background: rgba(16, 185, 129, 0.11); border: 1px solid rgba(16, 185, 129, 0.34);
+      color: #a7f3d0; font-size: 11px; font-weight: 700; cursor: pointer; text-align: left;
+    }
+    .setup-pill:active { transform: scale(0.98); background: rgba(16, 185, 129, 0.2); }
+    .setup-pill-ico { flex-shrink: 0; font-size: 12px; }
+    .setup-pill-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .setup-pill-edit { opacity: 0.65; font-size: 11px; flex-shrink: 0; }
+    .mini-btn.setup-add { color: #93c5fd; border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.08); }
+
+    .setup-section { margin-bottom: 12px; }
+    .setup-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px; }
+    .setup-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 6px; }
+    .setup-chip {
+      padding: 10px 8px; border-radius: 10px; font-size: 13px; font-weight: 800;
+      background: var(--surface); border: 1px solid var(--border-strong); color: var(--muted);
+      cursor: pointer; text-align: center; transition: 0.15s;
+    }
+    .setup-chip.active {
+      background: var(--accent-soft); border-color: var(--accent); color: #dbeafe;
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+    }
+    .setup-preview {
+      margin: 10px 0 12px; padding: 9px 11px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 12px; font-weight: 700; color: #a7f3d0; min-height: 36px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .setup-preview.empty { color: var(--muted); font-weight: 600; }
+    .setup-actions { display: grid; grid-template-columns: 1fr 1.8fr; gap: 8px; }
+    .setup-actions .btn-secondary { padding: 12px 10px; font-size: 13px; color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+    .setup-actions .btn-primary { padding: 12px 10px; font-size: 14px; }
     .target-bar {
       font-size: 12px; line-height: 1.35; color: #dbeafe;
       background: rgba(59, 130, 246, 0.1); border-left: 3px solid var(--accent);
@@ -696,6 +730,66 @@
     </div>
   </div>
 
+  <!-- ===== MODAL RÉGLAGE EXERCICE (1.2.1 HALTÈRES & BARRE LIBRE) ===== -->
+  <div class="modal-bg hidden" id="setupModal" onclick="if(event.target===this) closeSetupModal()">
+    <div class="modal">
+      <div class="exo-top" style="margin-bottom:4px;">
+        <h2 id="setupModalTitle" style="font-size:16px;">📐 Réglage</h2>
+        <button class="icon-btn" style="width:30px; height:30px; font-size:13px;" onclick="closeSetupModal()">✕</button>
+      </div>
+      <p id="setupModalSub" style="margin-bottom:12px; font-size:12px;">Synchronisé automatiquement avec ton Google Sheet et toutes tes séances.</p>
+
+      <div class="setup-section">
+        <span class="label">Posture</span>
+        <div class="setup-grid-2">
+          <button type="button" class="setup-chip" id="setupPostBanc" onclick="selectSetupPosture('Banc')">🪑 Banc</button>
+          <button type="button" class="setup-chip" id="setupPostDebout" onclick="selectSetupPosture('Debout')">🧍 Debout</button>
+        </div>
+      </div>
+
+      <div id="setupBenchFields">
+        <div class="setup-section">
+          <span class="label">Inclinaison du dossier</span>
+          <div class="setup-grid-3" id="setupAngleGrid">
+            <button type="button" class="setup-chip" data-angle="0° Plat" onclick="selectSetupAngle('0° Plat')">0° Plat</button>
+            <button type="button" class="setup-chip" data-angle="30°" onclick="selectSetupAngle('30°')">30°</button>
+            <button type="button" class="setup-chip" data-angle="45°" onclick="selectSetupAngle('45°')">45°</button>
+            <button type="button" class="setup-chip" data-angle="60°" onclick="selectSetupAngle('60°')">60°</button>
+            <button type="button" class="setup-chip" data-angle="75°" onclick="selectSetupAngle('75°')">75°</button>
+            <button type="button" class="setup-chip" data-angle="90°" onclick="selectSetupAngle('90°')">90°</button>
+          </div>
+        </div>
+
+        <div class="setup-section">
+          <div class="setup-grid-2" style="margin-top:0;">
+            <div class="field">
+              <span class="label">Dossier (cran)</span>
+              <input type="text" inputmode="numeric" id="setupDossier" class="field-input" placeholder="ex: 5" maxlength="8" oninput="updateSetupPreview()">
+            </div>
+            <div class="field">
+              <span class="label">Assise (cran)</span>
+              <input type="text" inputmode="numeric" id="setupAssise" class="field-input" placeholder="ex: 2" maxlength="8" oninput="updateSetupPreview()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-section" style="margin-bottom:0;">
+        <div class="field">
+          <span class="label">Note courte (optionnelle)</span>
+          <input type="text" id="setupNote" class="field-input" placeholder="ex: Prise neutre, Unilatéral..." maxlength="45" oninput="updateSetupPreview()">
+        </div>
+      </div>
+
+      <div class="setup-preview empty" id="setupPreview">Aucun réglage sélectionné</div>
+
+      <div class="setup-actions">
+        <button type="button" class="btn-secondary" onclick="clearSetupModal()">Effacer</button>
+        <button type="button" class="btn-primary" id="setupSaveBtn" onclick="saveSetupModal()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbyvTpEZ-nhp_4-IY87UWUCG3qVRv-ECYiC3YwOXZU52nxqJO_zfJbYV1CdSLpH3fI7-/exec";
     const KEYS = {
@@ -706,10 +800,11 @@
       CARDIO_SEGS: "muscu_cardio_last_segs_v1",
       CACHE_DASH: "muscu_cache_dash_v5",
       QUEUE: "muscu_queue_v3",
-      RECENT_SENT: "muscu_recent_sent_v1"
+      RECENT_SENT: "muscu_recent_sent_v1",
+      SETUPS: "muscu_setups_v1"
     };
 
-    const APP_VERSION = "v37";
+    const APP_VERSION = "v38";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -972,6 +1067,9 @@
       if (req?.action === "saveCardio") {
         return `saveCardio|${p.date}|${p.activity}|${p.duration}|${p.speed}|${p.distance}|${p.incline}`;
       }
+      if (req?.action === "saveSetup") {
+        return `saveSetup|${String(p.name || "").toLowerCase()}|${String(p.setup || "")}`;
+      }
       return "";
     }
     function getRecentSentMap() {
@@ -1024,7 +1122,7 @@
       const el = document.getElementById("queueBanner");
       if (!q.length) { el.style.display = "none"; return; }
       el.style.display = "flex";
-      el.innerHTML = `<span>⏳ <b>${q.length}</b> séance(s) en attente d'envoi</span><div style="display:flex;gap:6px;"><button class="t-btn primary" ${isFlushingQueue ? "disabled" : ""} onclick="flushQueue()">${isFlushingQueue ? "Synchro..." : "Synchroniser"}</button><button class="t-btn" ${isFlushingQueue ? "disabled" : ""} onclick="clearQueueManual()" title="Vider la file">✕</button></div>`;
+      el.innerHTML = `<span>⏳ <b>${q.length}</b> élément(s) en attente d'envoi</span><div style="display:flex;gap:6px;"><button class="t-btn primary" ${isFlushingQueue ? "disabled" : ""} onclick="flushQueue()">${isFlushingQueue ? "Synchro..." : "Synchroniser"}</button><button class="t-btn" ${isFlushingQueue ? "disabled" : ""} onclick="clearQueueManual()" title="Vider la file">✕</button></div>`;
     }
     async function flushQueue() {
       if (isFlushingQueue) return;
@@ -1058,7 +1156,7 @@
         renderQueueBanner();
       }
       if (ok > 0) {
-        showToast(`✅ ${ok} séance(s) synchronisée(s) !`, "ok");
+        showToast(`✅ ${ok} élément(s) synchronisé(s) !`, "ok");
         state.statsLoaded = false;
         localStorage.removeItem(KEYS.CACHE_DASH);
       } else if (failed > 0) {
@@ -1103,10 +1201,252 @@
     }
     function clearDraft() { try { localStorage.removeItem(draftKey()); } catch {} }
 
+    // ===== RÉGLAGES EXERCICES (SOCLE OPTION B + 1.2.1 HALTÈRES & BARRE LIBRE) =====
+    const FREEWEIGHT_ANGLES = ["0° Plat", "30°", "45°", "60°", "75°", "90°"];
+    let setupModalCtx = { name: "", category: "", posture: "", angle: "" };
+
+    function getSetupMode(category) {
+      const c = String(category || "").toLowerCase();
+      if (c.includes("poids du corps")) return "none";
+      if (c.includes("halt") || c.includes("barre")) return "freeweight";
+      return "none";
+    }
+    function setupKey(name) { return String(name || "").trim().toLowerCase(); }
+    function getLocalSetups() {
+      try { return JSON.parse(localStorage.getItem(KEYS.SETUPS) || "{}"); } catch { return {}; }
+    }
+    function saveLocalSetup(name, setup) {
+      const k = setupKey(name);
+      if (!k) return;
+      const map = getLocalSetups();
+      if (setup) map[k] = setup;
+      else delete map[k];
+      try { localStorage.setItem(KEYS.SETUPS, JSON.stringify(map)); } catch {}
+    }
+    function hasPendingSetupQueue(name) {
+      const k = setupKey(name);
+      return getQueue().some(item => item?.action === "saveSetup" && setupKey(item?.payload?.name) === k);
+    }
+    function resolveExerciseSetup(ex, fromCache) {
+      const k = setupKey(ex?.name);
+      const localMap = getLocalSetups();
+      const serverHasField = ex && Object.prototype.hasOwnProperty.call(ex, "setup");
+      const serverVal = serverHasField ? String(ex.setup || "").trim() : "";
+      if (!fromCache && serverHasField && !hasPendingSetupQueue(ex.name)) {
+        saveLocalSetup(ex.name, serverVal);
+        return serverVal;
+      }
+      if (Object.prototype.hasOwnProperty.call(localMap, k)) return String(localMap[k] || "").trim();
+      return serverVal;
+    }
+    function getSetupIcon(setup) {
+      return /^debout\b/i.test(String(setup || "").trim()) ? "🧍" : "📐";
+    }
+
+    function parseFreeweightSetup(raw) {
+      const out = { posture: "", angle: "", dossier: "", assise: "", note: "" };
+      const str = String(raw || "").trim();
+      if (!str) return out;
+      const notes = [];
+      str.split(/\s*[•·]\s*/).map(p => p.trim()).filter(Boolean).forEach(part => {
+        if (/^debout$/i.test(part)) { out.posture = "Debout"; return; }
+        const mBench = part.match(/^banc(?:\s+(0°\s*plat|30°|45°|60°|75°|90°))?$/i);
+        if (mBench) {
+          out.posture = "Banc";
+          if (mBench[1]) {
+            const norm = mBench[1].replace(/\s+/g, " ").trim();
+            out.angle = /^0°/i.test(norm) ? "0° Plat" : norm;
+          }
+          return;
+        }
+        const mAngleOnly = part.match(/^(0°\s*plat|30°|45°|60°|75°|90°)$/i);
+        if (mAngleOnly) {
+          out.posture = out.posture || "Banc";
+          out.angle = /^0°/i.test(mAngleOnly[1]) ? "0° Plat" : mAngleOnly[1];
+          return;
+        }
+        const mDos = part.match(/^dossier\s+(.+)$/i);
+        if (mDos) { out.posture = out.posture || "Banc"; out.dossier = mDos[1].trim(); return; }
+        const mAss = part.match(/^assise\s+(.+)$/i);
+        if (mAss) { out.posture = out.posture || "Banc"; out.assise = mAss[1].trim(); return; }
+        notes.push(part);
+      });
+      out.note = notes.join(" • ");
+      return out;
+    }
+
+    function formatFreeweightSetup({ posture, angle, dossier, assise, note }) {
+      const p = String(posture || "").trim();
+      const a = String(angle || "").trim();
+      const d = String(dossier || "").trim();
+      const s = String(assise || "").trim();
+      const n = String(note || "").trim().replace(/\s*[•·]\s*/g, " - ");
+      const parts = [];
+      if (p === "Debout") {
+        parts.push("Debout");
+      } else if (p === "Banc" || a || d || s) {
+        parts.push(a ? `Banc ${a}` : "Banc");
+        if (d) parts.push(`Dossier ${d}`);
+        if (s) parts.push(`Assise ${s}`);
+      }
+      if (n) parts.push(n);
+      return parts.join(" • ");
+    }
+
+    function syncSetupModalUI() {
+      const isBanc = setupModalCtx.posture === "Banc";
+      const isDebout = setupModalCtx.posture === "Debout";
+      document.getElementById("setupPostBanc").classList.toggle("active", isBanc);
+      document.getElementById("setupPostDebout").classList.toggle("active", isDebout);
+      document.getElementById("setupBenchFields").classList.toggle("hidden", isDebout);
+      document.querySelectorAll("#setupAngleGrid .setup-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.angle === setupModalCtx.angle);
+      });
+      updateSetupPreview();
+    }
+
+    function getCurrentModalSetupString() {
+      const dossier = document.getElementById("setupDossier").value.trim();
+      const assise = document.getElementById("setupAssise").value.trim();
+      const note = document.getElementById("setupNote").value.trim();
+      const posture = setupModalCtx.posture || ((setupModalCtx.angle || dossier || assise) ? "Banc" : "");
+      return formatFreeweightSetup({
+        posture,
+        angle: posture === "Debout" ? "" : setupModalCtx.angle,
+        dossier: posture === "Debout" ? "" : dossier,
+        assise: posture === "Debout" ? "" : assise,
+        note
+      });
+    }
+
+    function updateSetupPreview() {
+      const str = getCurrentModalSetupString();
+      const el = document.getElementById("setupPreview");
+      if (!str) {
+        el.className = "setup-preview empty";
+        el.textContent = "Aucun réglage sélectionné";
+      } else {
+        el.className = "setup-preview";
+        el.textContent = `${getSetupIcon(str)} ${str}`;
+      }
+    }
+
+    function selectSetupPosture(posture) {
+      setupModalCtx.posture = (setupModalCtx.posture === posture) ? "" : posture;
+      syncSetupModalUI();
+    }
+
+    function selectSetupAngle(angle) {
+      setupModalCtx.angle = (setupModalCtx.angle === angle) ? "" : angle;
+      if (setupModalCtx.angle) setupModalCtx.posture = "Banc";
+      syncSetupModalUI();
+    }
+
+    function openSetupModal(kind, idx) {
+      const ex = getEx(kind, idx);
+      if (!ex || getSetupMode(ex.category) !== "freeweight") return;
+      const parsed = parseFreeweightSetup(ex.setup || "");
+      setupModalCtx = {
+        name: ex.name,
+        category: ex.category,
+        posture: parsed.posture || "Banc",
+        angle: parsed.angle || ""
+      };
+      if (!ex.setup && /élévations|curl/i.test(ex.name)) {
+        setupModalCtx.posture = "";
+      }
+      document.getElementById("setupModalTitle").textContent = `📐 ${ex.name}`;
+      document.getElementById("setupDossier").value = parsed.dossier;
+      document.getElementById("setupAssise").value = parsed.assise;
+      document.getElementById("setupNote").value = parsed.note;
+      syncSetupModalUI();
+      document.getElementById("setupModal").classList.remove("hidden");
+    }
+
+    function closeSetupModal() {
+      document.getElementById("setupModal").classList.add("hidden");
+    }
+
+    function clearSetupModal() {
+      setupModalCtx.posture = "";
+      setupModalCtx.angle = "";
+      document.getElementById("setupDossier").value = "";
+      document.getElementById("setupAssise").value = "";
+      document.getElementById("setupNote").value = "";
+      syncSetupModalUI();
+    }
+
+    function applySetupInMemoryAndCache(name, setup) {
+      const k = setupKey(name);
+      saveLocalSetup(name, setup);
+      state.exercises.forEach((ex, i) => {
+        if (setupKey(ex.name) === k) {
+          ex.setup = setup;
+          reRenderCard("main", i);
+        }
+      });
+      state.bonusSlots.forEach((b, i) => {
+        if (b.active && setupKey(b.name) === k) {
+          b.setup = setup;
+          reRenderCard("bonus", i);
+        }
+      });
+      [KEYS.CACHE_INIT, KEYS.CACHE_INIT + "_" + state.currentSession].forEach(ck => {
+        try {
+          const cached = JSON.parse(localStorage.getItem(ck) || "null");
+          if (!cached) return;
+          (cached.exercises || []).forEach(ex => { if (setupKey(ex.name) === k) ex.setup = setup; });
+          (cached.bonusSlots || []).forEach(b => { if (setupKey(b.name) === k) b.setup = setup; });
+          localStorage.setItem(ck, JSON.stringify(cached));
+        } catch {}
+      });
+      localStorage.removeItem(KEYS.CACHE_DASH);
+      state.statsLoaded = false;
+    }
+
+    function enqueueSetupSync(name, setup) {
+      const k = setupKey(name);
+      const q = getQueue().filter(item => !(item?.action === "saveSetup" && setupKey(item?.payload?.name) === k));
+      q.push({
+        action: "saveSetup",
+        payload: { requestId: `setup_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, name, setup }
+      });
+      saveQueue(q);
+    }
+
+    async function saveSetupModal() {
+      const name = setupModalCtx.name;
+      if (!name) return;
+      const setup = getCurrentModalSetupString();
+      const btn = document.getElementById("setupSaveBtn");
+      btn.disabled = true;
+      btn.textContent = "Synchro...";
+
+      applySetupInMemoryAndCache(name, setup);
+      closeSetupModal();
+
+      try {
+        await apiPost({ action: "saveSetup", payload: { name, setup } });
+        const k = setupKey(name);
+        const q = getQueue().filter(item => !(item?.action === "saveSetup" && setupKey(item?.payload?.name) === k));
+        if (q.length !== getQueue().length) saveQueue(q);
+        setNet("En ligne");
+        showToast(setup ? `📐 Réglage enregistré : ${setup}` : "🧹 Réglage effacé", "ok", 2500);
+      } catch (err) {
+        enqueueSetupSync(name, setup);
+        setNet("Hors-ligne", "warn");
+        showToast("💾 Réglage sauvé hors-ligne (synchro dès le retour du réseau)", "warn", 3500);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Enregistrer";
+      }
+    }
+
     // ===== INIT & SESSIONS =====
-    function normalizeExercises(arr) {
+    function normalizeExercises(arr, fromCache = false) {
       return (arr || []).map(ex => ({
         ...ex,
+        setup: resolveExerciseSetup(ex, fromCache),
         maxWeightNum: num(ex.maxLoad),
         best1RM: Number(ex.best1RM) || 0,
         prevParsed: parseFormat(ex.lastFormat),
@@ -1144,9 +1484,10 @@
         ).join("");
       }
       if (data.bonusOptions) state.bonusOptions = data.bonusOptions;
-      state.exercises = normalizeExercises(data.exercises);
+      state.exercises = normalizeExercises(data.exercises, fromCache);
       state.bonusSlots = (data.bonusSlots || []).map(b => ({
         ...b,
+        setup: b.active ? resolveExerciseSetup(b, fromCache) : "",
         maxWeightNum: num(b.maxLoad),
         best1RM: Number(b.best1RM) || 0,
         prevParsed: parseFormat(b.lastFormat),
@@ -1209,6 +1550,15 @@
         `;
       }).join("");
 
+      const setupMode = getSetupMode(ex.category);
+      const setupText = String(ex.setup || "").trim();
+      const setupBadgeHtml = (setupMode !== "none" && setupText)
+        ? `<button type="button" class="setup-pill" onclick="openSetupModal('${kind}',${idx})" title="Modifier le réglage"><span class="setup-pill-ico">${getSetupIcon(setupText)}</span><span class="setup-pill-txt">${esc(setupText)}</span><span class="setup-pill-edit">✎</span></button>`
+        : "";
+      const setupFooterBtn = (setupMode !== "none" && !setupText)
+        ? `<button class="mini-btn setup-add" onclick="openSetupModal('${kind}',${idx})">+ Réglage</button>`
+        : "";
+
       const cardContent = `
         <div class="exo-top">
           <div class="exo-name">${esc(ex.name)}</div>
@@ -1219,12 +1569,13 @@
           <span>Max <b>${esc(ex.maxLoad || "—")}</b></span>
           ${ex.best1RM ? `<span>• 1RM est. <b>${ex.best1RM} kg</b></span>` : ""}
         </div>
+        ${setupBadgeHtml}
         <div class="target-bar">${esc(ex.target)}</div>
         <div class="sets-header"><div>Sér.</div><div>Préc.</div><div>kg</div><div>Reps</div><div>OK</div></div>
         ${rows}
         <div class="exo-footer">
           <button class="mini-btn" onclick="prefillAll('${kind}',${idx})">↩ Reprendre</button>
-          <button class="mini-btn" onclick="copyFirstToAll('${kind}',${idx})">S1 → Toutes</button>
+          ${setupFooterBtn}
           <button class="mini-btn" onclick="addSet('${kind}',${idx})">+ Série</button>
           ${ex.sets.length > 3 ? `<button class="mini-btn danger" onclick="removeLastSet('${kind}',${idx})">−</button>` : ""}
         </div>
@@ -1313,14 +1664,6 @@
       reRenderCard(kind, idx);
     }
 
-    function copyFirstToAll(kind, idx) {
-      const ex = getEx(kind, idx);
-      const first = ex.sets[0];
-      if (!first) return;
-      ex.sets.forEach((s, i) => { if (i > 0) { s.w = first.w; s.r = first.r; } });
-      reRenderCard(kind, idx);
-    }
-
     function addSet(kind, idx) {
       const ex = getEx(kind, idx);
       const last = ex.sets[ex.sets.length - 1] || { w: "", r: "" };
@@ -1340,6 +1683,7 @@
         const data = await apiPost({ action: "setBonus", rowIndex, exerciseName });
         state.bonusSlots = (data.bonusSlots || []).map(b => ({
           ...b,
+          setup: b.active ? resolveExerciseSetup(b, false) : "",
           maxWeightNum: num(b.maxLoad),
           best1RM: Number(b.best1RM) || 0,
           prevParsed: parseFormat(b.lastFormat),

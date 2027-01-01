@@ -162,6 +162,7 @@
     .prog-name{font-weight:800;font-size:14px;color:var(--text);cursor:pointer;transition:color .15s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .prog-name:hover{color:#93c5fd;text-decoration:underline;text-underline-offset:3px}
     .prog-muscle-tag{font-size:11px;font-weight:600;color:var(--muted);background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.14);padding:2px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0}
+    .prog-setup-tag{font-size:11px;font-weight:700;color:#a7f3d0;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);padding:2px 8px;border-radius:999px;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
     .prog-center{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
     .prog-center .chip{min-width:118px;text-align:center}
     .prog-last-fmt{font-size:12px;font-weight:700;color:#cbd5e1;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -356,7 +357,8 @@
       <input type="hidden" id="exoRowIndex"><input type="hidden" id="exoOldName">
       <div class="form-field" id="exoSessionWrap"><label>Séance</label><select id="exoSession"></select></div>
       <div class="form-field"><label>Nom de l'exercice</label><input type="text" id="exoName" list="exoCatalogSuggestions" placeholder="ex: Développé Incliné (Haltères)" autocomplete="off" oninput="onExoNameInput(this.value)"><datalist id="exoCatalogSuggestions"></datalist></div>
-      <div class="form-field"><label>Catégorie (Matériel)</label><select id="exoCategory"></select></div>
+      <div class="form-field"><label>Catégorie (Matériel)</label><select id="exoCategory" onchange="syncExoSetupField()"></select></div>
+      <div class="form-field" id="exoSetupWrap"><label>Réglage (optionnel — synchronisé mobile & Sheet)</label><input type="text" id="exoSetup" placeholder="ex: Banc 75° • Dossier 5 • Assise 2" maxlength="80" autocomplete="off"></div>
       <div class="form-field"><label>Muscle principal (100 % des séries)</label><select id="exoMuscle" onchange="syncSecondaryPills()"></select></div>
       <div class="form-field"><label>Muscles secondaires (50 % — optionnel)</label><div class="sec-grid" id="exoSecGrid"></div></div>
       <label id="exoRenameWrap" class="hidden" style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);cursor:pointer;margin-top:4px;"><input type="checkbox" id="exoRenameHistory" checked>Propager le renommage dans tout l'historique & les autres séances</label>
@@ -2408,6 +2410,7 @@
                 <div class="prog-num">${isArchived?"📦":(idx+1)}</div>
                 <span class="prog-name" onclick="openProgExercise(${it.rowIndex})" title="Voir la progression de ${esc(it.name)}">${esc(it.name)}</span>
                 <span class="prog-muscle-tag">${esc(primaryMuscle)}</span>
+                ${it.setup ? `<span class="prog-setup-tag" title="Réglage : ${esc(it.setup)}">${/^debout\b/i.test(it.setup)?"🧍":"📐"} ${esc(it.setup)}</span>` : ""}
               </div>
               <div class="prog-center">
                 <span class="prog-last-fmt" title="${info.lastDate?"Dernière séance : "+esc(info.lastDate):"Aucune séance enregistrée"}">${info.compactLastHtml}</span>
@@ -2508,8 +2511,9 @@
     function renderSecondaryPills(){const primary=document.getElementById("exoMuscle").value;appState.modalSecondaries.delete(primary);const choices=getAllMuscleChoices().filter(m=>m!=="Autre");document.getElementById("exoSecGrid").innerHTML=choices.map((m,i)=>{const p=m===primary,c=!p&&appState.modalSecondaries.has(m);return `<span class="sec-pill ${c?"checked":""} ${p?"disabled":""}" onclick="toggleSecondaryPill(${i})">${c?"✓ ":"+ "}${esc(m)}</span>`;}).join("");}
     function toggleSecondaryPill(i){const m=getAllMuscleChoices().filter(x=>x!=="Autre")[i];if(!m||m===document.getElementById("exoMuscle").value) return;if(appState.modalSecondaries.has(m)) appState.modalSecondaries.delete(m);else appState.modalSecondaries.add(m);renderSecondaryPills();}
     function syncSecondaryPills(){renderSecondaryPills();}
-    function onExoNameInput(val){if(document.getElementById("exoRowIndex").value) return;const f=(appState.data?.program||[]).find(p=>p.name.toLowerCase()===String(val||"").trim().toLowerCase());if(!f) return;const pm=parseMuscles(f.muscleGroup);if(f.category) document.getElementById("exoCategory").value=f.category;document.getElementById("exoMuscle").value=pm.primary;appState.modalSecondaries=new Set(pm.secondary);renderSecondaryPills();}
-    function populateExoModalSelects(sess,cat,mStr){const sessions=appState.data?.sessions||[],prog=appState.data?.program||[],pm=parseMuscles(mStr),cats=[...new Set([...DEFAULT_CATEGORIES,...prog.map(p=>p.category).filter(Boolean)])],names=[...new Set(prog.map(p=>p.name))].sort((a,b)=>a.localeCompare(b,"fr"));document.getElementById("exoSession").innerHTML=sessions.map(s=>`<option value="${esc(s)}" ${s===sess?"selected":""}>${esc(s)}</option>`).join("");document.getElementById("exoCategory").innerHTML=cats.map(c=>`<option value="${esc(c)}" ${c===cat?"selected":""}>${esc(c)}</option>`).join("");document.getElementById("exoMuscle").innerHTML=getAllMuscleChoices().map(m=>`<option value="${esc(m)}" ${m===pm.primary?"selected":""}>${esc(m)}</option>`).join("");document.getElementById("exoCatalogSuggestions").innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join("");appState.modalSecondaries=new Set(pm.secondary);renderSecondaryPills();}
+    function syncExoSetupField(){const cat=String(document.getElementById("exoCategory")?.value||"").toLowerCase();const hide=cat.includes("poids du corps");document.getElementById("exoSetupWrap")?.classList.toggle("hidden",hide);}
+    function onExoNameInput(val){if(document.getElementById("exoRowIndex").value) return;const f=(appState.data?.program||[]).find(p=>p.name.toLowerCase()===String(val||"").trim().toLowerCase());if(!f) return;const pm=parseMuscles(f.muscleGroup);if(f.category) document.getElementById("exoCategory").value=f.category;document.getElementById("exoMuscle").value=pm.primary;appState.modalSecondaries=new Set(pm.secondary);const setupEl=document.getElementById("exoSetup");if(setupEl&&!setupEl.value.trim()&&f.setup) setupEl.value=f.setup;syncExoSetupField();renderSecondaryPills();}
+    function populateExoModalSelects(sess,cat,mStr){const sessions=appState.data?.sessions||[],prog=appState.data?.program||[],pm=parseMuscles(mStr),cats=[...new Set([...DEFAULT_CATEGORIES,...prog.map(p=>p.category).filter(Boolean)])],names=[...new Set(prog.map(p=>p.name))].sort((a,b)=>a.localeCompare(b,"fr"));document.getElementById("exoSession").innerHTML=sessions.map(s=>`<option value="${esc(s)}" ${s===sess?"selected":""}>${esc(s)}</option>`).join("");document.getElementById("exoCategory").innerHTML=cats.map(c=>`<option value="${esc(c)}" ${c===cat?"selected":""}>${esc(c)}</option>`).join("");document.getElementById("exoMuscle").innerHTML=getAllMuscleChoices().map(m=>`<option value="${esc(m)}" ${m===pm.primary?"selected":""}>${esc(m)}</option>`).join("");document.getElementById("exoCatalogSuggestions").innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join("");appState.modalSecondaries=new Set(pm.secondary);syncExoSetupField();renderSecondaryPills();}
     function openAddExerciseModal(){
       const defaultSess=appState.progSession===ALL_SESSIONS_KEY?(appState.data?.sessions?.[0]||""):appState.progSession;
       document.getElementById("exoModalTitle").textContent="➕ Nouvel exercice";
@@ -2517,6 +2521,7 @@
       document.getElementById("exoRowIndex").value="";
       document.getElementById("exoOldName").value="";
       document.getElementById("exoName").value="";
+      document.getElementById("exoSetup").value="";
       document.getElementById("exoSessionWrap").classList.remove("hidden");
       document.getElementById("exoRenameWrap").classList.add("hidden");
       populateExoModalSelects(defaultSess,"Machine guidée","Pectoraux");
@@ -2530,6 +2535,7 @@
       document.getElementById("exoRowIndex").value=String(it.rowIndex);
       document.getElementById("exoOldName").value=it.name;
       document.getElementById("exoName").value=it.name;
+      document.getElementById("exoSetup").value=it.setup||"";
       document.getElementById("exoSessionWrap").classList.add("hidden");
       document.getElementById("exoRenameWrap").classList.remove("hidden");
       document.getElementById("exoRenameHistory").checked=true;
@@ -2548,15 +2554,16 @@
       const category=document.getElementById("exoCategory").value;
       const primary=document.getElementById("exoMuscle").value;
       const muscleGroup=[primary,...[...appState.modalSecondaries].filter(m=>m!==primary)].join(", ");
+      const setup=category.toLowerCase().includes("poids du corps")?"":document.getElementById("exoSetup").value.trim();
       const renameHistory=document.getElementById("exoRenameHistory").checked;
       if(!name){showDashToast("Indique un nom d'exercice.",true);return;}
       const btn=document.getElementById("exoSaveBtn");btn.disabled=true;btn.textContent="Enregistrement...";
       try{
         if(row){
-          await apiPostDash("updateExercise",{rowIndex:Number(row),session,oldName,name,category,muscleGroup,renameHistory});
+          await apiPostDash("updateExercise",{rowIndex:Number(row),session,oldName,name,category,muscleGroup,setup,renameHistory});
           showDashToast(`✅ « ${name} » mis à jour !`);
         }else{
-          await apiPostDash("addExercise",{session,name,category,muscleGroup});
+          await apiPostDash("addExercise",{session,name,category,muscleGroup,setup});
           if(appState.progSession!==ALL_SESSIONS_KEY) appState.progSession=session;
           showDashToast(`✅ « ${name} » ajouté !`);
         }
