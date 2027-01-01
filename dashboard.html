@@ -185,6 +185,36 @@
     .cmp-stat b{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
     .mini-prog-track{height:6px;background:rgba(148,163,184,.14);border-radius:999px;overflow:hidden;margin-top:5px;max-width:160px}
     .mini-prog-fill{height:100%;border-radius:999px;transition:width .25s ease}
+
+    /* ===== CORPS HUMAIN 3D (PC UNIQUEMENT) ===== */
+    .body3d-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(330px,1fr);gap:18px;align-items:stretch}
+    .body3d-stage-card{display:flex;flex-direction:column;padding:16px 18px;margin-bottom:0;background:linear-gradient(180deg,rgba(15,23,42,.98),rgba(8,13,25,.98));border:1px solid rgba(148,163,184,.2)}
+    .body3d-stage{position:relative;width:100%;height:520px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(30,58,138,.22),rgba(7,11,20,.96) 72%);border:1px solid var(--border);cursor:grab;user-select:none}
+    .body3d-stage:active{cursor:grabbing}
+    .body3d-stage canvas{display:block;width:100%;height:100%}
+    .body3d-overlay-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;z-index:5}
+    .body3d-legend{display:flex;flex-wrap:wrap;gap:6px;max-width:68%;pointer-events:auto}
+    .body3d-leg-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(9,13,22,.78);backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,.18);color:#cbd5e1}
+    .body3d-leg-dot{width:8px;height:8px;border-radius:999px;flex-shrink:0}
+    .body3d-cam-btns{display:flex;gap:5px;pointer-events:auto}
+    .body3d-cam-btn{background:rgba(9,13,22,.82);backdrop-filter:blur(8px);border:1px solid var(--border-strong);color:var(--text);border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;transition:.15s}
+    .body3d-cam-btn:hover{background:var(--card-elev);border-color:var(--accent)}
+    .body3d-hint{position:absolute;bottom:10px;left:12px;font-size:11px;color:var(--muted);background:rgba(9,13,22,.72);padding:4px 9px;border-radius:8px;border:1px solid rgba(148,163,184,.14);pointer-events:none;z-index:5}
+    .body3d-tooltip{position:absolute;z-index:10;pointer-events:none;padding:7px 11px;border-radius:9px;background:rgba(7,11,20,.94);border:1px solid rgba(148,163,184,.32);box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;transform:translate(12px,-50%)}
+    .body3d-tooltip span{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:1px}
+    .body3d-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13px;z-index:4;pointer-events:none}
+    .body3d-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+    .body3d-mpill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--sidebar);border:1px solid var(--border);color:#cbd5e1;cursor:pointer;transition:.15s}
+    .body3d-mpill:hover{border-color:var(--border-strong);background:var(--card-elev);color:var(--text)}
+    .body3d-mpill.active{border-color:var(--accent);background:var(--accent-soft);color:#dbeafe;box-shadow:0 0 0 1px rgba(59,130,246,.35)}
+    .body3d-info-card{display:flex;flex-direction:column;margin-bottom:0}
+    .body3d-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+    .body3d-kpi{background:var(--sidebar);border:1px solid var(--border);border-radius:11px;padding:10px 12px}
+    .body3d-kpi span{display:block;font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+    .body3d-kpi b{display:block;font-size:17px;font-weight:900;margin-top:3px;font-variant-numeric:tabular-nums}
+    .body3d-kpi small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+    .body3d-ex-list{display:flex;flex-direction:column;gap:7px;max-height:360px;overflow-y:auto;padding-right:2px}
+    @media(max-width:1050px){.body3d-layout{grid-template-columns:1fr}.body3d-stage{height:440px}}
     .prog-center{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
     .prog-center .chip{min-width:118px;text-align:center}
     .prog-last-fmt{font-size:12px;font-weight:700;color:#cbd5e1;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -514,6 +544,7 @@
       recordsStatusFilter: "all", recordsSessionFilter: "all", recordsSort: "priority",
       muscleIncludeSec: localStorage.getItem(KEYS.MUSCLE_SEC) !== "0",
       muscleMetric: localStorage.getItem(KEYS.MUSCLE_METRIC) === "tonnage" ? "tonnage" : "sets",
+      muscleTab: "3d", body3dMode: "volume", body3dSession: "", body3dSelectedMuscle: "Pectoraux",
       expandedMuscle: null, lastMuscleList: [],
       showArchived:false, calYear:nowD.getFullYear(), calMonth:nowD.getMonth(),
       selectedDate:null, agendaTab:"calendar", compareExercise:"", progCmpMode:"last2",
@@ -595,7 +626,7 @@
       if(/⚠️|⏸️/.test(raw)||t.includes("palier")||t.includes("stagnation")||t.includes("stable")||t.includes("incomplet")) return "warn";
       return "other";
     }
-    function destroyCharts() { Object.values(appState.charts).forEach(c=>{try{c.destroy();}catch{}}); appState.charts={}; }
+    function destroyCharts() { Object.values(appState.charts).forEach(c=>{try{c.destroy();}catch{}}); appState.charts={}; if (typeof destroyBody3D === "function") destroyBody3D(); }
 
     function getScopeInfo() {
       const y=appState.scopeYear, m=appState.scopeMonth;
@@ -2357,16 +2388,717 @@
 
     function setMuscleIncludeSec(flag){appState.muscleIncludeSec=flag;localStorage.setItem(KEYS.MUSCLE_SEC,flag?"1":"0");renderMuscles();}
     function setMuscleMetric(m){appState.muscleMetric=m==="tonnage"?"tonnage":"sets";localStorage.setItem(KEYS.MUSCLE_METRIC,appState.muscleMetric);renderMuscles();}
+    function setMuscleTab(tab){destroyCharts();appState.muscleTab=tab==="radar"?"radar":"3d";renderMuscles();}
+    function setBody3DMode(mode){appState.body3dMode=["volume","recovery","session"].includes(mode)?mode:"volume";renderMuscles();}
+    function setBody3DSession(sess){appState.body3dSession=sess;renderMuscles();}
     function toggleMuscleDetail(idx){const m=appState.lastMuscleList[idx];if(!m) return;appState.expandedMuscle=appState.expandedMuscle===m?null:m;renderMuscles();}
 
+    // ===== CORPS HUMAIN 3D INTERACTIF (THREE.JS — PC UNIQUEMENT) =====
+    const BODY3D_MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Avant-bras","Abdos","Quadriceps","Ischios","Fessiers","Adducteurs","Mollets"];
+    const BODY3D_BACK_MUSCLES = new Set(["Dos","Triceps","Fessiers","Ischios","Mollets"]);
+    let threeLoadPromise = null;
+    let body3dCtrl = null;
+
+    function ensureThreeLoaded() {
+      if (window.THREE) return Promise.resolve(window.THREE);
+      if (threeLoadPromise) return threeLoadPromise;
+      const loadScript = url => new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = url;
+        s.async = true;
+        s.onload = () => window.THREE ? resolve(window.THREE) : reject(new Error("THREE indisponible"));
+        s.onerror = () => reject(new Error("Échec chargement " + url));
+        document.head.appendChild(s);
+      });
+      threeLoadPromise = loadScript("https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js")
+        .catch(() => loadScript("https://unpkg.com/three@0.147.0/build/three.min.js"))
+        .catch(err => { threeLoadPromise = null; throw err; });
+      return threeLoadPromise;
+    }
+
+    function destroyBody3D() {
+      if (!body3dCtrl) return;
+      try {
+        if (body3dCtrl.rafId) cancelAnimationFrame(body3dCtrl.rafId);
+        if (body3dCtrl.resizeObs) body3dCtrl.resizeObs.disconnect();
+        if (body3dCtrl.cleanupEvents) body3dCtrl.cleanupEvents();
+        if (body3dCtrl.scene) {
+          body3dCtrl.scene.traverse(obj => {
+            if (obj.geometry) obj.geometry.dispose();
+            if (obj.material) {
+              if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+              else obj.material.dispose();
+            }
+          });
+        }
+        if (body3dCtrl.renderer) {
+          body3dCtrl.renderer.dispose();
+          body3dCtrl.renderer.domElement?.remove();
+        }
+      } catch {}
+      body3dCtrl = null;
+    }
+
+    function computeMuscleWeeksSpan(scopeInfo, hist) {
+      const now = new Date();
+      if (scopeInfo.mode === "month") {
+        const isCur = appState.scopeYear === now.getFullYear() && appState.scopeMonth === now.getMonth();
+        const daysInM = new Date(appState.scopeYear, appState.scopeMonth + 1, 0).getDate();
+        return (isCur ? Math.max(7, now.getDate()) : daysInM) / 7;
+      }
+      if (scopeInfo.mode === "year" && appState.scopeYear === now.getFullYear()) {
+        const jan1 = new Date(now.getFullYear(), 0, 1);
+        const daysElap = Math.floor((now - jan1) / 86400000) + 1;
+        return Math.max(7, daysElap) / 7;
+      }
+      if (hist.length > 1) {
+        return Math.max(1, (parseIso(hist[0].date) - parseIso(hist[hist.length - 1].date)) / (7 * 86400000));
+      }
+      return 1;
+    }
+
+    function computeBody3DDataset(scopeInfo) {
+      const hist = filteredHistory();
+      const allHist = appState.data?.history || [];
+      const prog = (appState.data?.program || []).filter(p => !p.archived);
+      const includeSec = appState.muscleIncludeSec;
+      const weeksSpan = computeMuscleWeeksSpan(scopeInfo, hist);
+      const todayMid = new Date(); todayMid.setHours(0, 0, 0, 0);
+      const daysSince = iso => iso ? Math.max(0, Math.round((todayMid - parseIso(iso)) / 86400000)) : null;
+
+      // Index des dernières perfs / 1RM par exercice (sur tout l'historique)
+      const { histByEx } = buildProgramHistoryIndex();
+      const exPerfMap = {};
+      Object.entries(histByEx).forEach(([k, rowsAsc]) => {
+        if (!rowsAsc.length) return;
+        const latest = rowsAsc[rowsAsc.length - 1];
+        const m = computeSessionMath(latest);
+        exPerfMap[k] = { latestDate: latest.date, format: latest.format, e1RMReal: m.e1RMReal, dominantLoad: m.dominantLoad };
+      });
+
+      const data = {};
+      BODY3D_MUSCLES.forEach(m => {
+        data[m] = {
+          muscle: m, dirSets: 0, indSets: 0, totSets: 0, perWk: 0, totTon: 0,
+          lastDateDirect: "", lastDateAny: "", daysSinceDirect: null, daysSinceAny: null,
+          exercises: {}, sessionPrimary: [], sessionSecondary: []
+        };
+      });
+
+      // 1. Volume sur la période filtrée
+      hist.forEach(h => {
+        const sc = h.sets?.length || 0, ton = Number(h.tonnage) || 0;
+        const { primary, secondary } = parseMuscles(h.muscleGroup);
+        if (data[primary]) {
+          data[primary].dirSets += sc;
+          data[primary].totTon += ton;
+          const ek = `P|${h.exercise.toLowerCase()}`;
+          if (!data[primary].exercises[ek]) data[primary].exercises[ek] = { name: h.exercise, role: "Principal", sets: 0, ton: 0 };
+          data[primary].exercises[ek].sets += sc;
+          data[primary].exercises[ek].ton += ton;
+        }
+        if (includeSec) {
+          secondary.forEach(sec => {
+            if (!data[sec]) return;
+            data[sec].indSets += sc * 0.5;
+            data[sec].totTon += ton * 0.5;
+            const ek = `S|${h.exercise.toLowerCase()}`;
+            if (!data[sec].exercises[ek]) data[sec].exercises[ek] = { name: h.exercise, role: "Secondaire (50 %)", sets: 0, ton: 0 };
+            data[sec].exercises[ek].sets += sc * 0.5;
+            data[sec].exercises[ek].ton += ton * 0.5;
+          });
+        }
+      });
+
+      // 2. Récupération / fraîcheur temps réel (tout l'historique)
+      allHist.forEach(h => {
+        if (!h.date) return;
+        const { primary, secondary } = parseMuscles(h.muscleGroup);
+        if (data[primary]) {
+          if (!data[primary].lastDateDirect || h.date > data[primary].lastDateDirect) data[primary].lastDateDirect = h.date;
+          if (!data[primary].lastDateAny || h.date > data[primary].lastDateAny) data[primary].lastDateAny = h.date;
+        }
+        secondary.forEach(sec => {
+          if (!data[sec]) return;
+          if (!data[sec].lastDateAny || h.date > data[sec].lastDateAny) data[sec].lastDateAny = h.date;
+        });
+      });
+
+      // 3. Exercices actifs du programme + simulation par séance
+      const sessions = appState.data?.sessions || [];
+      if (!appState.body3dSession || !sessions.includes(appState.body3dSession)) {
+        appState.body3dSession = sessions[0] || "";
+      }
+      const simSession = appState.body3dSession;
+
+      prog.forEach(p => {
+        const { primary, secondary } = parseMuscles(p.muscleGroup);
+        if (data[primary]) {
+          const ek = `P|${p.name.toLowerCase()}`;
+          if (!data[primary].exercises[ek]) data[primary].exercises[ek] = { name: p.name, role: "Principal", sets: 0, ton: 0 };
+          if (p.session === simSession && !data[primary].sessionPrimary.includes(p.name)) {
+            data[primary].sessionPrimary.push(p.name);
+          }
+        }
+        secondary.forEach(sec => {
+          if (!data[sec]) return;
+          const ek = `S|${p.name.toLowerCase()}`;
+          if (!data[sec].exercises[ek]) data[sec].exercises[ek] = { name: p.name, role: "Secondaire (50 %)", sets: 0, ton: 0 };
+          if (p.session === simSession && !data[sec].sessionSecondary.includes(p.name)) {
+            data[sec].sessionSecondary.push(p.name);
+          }
+        });
+      });
+
+      // 4. Couleurs & statuts selon le mode actif
+      const mode = appState.body3dMode;
+      BODY3D_MUSCLES.forEach(m => {
+        const d = data[m];
+        d.totSets = d.dirSets + (includeSec ? d.indSets : 0);
+        d.perWk = d.totSets / weeksSpan;
+        d.daysSinceDirect = daysSince(d.lastDateDirect);
+        d.daysSinceAny = daysSince(d.lastDateAny);
+        d.exList = Object.values(d.exercises).map(ex => ({
+          ...ex,
+          perf: exPerfMap[ex.name.toLowerCase()] || null
+        })).sort((a, b) => (a.role === "Principal" ? 0 : 1) - (b.role === "Principal" ? 0 : 1) || b.sets - a.sets || a.name.localeCompare(b.name, "fr"));
+
+        if (mode === "recovery") {
+          const refDays = d.daysSinceDirect !== null ? d.daysSinceDirect : d.daysSinceAny;
+          if (refDays === null) {
+            d.colorHex = "#334155"; d.statusLabel = "Jamais travaillé"; d.chipCls = ""; d.hoverSub = "Aucune séance enregistrée";
+          } else if (refDays <= 1) {
+            d.colorHex = "#f43f5e"; d.statusLabel = `En récup (J+${refDays})`; d.chipCls = "down"; d.hoverSub = `Travaillé il y a ${refDays} j • Repos conseillé`;
+          } else if (refDays === 2) {
+            d.colorHex = "#f59e0b"; d.statusLabel = "Récup en cours (J+2)"; d.chipCls = "warn"; d.hoverSub = "Travaillé il y a 2 j";
+          } else if (refDays <= 6) {
+            d.colorHex = "#10b981"; d.statusLabel = `Frais & prêt (J+${refDays})`; d.chipCls = "up"; d.hoverSub = `Prêt à attaquer (J+${refDays})`;
+          } else {
+            d.colorHex = "#38bdf8"; d.statusLabel = `Refroidi (J+${refDays})`; d.chipCls = "blue"; d.hoverSub = `Non travaillé depuis ${refDays} j`;
+          }
+        } else if (mode === "session") {
+          if (d.sessionPrimary.length > 0) {
+            d.colorHex = d.sessionPrimary.length >= 2 ? "#10b981" : "#34d399";
+            d.statusLabel = `Principal (${d.sessionPrimary.length} exo${d.sessionPrimary.length > 1 ? "s" : ""})`;
+            d.chipCls = "up";
+            d.hoverSub = `Principal : ${d.sessionPrimary.slice(0, 2).join(", ")}`;
+          } else if (d.sessionSecondary.length > 0) {
+            d.colorHex = "#8b5cf6";
+            d.statusLabel = `Secondaire (${d.sessionSecondary.length} exo${d.sessionSecondary.length > 1 ? "s" : ""})`;
+            d.chipCls = "blue";
+            d.hoverSub = `Secondaire (50 %) : ${d.sessionSecondary.slice(0, 2).join(", ")}`;
+          } else {
+            d.colorHex = "#1e293b";
+            d.statusLabel = "Non ciblé";
+            d.chipCls = "";
+            d.hoverSub = "Au repos sur cette séance";
+          }
+        } else {
+          if (d.totSets <= 0) {
+            d.colorHex = "#334155"; d.statusLabel = "Non travaillé"; d.chipCls = ""; d.hoverSub = "0 série sur la période";
+          } else if (d.perWk > 20) {
+            d.colorHex = "#8b5cf6"; d.statusLabel = "Volume élevé"; d.chipCls = "blue"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • ${formatNum(d.totSets)} sér.`;
+          } else if (d.perWk >= 10) {
+            d.colorHex = "#10b981"; d.statusLabel = "Zone optimale"; d.chipCls = "up"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • Optimal`;
+          } else if (d.perWk >= 6) {
+            d.colorHex = "#3b82f6"; d.statusLabel = "Maintien"; d.chipCls = "blue"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • Maintien`;
+          } else {
+            d.colorHex = "#f59e0b"; d.statusLabel = "À renforcer"; d.chipCls = "warn"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • Sous-entraîné`;
+          }
+        }
+      });
+
+      return { data, weeksSpan, simSession };
+    }
+
+    function buildAthleticMannequin(THREE) {
+      const root = new THREE.Group();
+      const baseMat = new THREE.MeshStandardMaterial({ color: 0x1b263b, roughness: 0.62, metalness: 0.22 });
+      const jointMat = new THREE.MeshStandardMaterial({ color: 0x131c2e, roughness: 0.55, metalness: 0.28 });
+
+      const addBase = (geo, pos, rot = [0,0,0], scale = [1,1,1], mat = baseMat) => {
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(pos[0], pos[1], pos[2]);
+        mesh.rotation.set(rot[0], rot[1], rot[2]);
+        mesh.scale.set(scale[0], scale[1], scale[2]);
+        root.add(mesh);
+        return mesh;
+      };
+      const addBaseSym = (geo, pos, rot = [0,0,0], scale = [1,1,1], mat = baseMat) => {
+        addBase(geo, pos, rot, scale, mat);
+        if (pos[0] !== 0) addBase(geo, [-pos[0], pos[1], pos[2]], [rot[0], -rot[1], -rot[2]], scale, mat);
+      };
+
+      // Tête, cou, torse V-taper sculpté (LatheGeometry), bassin, membres & pieds
+      addBase(new THREE.SphereGeometry(0.165, 24, 20), [0, 1.54, 0.01], [0, 0, 0], [0.92, 1.12, 1.0]);
+      addBase(new THREE.CylinderGeometry(0.078, 0.095, 0.19, 18), [0, 1.32, -0.01]);
+      const torsoPts = [
+        new THREE.Vector2(0.001, 0.00), new THREE.Vector2(0.24, 0.04),
+        new THREE.Vector2(0.25, 0.18),  new THREE.Vector2(0.215, 0.42),
+        new THREE.Vector2(0.245, 0.66), new THREE.Vector2(0.32, 0.94),
+        new THREE.Vector2(0.34, 1.10),  new THREE.Vector2(0.22, 1.22),
+        new THREE.Vector2(0.09, 1.26),  new THREE.Vector2(0.001, 1.26)
+      ];
+      addBase(new THREE.LatheGeometry(torsoPts, 28), [0, 0.02, -0.01], [0, 0, 0], [1.06, 1.0, 0.54]);
+      addBase(new THREE.SphereGeometry(0.26, 22, 16), [0, -0.02, -0.01], [0, 0, 0], [1.02, 0.62, 0.62], jointMat);
+
+      // Bras, coudes, avant-bras, mains
+      addBaseSym(new THREE.CylinderGeometry(0.088, 0.072, 0.50, 16), [0.47, 0.78, -0.01], [0, 0, -0.11]);
+      addBaseSym(new THREE.SphereGeometry(0.075, 14, 12), [0.51, 0.52, -0.01], [0, 0, 0], [1, 1, 1], jointMat);
+      addBaseSym(new THREE.CylinderGeometry(0.07, 0.048, 0.46, 16), [0.55, 0.28, 0.01], [0.06, 0, -0.09]);
+      addBaseSym(new THREE.SphereGeometry(0.055, 14, 12), [0.58, 0.00, 0.03], [0, 0, -0.08], [0.75, 1.45, 0.55], jointMat);
+
+      // Cuisses, genoux, tibias, chevilles, pieds
+      addBaseSym(new THREE.CylinderGeometry(0.14, 0.095, 0.72, 18), [0.19, -0.46, -0.01], [0, 0, 0.03]);
+      addBaseSym(new THREE.SphereGeometry(0.094, 16, 14), [0.19, -0.84, 0.01], [0, 0, 0], [1, 0.92, 0.98], jointMat);
+      addBaseSym(new THREE.CylinderGeometry(0.088, 0.062, 0.72, 18), [0.19, -1.24, -0.01]);
+      addBaseSym(new THREE.SphereGeometry(0.075, 14, 12), [0.19, -1.62, 0.07], [0, 0, 0], [0.95, 0.55, 1.85], jointMat);
+
+      // Socle studio discret sous les pieds
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.68, 0.012, 12, 64),
+        new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.42 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = -1.66;
+      root.add(ring);
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.67, 48),
+        new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.28 })
+      );
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.y = -1.665;
+      root.add(disc);
+
+      // 12 groupes musculaires sculptés et cliquables
+      const muscleMaterials = {};
+      const muscleMeshes = [];
+      const getMat = name => {
+        if (!muscleMaterials[name]) {
+          muscleMaterials[name] = new THREE.MeshStandardMaterial({
+            color: 0x334155, roughness: 0.36, metalness: 0.16, emissive: new THREE.Color(0x000000), emissiveIntensity: 0
+          });
+        }
+        return muscleMaterials[name];
+      };
+      const addMusclePart = (name, geo, pos, rot = [0,0,0], scale = [1,1,1], sym = true) => {
+        const mat = getMat(name);
+        const makeOne = (p, r) => {
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(p[0], p[1], p[2]);
+          mesh.rotation.set(r[0], r[1], r[2]);
+          mesh.scale.set(scale[0], scale[1], scale[2]);
+          mesh.userData.muscle = name;
+          root.add(mesh);
+          muscleMeshes.push(mesh);
+        };
+        makeOne(pos, rot);
+        if (sym && pos[0] !== 0) makeOne([-pos[0], pos[1], pos[2]], [rot[0], -rot[1], -rot[2]]);
+      };
+
+      const sph = new THREE.SphereGeometry(1, 20, 16);
+
+      // 1. Pectoraux (avant poitrine)
+      addMusclePart("Pectoraux", sph, [0.165, 0.99, 0.14], [0.08, 0.22, -0.06], [0.165, 0.135, 0.085]);
+      addMusclePart("Pectoraux", sph, [0.145, 0.89, 0.155], [0.15, 0.18, 0.08], [0.155, 0.085, 0.075]);
+
+      // 2. Épaules (Deltoïdes : antérieur + latéral + postérieur)
+      addMusclePart("Épaules", sph, [0.405, 1.07, 0.02], [0, 0, -0.25], [0.115, 0.14, 0.115]);
+      addMusclePart("Épaules", sph, [0.37, 1.07, 0.09], [0.15, 0.25, -0.15], [0.09, 0.11, 0.08]);
+      addMusclePart("Épaules", sph, [0.37, 1.06, -0.08], [-0.12, -0.25, -0.15], [0.09, 0.11, 0.085]);
+
+      // 3. Dos (Trapèzes + Dorsaux V-taper + Lombaires/Milieu dos)
+      addMusclePart("Dos", sph, [0.15, 1.21, -0.075], [-0.15, 0, -0.48], [0.15, 0.085, 0.075]);
+      addMusclePart("Dos", sph, [0.145, 1.02, -0.145], [0.06, -0.16, 0.12], [0.155, 0.145, 0.08]);
+      addMusclePart("Dos", sph, [0.22, 0.81, -0.12], [0.1, -0.32, 0.26], [0.145, 0.22, 0.085]);
+      addMusclePart("Dos", sph, [0.095, 0.54, -0.13], [0, 0, 0.05], [0.085, 0.18, 0.065]);
+
+      // 4. Abdos (6-pack + obliques)
+      addMusclePart("Abdos", sph, [0.075, 0.72, 0.162], [0, 0.1, 0], [0.072, 0.068, 0.045]);
+      addMusclePart("Abdos", sph, [0.072, 0.58, 0.168], [0, 0.1, 0], [0.068, 0.065, 0.045]);
+      addMusclePart("Abdos", sph, [0.064, 0.43, 0.162], [0.08, 0.1, 0], [0.064, 0.082, 0.042]);
+      addMusclePart("Abdos", sph, [0.195, 0.53, 0.085], [0, 0.55, 0.1], [0.075, 0.165, 0.055]);
+
+      // 5. Biceps (avant bras supérieur)
+      addMusclePart("Biceps", sph, [0.465, 0.76, 0.055], [0.05, 0.15, -0.12], [0.078, 0.19, 0.072]);
+
+      // 6. Triceps (arrière bras supérieur)
+      addMusclePart("Triceps", sph, [0.48, 0.77, -0.065], [-0.06, -0.15, -0.12], [0.082, 0.20, 0.076]);
+
+      // 7. Avant-bras
+      addMusclePart("Avant-bras", sph, [0.545, 0.34, 0.015], [0.08, 0, -0.10], [0.072, 0.20, 0.068]);
+
+      // 8. Fessiers
+      addMusclePart("Fessiers", sph, [0.145, -0.04, -0.135], [-0.08, -0.18, 0], [0.15, 0.185, 0.115]);
+
+      // 9. Quadriceps (avant cuisse : droit fémoral + vaste externe + vaste interne)
+      addMusclePart("Quadriceps", sph, [0.21, -0.45, 0.095], [0.04, 0.1, 0.03], [0.105, 0.31, 0.09]);
+      addMusclePart("Quadriceps", sph, [0.275, -0.42, 0.02], [0, 0.2, 0.08], [0.08, 0.27, 0.085]);
+      addMusclePart("Quadriceps", sph, [0.145, -0.60, 0.08], [0, -0.1, -0.08], [0.075, 0.16, 0.075]);
+
+      // 10. Adducteurs (intérieur cuisse)
+      addMusclePart("Adducteurs", sph, [0.095, -0.37, 0.005], [0, 0, -0.12], [0.078, 0.23, 0.088]);
+
+      // 11. Ischios (arrière cuisse)
+      addMusclePart("Ischios", sph, [0.20, -0.48, -0.095], [-0.05, -0.1, 0.02], [0.102, 0.30, 0.088]);
+
+      // 12. Mollets (arrière jambe)
+      addMusclePart("Mollets", sph, [0.195, -1.13, -0.075], [-0.08, 0, 0], [0.088, 0.20, 0.08]);
+
+      return { root, muscleMaterials, muscleMeshes };
+    }
+
+    function updateBody3DInspector(dataset) {
+      const mName = BODY3D_MUSCLES.includes(appState.body3dSelectedMuscle) ? appState.body3dSelectedMuscle : "Pectoraux";
+      const d = dataset.data[mName];
+      const infoEl = document.getElementById("body3dInspector");
+      if (!infoEl || !d) return;
+
+      const freshTxt = d.daysSinceDirect !== null
+        ? `J+${d.daysSinceDirect}`
+        : (d.daysSinceAny !== null ? `J+${d.daysSinceAny} (sec.)` : "—");
+      const freshSub = d.lastDateDirect
+        ? `Dernier : ${shortFrDate(d.lastDateDirect)}`
+        : (d.lastDateAny ? `Secondaire : ${shortFrDate(d.lastDateAny)}` : "Jamais enregistré");
+
+      infoEl.innerHTML = `
+        <div class="card-head" style="margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span class="body3d-leg-dot" style="width:12px;height:12px;background:${d.colorHex};box-shadow:0 0 10px ${d.colorHex};"></span>
+            <div>
+              <h3 class="card-title" style="font-size:17px;">${esc(d.muscle)}</h3>
+              <div class="card-sub">${d.dirSets ? `${formatNum(d.dirSets)} sér. directes` : "0 sér. directe"}${appState.muscleIncludeSec && d.indSets ? ` + ${formatNum(d.indSets)} sec.` : ""}</div>
+            </div>
+          </div>
+          <span class="chip ${d.chipCls}">${esc(d.statusLabel)}</span>
+        </div>
+
+        <div class="body3d-kpis">
+          <div class="body3d-kpi">
+            <span>Volume / sem</span>
+            <b style="color:#93c5fd;">${formatNum(d.perWk)} sér.</b>
+            <small>${formatNum(d.totSets)} au total</small>
+          </div>
+          <div class="body3d-kpi">
+            <span>Fraîcheur</span>
+            <b style="color:${d.daysSinceDirect!==null && d.daysSinceDirect<=1 ? "#fda4af" : "#6ee7b7"};">${freshTxt}</b>
+            <small>${freshSub}</small>
+          </div>
+          <div class="body3d-kpi">
+            <span>Tonnage</span>
+            <b>${d.totTon > 0 ? formatTon(d.totTon) : "—"}</b>
+            <small>Sur la période</small>
+          </div>
+        </div>
+
+        <div class="kpi-label" style="margin-bottom:8px;">🏋️ Exercices liés (${d.exList.length}) — cliquer pour les courbes</div>
+        <div class="body3d-ex-list">
+          ${d.exList.length ? d.exList.map(ex => {
+            const isSimHit = appState.body3dMode === "session" && (d.sessionPrimary.includes(ex.name) || d.sessionSecondary.includes(ex.name));
+            return `
+              <div class="mini-row clickable" style="${isSimHit ? "border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.06);" : ""}" onclick="openExercise('${esc(ex.name)}')" title="Ouvrir la progression de ${esc(ex.name)}">
+                <div style="min-width:0;">
+                  <b style="font-size:13px;">${esc(ex.name)}</b>
+                  <div class="card-sub" style="margin-top:2px;">
+                    <span class="chip ${ex.role==="Principal"?"blue":""}" style="font-size:9.5px;padding:1px 6px;">${esc(ex.role)}</span>
+                    ${ex.perf ? ` • ${esc(ex.perf.format)}` : " • Aucune séance"}
+                  </div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                  <b style="color:#c4b5fd;font-size:12.5px;">${ex.perf?.e1RMReal ? `1RM ${fmtKg(ex.perf.e1RMReal)} kg` : "—"}</b>
+                  <div class="card-sub">${ex.sets > 0 ? `${formatNum(ex.sets)} sér.` : "0 sér."}</div>
+                </div>
+              </div>`;
+          }).join("") : `<div class="card-sub">Aucun exercice dans ton programme ne cible actuellement ce groupe musculaire.</div>`}
+        </div>`;
+
+      document.querySelectorAll(".body3d-mpill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.muscle === mName);
+      });
+    }
+
+    function applyBody3DColors(dataset, hoveredMuscle = "") {
+      if (!body3dCtrl || !window.THREE) return;
+      const sel = appState.body3dSelectedMuscle;
+      BODY3D_MUSCLES.forEach(m => {
+        const mat = body3dCtrl.muscleMaterials[m];
+        const info = dataset.data[m];
+        if (!mat || !info) return;
+        mat.color.set(info.colorHex);
+        if (m === sel) {
+          mat.emissive.set(info.colorHex);
+          mat.emissiveIntensity = 0.55;
+        } else if (m === hoveredMuscle) {
+          mat.emissive.set(info.colorHex);
+          mat.emissiveIntensity = 0.32;
+        } else {
+          mat.emissive.set(info.colorHex);
+          mat.emissiveIntensity = info.colorHex === "#1e293b" || info.colorHex === "#334155" ? 0.0 : 0.1;
+        }
+      });
+    }
+
+    function selectBody3DMuscle(mName, autoRotate = true) {
+      if (!BODY3D_MUSCLES.includes(mName)) return;
+      appState.body3dSelectedMuscle = mName;
+      if (body3dCtrl) {
+        if (autoRotate) {
+          body3dCtrl.targetYaw = BODY3D_BACK_MUSCLES.has(mName) ? Math.PI : 0;
+        }
+        applyBody3DColors(body3dCtrl.dataset);
+        updateBody3DInspector(body3dCtrl.dataset);
+      }
+    }
+
+    function setBody3DCameraView(preset) {
+      if (!body3dCtrl) return;
+      if (preset === "front") { body3dCtrl.targetYaw = 0; body3dCtrl.targetPitch = 0.08; }
+      else if (preset === "back") { body3dCtrl.targetYaw = Math.PI; body3dCtrl.targetPitch = 0.08; }
+      else { body3dCtrl.targetYaw = 0.28; body3dCtrl.targetPitch = 0.08; body3dCtrl.targetZoom = 4.65; }
+    }
+
+    async function mountBody3D(dataset) {
+      destroyBody3D();
+      const stage = document.getElementById("body3dStage");
+      const loadingEl = document.getElementById("body3dLoading");
+      const tipEl = document.getElementById("body3dTooltip");
+      if (!stage) return;
+
+      let THREE;
+      try {
+        THREE = await ensureThreeLoaded();
+      } catch (err) {
+        if (loadingEl) loadingEl.innerHTML = `<div style="color:#fda4af;font-weight:700;">⚠️ Impossible de charger Three.js</div><div style="font-size:12px;">Vérifie ta connexion Internet puis actualise.</div>`;
+        return;
+      }
+      if (!document.getElementById("body3dStage")) return;
+
+      const w = Math.max(stage.clientWidth, 300);
+      const h = Math.max(stage.clientHeight, 360);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 40);
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      } catch (e) {
+        if (loadingEl) loadingEl.innerHTML = `<div style="color:#fda4af;font-weight:700;">⚠️ WebGL non disponible sur ce navigateur</div>`;
+        return;
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      stage.appendChild(renderer.domElement);
+      if (loadingEl) loadingEl.remove();
+
+      // Éclairage studio 3 points
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.95));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      keyLight.position.set(3.2, 4.2, 4.8);
+      scene.add(keyLight);
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.72);
+      rimLight.position.set(-3.8, 2.6, -4.2);
+      scene.add(rimLight);
+      const fillLight = new THREE.DirectionalLight(0xa78bfa, 0.35);
+      fillLight.position.set(2.5, -1.5, -3.0);
+      scene.add(fillLight);
+
+      const { root, muscleMaterials, muscleMeshes } = buildAthleticMannequin(THREE);
+      scene.add(root);
+
+      const ctrl = {
+        scene, camera, renderer, root, muscleMaterials, muscleMeshes, dataset,
+        yaw: 0.28, targetYaw: 0.28,
+        pitch: 0.08, targetPitch: 0.08,
+        zoom: 4.65, targetZoom: 4.65,
+        dragging: false, moved: false, lastX: 0, lastY: 0, hovered: "", rafId: 0
+      };
+      body3dCtrl = ctrl;
+      applyBody3DColors(dataset);
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+
+      const hitMuscle = e => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(muscleMeshes, false);
+        return hits.length ? (hits[0].object.userData.muscle || "") : "";
+      };
+
+      const onDown = e => { ctrl.dragging = true; ctrl.moved = false; ctrl.lastX = e.clientX; ctrl.lastY = e.clientY; };
+      const onMove = e => {
+        if (ctrl.dragging) {
+          const dx = e.clientX - ctrl.lastX, dy = e.clientY - ctrl.lastY;
+          if (Math.abs(dx) > 2 || Math.abs(dy) > 2) ctrl.moved = true;
+          ctrl.targetYaw -= dx * 0.011;
+          ctrl.targetPitch = Math.max(-0.55, Math.min(0.65, ctrl.targetPitch + dy * 0.008));
+          ctrl.lastX = e.clientX; ctrl.lastY = e.clientY;
+          if (tipEl) tipEl.classList.add("hidden");
+          return;
+        }
+        const m = hitMuscle(e);
+        if (m !== ctrl.hovered) {
+          ctrl.hovered = m;
+          applyBody3DColors(ctrl.dataset, m);
+          stage.style.cursor = m ? "pointer" : "grab";
+        }
+        if (tipEl) {
+          if (m && ctrl.dataset.data[m]) {
+            const rect = stage.getBoundingClientRect();
+            const info = ctrl.dataset.data[m];
+            tipEl.innerHTML = `${esc(m)}<span>${esc(info.hoverSub)}</span>`;
+            tipEl.style.left = `${Math.min(rect.width - 170, Math.max(12, e.clientX - rect.left))}px`;
+            tipEl.style.top = `${Math.max(36, e.clientY - rect.top)}px`;
+            tipEl.classList.remove("hidden");
+          } else {
+            tipEl.classList.add("hidden");
+          }
+        }
+      };
+      const onUp = e => {
+        if (!ctrl.dragging) return;
+        ctrl.dragging = false;
+        if (!ctrl.moved) {
+          const m = hitMuscle(e);
+          if (m) selectBody3DMuscle(m, false);
+        }
+      };
+      const onLeave = () => {
+        ctrl.dragging = false;
+        if (ctrl.hovered) { ctrl.hovered = ""; applyBody3DColors(ctrl.dataset, ""); }
+        if (tipEl) tipEl.classList.add("hidden");
+      };
+      const onWheel = e => {
+        e.preventDefault();
+        ctrl.targetZoom = Math.max(2.9, Math.min(6.8, ctrl.targetZoom + e.deltaY * 0.003));
+      };
+
+      const dom = renderer.domElement;
+      dom.addEventListener("pointerdown", onDown);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      dom.addEventListener("pointerleave", onLeave);
+      dom.addEventListener("wheel", onWheel, { passive: false });
+
+      ctrl.cleanupEvents = () => {
+        dom.removeEventListener("pointerdown", onDown);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        dom.removeEventListener("pointerleave", onLeave);
+        dom.removeEventListener("wheel", onWheel);
+      };
+
+      if ("ResizeObserver" in window) {
+        ctrl.resizeObs = new ResizeObserver(() => {
+          const nw = stage.clientWidth, nh = stage.clientHeight;
+          if (nw > 40 && nh > 40) {
+            camera.aspect = nw / nh;
+            camera.updateProjectionMatrix();
+            renderer.setSize(nw, nh);
+          }
+        });
+        ctrl.resizeObs.observe(stage);
+      }
+
+      const animate = () => {
+        if (body3dCtrl !== ctrl) return;
+        ctrl.rafId = requestAnimationFrame(animate);
+        ctrl.yaw += (ctrl.targetYaw - ctrl.yaw) * 0.12;
+        ctrl.pitch += (ctrl.targetPitch - ctrl.pitch) * 0.12;
+        ctrl.zoom += (ctrl.targetZoom - ctrl.zoom) * 0.12;
+        const r = ctrl.zoom;
+        camera.position.x = r * Math.sin(ctrl.yaw) * Math.cos(ctrl.pitch);
+        camera.position.y = 0.02 + r * Math.sin(ctrl.pitch);
+        camera.position.z = r * Math.cos(ctrl.yaw) * Math.cos(ctrl.pitch);
+        camera.lookAt(0, -0.02, 0);
+        renderer.render(scene, camera);
+      };
+      animate();
+    }
+
+    function renderMuscles3D(scopeInfo) {
+      const dataset = computeBody3DDataset(scopeInfo);
+      const mode = appState.body3dMode;
+      const sessions = appState.data?.sessions || [];
+      const includeSec = appState.muscleIncludeSec;
+      const selMuscle = BODY3D_MUSCLES.includes(appState.body3dSelectedMuscle) ? appState.body3dSelectedMuscle : "Pectoraux";
+
+      const legendItems = mode === "recovery"
+        ? [["#f43f5e","Récup (J+0/1)"],["#f59e0b","J+2"],["#10b981","Frais (J+3–6)"],["#38bdf8","Refroidi (J+7+)"]]
+        : (mode === "session"
+          ? [["#10b981","Principal (100 %)"],["#8b5cf6","Secondaire (50 %)"],["#1e293b","Repos"]]
+          : [["#10b981","Optimal (10–20/s)"],["#3b82f6","Maintien (6–10)"],["#f59e0b","À renforcer (<6)"],["#334155","0 sér."]]);
+
+      document.getElementById("contentRoot").innerHTML = `
+        <div class="card"><div class="card-head" style="margin-bottom:0;">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div class="pill-group">
+              <button class="pill-btn active" onclick="setMuscleTab('3d')">🧍 Corps 3D</button>
+              <button class="pill-btn" onclick="setMuscleTab('radar')">📊 Radar & Détails</button>
+            </div>
+            <div class="pill-group" title="Mode de coloration du corps 3D">
+              <button class="pill-btn ${mode==="volume"?"active":""}" onclick="setBody3DMode('volume')">📊 Volume</button>
+              <button class="pill-btn ${mode==="recovery"?"active":""}" onclick="setBody3DMode('recovery')">🔋 Fraîcheur</button>
+              <button class="pill-btn ${mode==="session"?"active":""}" onclick="setBody3DMode('session')">🏋️ Par séance</button>
+            </div>
+            ${mode==="volume" ? `
+              <div class="pill-group" title="Prise en compte des muscles secondaires">
+                <button class="pill-btn ${!includeSec?"active":""}" onclick="setMuscleIncludeSec(false)">Principal</button>
+                <button class="pill-btn ${includeSec?"active":""}" onclick="setMuscleIncludeSec(true)">Secondaire (50%)</button>
+              </div>` : ""}
+            ${mode==="session" ? `
+              <select style="min-width:210px;" onchange="setBody3DSession(this.value)">
+                ${sessions.map(s=>`<option value="${esc(s)}" ${s===dataset.simSession?"selected":""}>${esc(s)}</option>`).join("")}
+              </select>` : ""}
+          </div>
+          <div class="card-sub">${mode==="recovery" ? "Temps réel (7 derniers jours)" : (mode==="session" ? "Simulation anatomique du programme" : `${esc(scopeInfo.label)} • ${dataset.weeksSpan.toFixed(1).replace(".",",")} sem.`)}</div>
+        </div></div>
+
+        <div class="body3d-layout">
+          <div class="card body3d-stage-card">
+            <div class="body3d-stage" id="body3dStage">
+              <div class="body3d-overlay-top">
+                <div class="body3d-legend">
+                  ${legendItems.map(([col,lbl])=>`<span class="body3d-leg-pill"><i class="body3d-leg-dot" style="background:${col};"></i>${lbl}</span>`).join("")}
+                </div>
+                <div class="body3d-cam-btns">
+                  <button type="button" class="body3d-cam-btn" onclick="setBody3DCameraView('front')">Face</button>
+                  <button type="button" class="body3d-cam-btn" onclick="setBody3DCameraView('back')">Dos</button>
+                  <button type="button" class="body3d-cam-btn" onclick="setBody3DCameraView('reset')" title="Réinitialiser la vue">↺</button>
+                </div>
+              </div>
+              <div class="body3d-loading" id="body3dLoading">⏳ Chargement du modèle 3D...</div>
+              <div class="body3d-tooltip hidden" id="body3dTooltip"></div>
+              <div class="body3d-hint">🖱️ Glisser : tourner 360° • Molette : zoom • Cliquer un muscle</div>
+            </div>
+            <div class="body3d-pills">
+              ${BODY3D_MUSCLES.map(m => {
+                const info = dataset.data[m];
+                return `<button type="button" class="body3d-mpill ${m===selMuscle?"active":""}" data-muscle="${esc(m)}" onclick="selectBody3DMuscle('${esc(m)}', true)"><i class="body3d-leg-dot" style="background:${info.colorHex};"></i>${esc(m)}</button>`;
+              }).join("")}
+            </div>
+          </div>
+          <div class="card body3d-info-card" id="body3dInspector"></div>
+        </div>`;
+
+      updateBody3DInspector(dataset);
+      mountBody3D(dataset);
+    }
+
     function renderMuscles() {
-      const scopeInfo=getScopeInfo(), hist=filteredHistory(), includeSec=appState.muscleIncludeSec;
+      const scopeInfo=getScopeInfo();
+      if (appState.muscleTab !== "radar") {
+        renderMuscles3D(scopeInfo);
+        return;
+      }
+      const hist=filteredHistory(), includeSec=appState.muscleIncludeSec;
       if(appState.muscleMetric==="weekly"){appState.muscleMetric="sets";localStorage.setItem(KEYS.MUSCLE_METRIC,"sets");}
       const metric=appState.muscleMetric==="tonnage"?"tonnage":"sets";
 
-      let weeksSpan=1;
-      if(scopeInfo.mode==="month") weeksSpan=new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate()/7;
-      else if(hist.length>1) weeksSpan=Math.max(1,(parseIso(hist[0].date)-parseIso(hist[hist.length-1].date))/(7*86400000));
+      const weeksSpan = computeMuscleWeeksSpan(scopeInfo, hist);
 
       const map={};
       const ensure=m=>{if(!map[m]) map[m]={muscle:m,dirSets:0,indSets:0,dirTon:0,indTon:0,exos:{}};return map[m];};
@@ -2429,6 +3161,10 @@
       document.getElementById("contentRoot").innerHTML = `
         <div class="card"><div class="card-head" style="margin-bottom:0;">
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div class="pill-group">
+              <button class="pill-btn" onclick="setMuscleTab('3d')">🧍 Corps 3D</button>
+              <button class="pill-btn active" onclick="setMuscleTab('radar')">📊 Radar & Détails</button>
+            </div>
             <div class="pill-group" title="Métrique de classement & radar">
               <button class="pill-btn ${metric==="sets"?"active":""}" onclick="setMuscleMetric('sets')">Séries</button>
               <button class="pill-btn ${metric==="tonnage"?"active":""}" onclick="setMuscleMetric('tonnage')">Tonnage (kg)</button>
