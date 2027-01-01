@@ -32,6 +32,8 @@
       --red-soft: rgba(239, 68, 68, 0.15);
       --nav-h: 62px;
       --safe-b: env(safe-area-inset-bottom, 0px);
+      --dock-gap: 8px;
+      --dock-h: 100px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -42,7 +44,7 @@
     }
     body {
       max-width: 680px; margin: 0 auto;
-      padding-bottom: calc(var(--nav-h) + var(--safe-b) + 148px);
+      padding-bottom: calc(var(--nav-h) + var(--safe-b) + var(--dock-gap) + var(--dock-h));
     }
     body.tab-cardio {
       padding-bottom: calc(var(--nav-h) + var(--safe-b));
@@ -110,7 +112,7 @@
       transition: width 0.3s ease;
     }
 
-    main { padding: 12px 12px 16px; }
+    main { padding: 12px 12px 0; display: flow-root; }
 
     /* ===== BANNERS & TOAST ===== */
     #toast {
@@ -418,7 +420,7 @@
     /* ===== FLOATING TIMER DOCK ===== */
     .timer-dock {
       position: fixed; left: 50%; transform: translateX(-50%);
-      bottom: calc(var(--nav-h) + var(--safe-b) + 8px);
+      bottom: calc(var(--nav-h) + var(--safe-b) + var(--dock-gap));
       width: calc(100% - 20px); max-width: 656px; z-index: 40;
       background: rgba(20, 29, 48, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border-strong); border-radius: 14px;
@@ -707,7 +709,7 @@
       RECENT_SENT: "muscu_recent_sent_v1"
     };
 
-    const APP_VERSION = "v32";
+    const APP_VERSION = "v37";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -845,6 +847,25 @@
     }
     setInterval(updateLiveMetrics, 30000);
 
+    // ===== DYNAMIC DOCK SPACING =====
+    function syncDockSpacing() {
+      const dock = document.getElementById("timerDock");
+      if (!dock || dock.classList.contains("hidden")) return;
+      const h = Math.ceil(dock.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty("--dock-h", `${h}px`);
+    }
+    function initDockObserver() {
+      const dock = document.getElementById("timerDock");
+      if (!dock) return;
+      syncDockSpacing();
+      if ("ResizeObserver" in window) {
+        new ResizeObserver(syncDockSpacing).observe(dock);
+      }
+      window.addEventListener("resize", syncDockSpacing);
+      window.addEventListener("orientationchange", syncDockSpacing);
+    }
+    initDockObserver();
+
     // ===== NAVIGATION =====
     function switchTab(tab) {
       state.activeTab = tab;
@@ -860,6 +881,7 @@
       document.getElementById("navCardio").classList.toggle("active", tab === "cardio");
       document.getElementById("navStats").classList.toggle("active", tab === "stats");
       window.scrollTo(0, 0);
+      if (tab === "muscu") requestAnimationFrame(syncDockSpacing);
       if (tab === "cardio" && !state.cardioLoaded) loadCardio();
       if (tab === "stats" && !state.statsLoaded) loadStats();
     }
@@ -1995,6 +2017,7 @@
         document.getElementById("timerProg").style.width = "0%";
         document.getElementById("timerDock").classList.remove("finished");
       }
+      requestAnimationFrame(syncDockSpacing);
     }
     function startTimer(sec) {
       stopInterval();
