@@ -2520,10 +2520,15 @@
         const cls=["cal-day",cur.getMonth()!==m?"outside":"",iso===todayStr?"today":"",iso===appState.selectedDate?"selected":"",mR.length||cR.length?"has-data":""].join(" ");
         const tagsHtml = Object.entries(byS).map(([sn,sRows])=>{
           const dm=getSessionDurationMin(sRows);
+          const rt=sRows.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime))||sRows[0];
+          const st=cleanTime(rt?.startTime), rawEt=cleanTime(rt?.endTime);
           const hasSingleSessWithCardio=(dayCardioMin>0 && Object.keys(byS).length===1);
+          const et=(hasSingleSessWithCardio && rawEt)?addMinutesToTime(rawEt,dayCardioMin):rawEt;
+          const timeRange=st&&et?`${st}–${et}`:(st||et||"");
           const dispDur=hasSingleSessWithCardio?dayTotalMin:dm;
+          const sub=[timeRange,dispDur?formatDur(dispDur):""].filter(Boolean).join(" • ");
           const lbl=sn.replace(/^Séance\s+\d+\s*:\s*/i,"");
-          return `<div class="cal-tag muscu" title="${esc(sn)}${dispDur?" ("+formatDur(dispDur)+")":""}">${esc(lbl)}${dispDur?`<span class="cal-time">${esc(formatDur(dispDur))}</span>`:""}</div>`;
+          return `<div class="cal-tag muscu" title="${esc(sn)}${sub?" ("+sub+")":""}">${esc(lbl)}${sub?`<span class="cal-time">${esc(sub)}</span>`:""}</div>`;
         }).join("") + cR.map(cr=>`<div class="cal-tag cardio" title="${esc(cr.activity)} (${cr.duration} min)">🏃 ${mR.length?"+":""}${cr.duration} min</div>`).join("");
         cells+=`<div class="${cls}" onclick="appState.selectedDate='${iso}';renderAgenda();"><div class="cal-day-head"><div class="cal-num">${cur.getDate()}</div>${blockCount>=2?`<span class="cal-multi" title="${blockCount} blocs ce jour-là (défile dans la case)">${blockCount}×</span>`:""}</div>${tagsHtml?`<div class="cal-tags">${tagsHtml}</div>`:""}</div>`;
       }
