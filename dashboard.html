@@ -516,7 +516,7 @@
       muscleMetric: localStorage.getItem(KEYS.MUSCLE_METRIC) === "tonnage" ? "tonnage" : "sets",
       expandedMuscle: null, lastMuscleList: [],
       showArchived:false, calYear:nowD.getFullYear(), calMonth:nowD.getMonth(),
-      selectedDate:null, agendaTab:"calendar", compareExercise:"",
+      selectedDate:null, agendaTab:"calendar", compareExercise:"", progCmpMode:"last2",
       histSearch:"", histSession:"Tous", histMuscle:"Tous",
       histSort:{col:"date",dir:-1}, progSession:ALL_SESSIONS_KEY, progStatusFilter:"all",
       progExpandedRows:new Set(), lastProgRowIds:[], progBusy:false, modalSecondaries:new Set()
@@ -1527,6 +1527,7 @@
     function jumpToDate(iso){const d=parseIso(iso);appState.calYear=d.getFullYear();appState.calMonth=d.getMonth();appState.selectedDate=iso;appState.agendaTab="calendar";switchView("agenda");}
 
     function setProgTab(tab){destroyCharts();appState.progTab=tab==="records"?"records":"exercise";renderProgression();}
+    function setProgCmpMode(mode){appState.progCmpMode=mode==="bysession"?"bysession":"last2";renderProgression();}
     function setProgGroupBy(mode){appState.progGroupBy=mode;localStorage.setItem(KEYS.PROG_GROUP,mode);renderProgression();}
     function buildProgressionSelectOptions(catalog) {
       let selectedMarked=false;
@@ -2151,30 +2152,83 @@
       const loadScale=loadVals.length?{min:Math.max(0,Math.floor(Math.min(...loadVals)-2)),max:Math.ceil(Math.max(...loadVals)+2)}:{min:0,suggestedMax:10};
       const maxDomReps=Math.max(targetTotalReps+4,...chartPoints.map(p=>p.dominantReps||0));
 
-      // Multi-session comparison (ex. Pec Fly S1 vs S4, Leg Press S3 vs S4)
-      const sessCmpList = buildExerciseSessionComparison(rowsAsc.length ? rowsAsc : allRowsAsc);
-      const sessCmpHtml = sessCmpList.length >= 2 ? `
-        <div class="card">
-          <div class="card-head">
-            <div><h3 class="card-title">🔀 Comparatif entre séances (${sessCmpList.length} séances)</h3><div class="card-sub">Performances sur ${esc(appState.selectedExercise)} selon la séance dans laquelle tu le fais</div></div>
-          </div>
-          <div class="cmp-grid">
-            ${sessCmpList.map(sc => `
+      // Comparatif des 2 dernières séances (sur TOUS les exos avec >= 2 séances) + option Par type de séance si multi-séances
+      const cmpPool = rowsAsc.length >= 2 ? rowsAsc : allRowsAsc;
+      const sessCmpList = buildExerciseSessionComparison(cmpPool);
+      const hasMultiSessType = sessCmpList.length >= 2;
+      const activeCmpMode = (hasMultiSessType && appState.progCmpMode === "bysession") ? "bysession" : "last2";
+      const fmtDeltaPill = (diff, unit = "", isKg = false) => {
+        if (!diff || Math.abs(diff) < 0.05) return `<span class="delta-pill flat">=</span>`;
+        const valStr = isKg ? fmtKg(Math.abs(diff)) : Math.abs(Math.round(diff)).toLocaleString("fr-FR");
+        return `<span class="delta-pill ${diff > 0 ? "up" : "down"}">${diff > 0 ? "+" : "-"}${valStr}${unit}</span>`;
+      };
+      let sessCmpHtml = "";
+      if (cmpPool.length >= 2) {
+        const prevExec = cmpPool[cmpPool.length - 2];
+        const lastExec = cmpPool[cmpPool.length - 1];
+        const dLoad = Math.round((lastExec.dominantLoad - prevExec.dominantLoad) * 10) / 10;
+        const d1RM = Math.round((lastExec.e1RMReal - prevExec.e1RMReal) * 10) / 10;
+        const dTon = Math.round(lastExec.tonnage - prevExec.tonnage);
+        const dReps = lastExec.totalReps - prevExec.totalReps;
+        const switchHtml = hasMultiSessType ? `
+          <div class="pill-group">
+            <button class="pill-btn ${activeCmpMode==="last2"?"active":""}" onclick="setProgCmpMode('last2')">2 dernières</button>
+            <button class="pill-btn ${activeCmpMode==="bysession"?"active":""}" onclick="setProgCmpMode('bysession')">Par séance (${sessCmpList.length})</button>
+          </div>` : "";
+        const bodyHtml = activeCmpMode === "bysession"
+          ? `<div class="cmp-grid">
+              ${sessCmpList.map(sc => `
+                <div class="cmp-card">
+                  <div class="cmp-card-head">
+                    <div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="prog-group-dot" style="background:${sessionColor(sc.session)};"></span><b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sc.session)}</b></div>
+                    <span class="chip">${sc.count}×</span>
+                  </div>
+                  <div class="card-sub">Dernière (${shortFrDate(sc.latest.date)}) : <b style="color:var(--text);">${esc(sc.latest.format)}</b></div>
+                  <div class="cmp-stats">
+                    <div class="cmp-stat"><span>Charge max</span><b>${sc.bestLoad ? fmtKg(sc.bestLoad) + " kg" : "—"}</b></div>
+                    <div class="cmp-stat"><span>Meilleur 1RM</span><b style="color:#c4b5fd;">${sc.best1RMReal ? fmtKg(sc.best1RMReal) + " kg" : "—"}</b></div>
+                    <div class="cmp-stat"><span>Tonnage moy.</span><b>${sc.avgTon.toLocaleString("fr-FR")} kg</b></div>
+                    <div class="cmp-stat"><span>Reps moy.</span><b>${formatNum(sc.avgReps)}</b></div>
+                  </div>
+                </div>`).join("")}
+            </div>`
+          : `<div class="cmp-grid">
               <div class="cmp-card">
                 <div class="cmp-card-head">
-                  <div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="prog-group-dot" style="background:${sessionColor(sc.session)};"></span><b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sc.session)}</b></div>
-                  <span class="chip">${sc.count}×</span>
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="prog-group-dot" style="background:${sessionColor(prevExec.session)};"></span><b style="font-size:13px;">Précédente • ${shortFrDate(prevExec.date)}</b></div>
+                  <span class="chip">${esc(prevExec.session.replace(/^Séance\s+\d+\s*:\s*/i,""))}</span>
                 </div>
-                <div class="card-sub">Dernière (${shortFrDate(sc.latest.date)}) : <b style="color:var(--text);">${esc(sc.latest.format)}</b></div>
+                <div class="card-sub">Format : <b style="color:var(--text);">${esc(prevExec.format)}</b></div>
                 <div class="cmp-stats">
-                  <div class="cmp-stat"><span>Charge max</span><b>${sc.bestLoad ? fmtKg(sc.bestLoad) + " kg" : "—"}</b></div>
-                  <div class="cmp-stat"><span>Meilleur 1RM</span><b style="color:#c4b5fd;">${sc.best1RMReal ? fmtKg(sc.best1RMReal) + " kg" : "—"}</b></div>
-                  <div class="cmp-stat"><span>Tonnage moy.</span><b>${sc.avgTon.toLocaleString("fr-FR")} kg</b></div>
-                  <div class="cmp-stat"><span>Reps moy.</span><b>${formatNum(sc.avgReps)}</b></div>
+                  <div class="cmp-stat"><span>Charge travail</span><b>${prevExec.dominantLoad ? fmtKg(prevExec.dominantLoad) + " kg" : "PDC"}</b></div>
+                  <div class="cmp-stat"><span>1RM palier</span><b style="color:#c4b5fd;">${prevExec.e1RMReal ? fmtKg(prevExec.e1RMReal) + " kg" : "—"}</b></div>
+                  <div class="cmp-stat"><span>Tonnage</span><b>${Math.round(prevExec.tonnage).toLocaleString("fr-FR")} kg</b></div>
+                  <div class="cmp-stat"><span>Reps totales</span><b>${prevExec.totalReps}</b></div>
                 </div>
-              </div>`).join("")}
-          </div>
-        </div>` : "";
+              </div>
+              <div class="cmp-card" style="border-color:rgba(59,130,246,.38);">
+                <div class="cmp-card-head">
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="prog-group-dot" style="background:${sessionColor(lastExec.session)};"></span><b style="font-size:13px;color:#93c5fd;">Dernière • ${shortFrDate(lastExec.date)}</b></div>
+                  <span class="chip blue">${esc(lastExec.session.replace(/^Séance\s+\d+\s*:\s*/i,""))}</span>
+                </div>
+                <div class="card-sub">Format : <b style="color:var(--text);">${esc(lastExec.format)}</b></div>
+                <div class="cmp-stats">
+                  <div class="cmp-stat"><span>Charge travail</span><b>${lastExec.dominantLoad ? fmtKg(lastExec.dominantLoad) + " kg" : "PDC"}${lastExec.dominantLoad || prevExec.dominantLoad ? fmtDeltaPill(dLoad, " kg", true) : ""}</b></div>
+                  <div class="cmp-stat"><span>1RM palier</span><b style="color:#c4b5fd;">${lastExec.e1RMReal ? fmtKg(lastExec.e1RMReal) + " kg" : "—"}${lastExec.e1RMReal || prevExec.e1RMReal ? fmtDeltaPill(d1RM, " kg", true) : ""}</b></div>
+                  <div class="cmp-stat"><span>Tonnage</span><b>${Math.round(lastExec.tonnage).toLocaleString("fr-FR")} kg${fmtDeltaPill(dTon, " kg", false)}</b></div>
+                  <div class="cmp-stat"><span>Reps totales</span><b>${lastExec.totalReps}${fmtDeltaPill(dReps, "", false)}</b></div>
+                </div>
+              </div>
+            </div>`;
+        sessCmpHtml = `
+          <div class="card">
+            <div class="card-head">
+              <div><h3 class="card-title">🔀 ${activeCmpMode === "bysession" ? `Comparatif par type de séance (${sessCmpList.length})` : "Comparatif — 2 dernières séances"}</h3><div class="card-sub">${activeCmpMode === "bysession" ? `Performances sur ${esc(appState.selectedExercise)} selon la séance` : `${shortFrDate(prevExec.date)} vs ${shortFrDate(lastExec.date)} sur ${esc(appState.selectedExercise)}`}</div></div>
+              ${switchHtml}
+            </div>
+            ${bodyHtml}
+          </div>`;
+      }
 
       // Optional alternative exercise comparison (⇄ Comparer avec...)
       if (appState.compareExercise && (appState.compareExercise.toLowerCase() === selLow || !catalog.some(e => e.name === appState.compareExercise))) {
