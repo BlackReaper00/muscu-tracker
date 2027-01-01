@@ -839,34 +839,29 @@
         centerLbl="Taux en progrès";
         centerVal=`${progressPct} %`;
         centerSub=`${positiveCount} / ${evalTotal} exos évalués`;
-        const warnByExo={};
-        progBuckets.warn.forEach(h=>{warnByExo[h.exercise]=(warnByExo[h.exercise]||0)+1;});
-        const topWarnExo=Object.entries(warnByExo).sort((a,b)=>b[1]-a[1])[0];
-        const latestUp=progBuckets.up[0]||null;
-        const latestDown=progBuckets.down[0]||null;
         slices=[
           {
             id:"pr", name:"🏆 Nouveaux Records", sub:"Records de charge ou de volume",
             value:progBuckets.pr.length, unit:"PR", color:"#10b981",
-            foot:latestPR ? `Dernier : ${latestPRText} (${shortFrDate(latestPR.date)})` : "Aucun record battu sur la période",
+            foot:"",
             onClick:()=>openProgramAll("up")
           },
           {
             id:"up", name:"💪 Volume en hausse", sub:"Surcharge progressive validée",
             value:progBuckets.up.length, unit:"exos", color:"#3b82f6",
-            foot:latestUp ? `Récent : ${latestUp.exercise.replace(/\s*\([^)]*\)/g,"").trim()} (${shortFrDate(latestUp.date)})` : "Aucune hausse sur la période",
+            foot:"",
             onClick:()=>openProgramAll("up")
           },
           {
             id:"warn", name:"⏸️ Stagnation / Palier", sub:"Exercices à débloquer",
             value:progBuckets.warn.length, unit:"exos", color:"#f59e0b",
-            foot:topWarnExo ? `À surveiller : ${topWarnExo[0].replace(/\s*\([^)]*\)/g,"").trim()} (${topWarnExo[1]}×)` : "Aucune stagnation détectée",
+            foot:"",
             onClick:()=>openProgramAll("warn")
           },
           {
             id:"down", name:"🔻 Baisse", sub:"Fatigue ou charge réduite",
             value:progBuckets.down.length, unit:"exos", color:"#f43f5e",
-            foot:latestDown ? `Dernière : ${latestDown.exercise.replace(/\s*\([^)]*\)/g,"").trim()} (${shortFrDate(latestDown.date)})` : "Aucune baisse sur la période",
+            foot:"",
             onClick:()=>openProgramAll("down")
           }
         ];
@@ -988,7 +983,7 @@
                   </div>
                   <div>
                     <div class="ov-slice-bar"><div class="ov-slice-fill" style="width:${Math.max(s.value>0?2:0,pct).toFixed(1)}%;background:${s.color}"></div></div>
-                    <div class="ov-slice-foot" title="${esc(s.foot)}">${esc(s.foot)}</div>
+                    ${s.foot ? `<div class="ov-slice-foot" title="${esc(s.foot)}">${esc(s.foot)}</div>` : ""}
                   </div>
                 </div>`;
             }).join("")}
