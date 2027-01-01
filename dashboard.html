@@ -225,12 +225,19 @@
     .cal-head{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:10px}
     .cal-dow{text-align:center;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:6px 0}
     .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
-    .cal-day{min-height:114px;background:var(--sidebar);border:1px solid var(--border);border-radius:13px;padding:10px 9px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:.15s;min-width:0}
+    .cal-day{height:114px;background:var(--sidebar);border:1px solid var(--border);border-radius:13px;padding:9px 8px 8px;display:flex;flex-direction:column;gap:5px;cursor:pointer;transition:.15s;min-width:0;overflow:hidden}
     .cal-day:hover{border-color:var(--border-strong);background:var(--card-elev)}.cal-day.outside{opacity:.3}.cal-day.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.cal-day.selected{border-color:var(--emerald);background:rgba(16,185,129,.1)}
+    .cal-day-head{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-shrink:0}
     .cal-num{font-size:13px;font-weight:800;color:var(--muted);line-height:1}.cal-day.has-data .cal-num{color:var(--text)}
-    .cal-tag{font-size:11px;font-weight:700;padding:5px 7px;border-radius:8px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .cal-multi{font-size:9.5px;font-weight:800;color:#93c5fd;background:rgba(59,130,246,.16);border:1px solid rgba(59,130,246,.28);padding:1px 5px;border-radius:999px;line-height:1.2}
+    .cal-tags{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.28) transparent}
+    .cal-tags::-webkit-scrollbar{width:3px}
+    .cal-tags::-webkit-scrollbar-track{background:transparent}
+    .cal-tags::-webkit-scrollbar-thumb{background:rgba(148,163,184,.28);border-radius:999px}
+    .cal-tags::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.5)}
+    .cal-tag{flex-shrink:0;font-size:11px;font-weight:700;padding:4px 7px;border-radius:8px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .cal-tag.muscu{background:var(--emerald-soft);color:#6ee7b7;border:1px solid rgba(16,185,129,.22)}.cal-tag.cardio{background:var(--accent-soft);color:#93c5fd;border:1px solid rgba(59,130,246,.22)}
-    .cal-time{display:block;font-size:9.5px;font-weight:600;opacity:.88;margin-top:3px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+    .cal-time{display:block;font-size:9.5px;font-weight:600;opacity:.88;margin-top:2px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
     .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;z-index:100}
     .modal{width:100%;max-width:480px;max-height:92vh;overflow-y:auto;background:var(--card);border:1px solid var(--border-strong);border-radius:18px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
     .modal h2{margin:0 0 8px;font-size:20px}.modal p{margin:0 0 16px;font-size:13px;color:var(--muted);line-height:1.5}
@@ -307,7 +314,7 @@
     @media(max-width:1280px){.ov-donut-layout{grid-template-columns:340px 1fr;gap:24px}.ov-donut-wrap{width:326px;height:326px}.ov-cards-col{min-height:326px}.ov-hero-val{font-size:28px}}
     @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-2,.grid-agenda{grid-template-columns:1fr}}
     @media(max-width:980px){.ov-donut-layout{grid-template-columns:1fr;gap:20px}.ov-cards-col{min-height:auto}}
-    @media(max-width:860px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;flex-direction:row;align-items:center;padding:12px;gap:8px;overflow-x:auto}.brand-sub,.nav-section,.sidebar-footer{display:none}.nav-group{flex-direction:row;gap:4px}.nav-item{width:auto;white-space:nowrap;padding:8px 10px;font-size:13px}.content,.topbar{padding:16px}.kpi-grid,.kpi-grid.cols-4,.prog-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-hero-grid,.ov-cards-col,.grid-2-eq{grid-template-columns:1fr}.ov-donut-wrap{width:264px;height:264px}.ov-donut-val{font-size:32px}.ov-donut-hub{padding:18px 16px}.chart-box.hero-tall,.chart-scroll-inner.hero-tall{height:280px}.cal-day{min-height:64px;padding:5px}}
+    @media(max-width:860px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;flex-direction:row;align-items:center;padding:12px;gap:8px;overflow-x:auto}.brand-sub,.nav-section,.sidebar-footer{display:none}.nav-group{flex-direction:row;gap:4px}.nav-item{width:auto;white-space:nowrap;padding:8px 10px;font-size:13px}.content,.topbar{padding:16px}.kpi-grid,.kpi-grid.cols-4,.prog-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-hero-grid,.ov-cards-col,.grid-2-eq{grid-template-columns:1fr}.ov-donut-wrap{width:264px;height:264px}.ov-donut-val{font-size:32px}.ov-donut-hub{padding:18px 16px}.chart-box.hero-tall,.chart-scroll-inner.hero-tall{height:280px}.cal-day{height:76px;padding:5px}}
   </style>
 </head>
 <body>
@@ -2499,16 +2506,26 @@
       const mTotalMin=mMuscuMin+mCardioMin;
       const avgSessionMin=mTot?Math.round(mTotalMin/mTot):0;
 
+      const firstOffset = (first.getDay() + 6) % 7;
+      const totalCells = Math.ceil((firstOffset + daysIn) / 7) * 7;
       let cells="";
-      for(let i=0;i<42;i++){
+      for(let i=0;i<totalCells;i++){
         const cur=new Date(startGrid);cur.setDate(startGrid.getDate()+i);const iso=toIso(cur);
         const mR=muscuByDay[iso]||[], cR=cardioByDay[iso]||[];
         const byS={}; mR.forEach(x=>{if(!byS[x.session]) byS[x.session]=[];byS[x.session].push(x);});
         const dayCardioMin=cR.reduce((a,c)=>a+Math.round(Number(c.duration)||0),0);
         const dayMuscuMin=Object.values(byS).reduce((a,rows)=>a+getSessionDurationMin(rows),0);
         const dayTotalMin=dayMuscuMin+dayCardioMin;
+        const blockCount=Object.keys(byS).length+cR.length;
         const cls=["cal-day",cur.getMonth()!==m?"outside":"",iso===todayStr?"today":"",iso===appState.selectedDate?"selected":"",mR.length||cR.length?"has-data":""].join(" ");
-        cells+=`<div class="${cls}" onclick="appState.selectedDate='${iso}';renderAgenda();"><div class="cal-num">${cur.getDate()}</div>${Object.entries(byS).map(([sn,sRows])=>{const dm=getSessionDurationMin(sRows);const hasSingleSessWithCardio=(dayCardioMin>0 && Object.keys(byS).length===1);const dispDur=hasSingleSessWithCardio?dayTotalMin:dm;const lbl=sn.replace(/^Séance\s+\d+\s*:\s*/i,"");return `<div class="cal-tag muscu" title="${esc(sn)}${dispDur?" ("+formatDur(dispDur)+")":""}">${esc(lbl)}${dispDur?`<span class="cal-time">${esc(formatDur(dispDur))}</span>`:""}</div>`;}).join("")}${cR.map(cr=>`<div class="cal-tag cardio">🏃 ${mR.length?"+":""}${cr.duration} min</div>`).join("")}</div>`;
+        const tagsHtml = Object.entries(byS).map(([sn,sRows])=>{
+          const dm=getSessionDurationMin(sRows);
+          const hasSingleSessWithCardio=(dayCardioMin>0 && Object.keys(byS).length===1);
+          const dispDur=hasSingleSessWithCardio?dayTotalMin:dm;
+          const lbl=sn.replace(/^Séance\s+\d+\s*:\s*/i,"");
+          return `<div class="cal-tag muscu" title="${esc(sn)}${dispDur?" ("+formatDur(dispDur)+")":""}">${esc(lbl)}${dispDur?`<span class="cal-time">${esc(formatDur(dispDur))}</span>`:""}</div>`;
+        }).join("") + cR.map(cr=>`<div class="cal-tag cardio" title="${esc(cr.activity)} (${cr.duration} min)">🏃 ${mR.length?"+":""}${cr.duration} min</div>`).join("");
+        cells+=`<div class="${cls}" onclick="appState.selectedDate='${iso}';renderAgenda();"><div class="cal-day-head"><div class="cal-num">${cur.getDate()}</div>${blockCount>=2?`<span class="cal-multi" title="${blockCount} blocs ce jour-là (défile dans la case)">${blockCount}×</span>`:""}</div>${tagsHtml?`<div class="cal-tags">${tagsHtml}</div>`:""}</div>`;
       }
       const sel=appState.selectedDate, selM=sel?(muscuByDay[sel]||[]):[], selC=sel?(cardioByDay[sel]||[]):[], selG={};
       selM.forEach(r=>{if(!selG[r.session]) selG[r.session]=[];selG[r.session].push(r);});
@@ -2526,6 +2543,11 @@
 
       const selBlockCount = Object.keys(selG).length + selC.length;
       const selHeaderBadge = (selBlockCount > 1 && selTotalMin) ? `<span class="chip up">⏱ Total : ${formatDur(selTotalMin)}</span>` : "";
+      const selLabelFr = sel ? (() => {
+        const d = parseIso(sel);
+        const daysFull = ["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"];
+        return `${daysFull[d.getDay()]} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+      })() : "—";
 
       document.getElementById("contentRoot").innerHTML = `
         ${renderAgendaSubnav()}
@@ -2537,7 +2559,7 @@
         </div>
         <div class="grid-agenda">
           <div class="card" style="padding:20px 22px;"><div class="card-head" style="margin-bottom:16px;"><div style="display:flex;align-items:center;gap:10px;"><button class="btn ghost" onclick="shiftMonth(-1)">‹</button><h3 class="card-title" style="min-width:165px;text-align:center;font-size:16px;">${MONTHS_FR[m]} ${y}</h3><button class="btn ghost" onclick="shiftMonth(1)">›</button></div><button class="btn ghost" onclick="const t=new Date();appState.calYear=t.getFullYear();appState.calMonth=t.getMonth();appState.selectedDate=toIso(t);renderAgenda();">Aujourd'hui</button></div><div class="cal-head">${DAYS_FR.map(d=>`<div class="cal-dow">${d}</div>`).join("")}</div><div class="cal-grid">${cells}</div></div>
-          <div class="card agenda-detail-card"><div class="card-head"><h3 class="card-title">Détail du ${esc(sel||"—")}</h3>${selHeaderBadge}</div>
+          <div class="card agenda-detail-card"><div class="card-head"><h3 class="card-title" style="text-transform:capitalize;">${esc(selLabelFr)}</h3>${selHeaderBadge}</div>
             ${!selM.length&&!selC.length?'<div class="card-sub">Aucune séance enregistrée ce jour-là.</div>':""}
             ${Object.entries(selG).map(([sn,rows])=>{
               const dur=getSessionDurationMin(rows), rTime=rows.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime))||rows[0], st=cleanTime(rTime.startTime), et=cleanTime(rTime.endTime);
