@@ -1207,7 +1207,7 @@
       if(scopeInfo.mode==="month"){
         const now=new Date();
         const isCur=appState.scopeYear===now.getFullYear()&&appState.scopeMonth===now.getMonth();
-        const effD=isCur?Math.max(1,now.getDate()):new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate();
+        const effD=isCur?Math.max(7,now.getDate()):new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate();
         weeksSpan=effD/7;
       } else if(allSessionsAsc.length>1){
         weeksSpan=Math.max(1,(parseIso(allSessionsAsc[allSessionsAsc.length-1].date)-parseIso(allSessionsAsc[0].date))/(7*86400000));
@@ -2474,7 +2474,8 @@
       const weeklyGoal=getWeeklyGoal();
       const monthGoal=Math.round((weeklyGoal*daysIn)/7);
       const isCurMonth=(y===now.getFullYear()&&m===now.getMonth());
-      const effDays=isCurMonth?Math.max(1,now.getDate()):daysIn;
+      const isFutureMonth=(y>now.getFullYear())||(y===now.getFullYear()&&m>now.getMonth());
+      const effDays=isCurMonth?Math.max(7,now.getDate()):daysIn;
       const muscuByDay={}, cardioByDay={};
       (appState.data.history||[]).forEach(h=>{if(!muscuByDay[h.date]) muscuByDay[h.date]=[];muscuByDay[h.date].push(h);});
       (appState.data.cardio||[]).forEach(c=>{if(!cardioByDay[c.date]) cardioByDay[c.date]=[];cardioByDay[c.date].push(c);});
@@ -2543,8 +2544,11 @@
       const selTotalEndT=(selMuscuEndT && selCardioMin>0)?addMinutesToTime(selMuscuEndT,selCardioMin):selMuscuEndT;
       let cardioCursorT=selMuscuEndT;
 
-      const actualPerWeek=(mTot/effDays)*7;
+      const actualPerWeek=isFutureMonth?0:(mTot/effDays)*7;
       const assiduitePct=weeklyGoal>0?Math.round((actualPerWeek/weeklyGoal)*100):0;
+      const assiduiteSub=(isCurMonth && now.getDate()<7)
+        ? `${mTot} / ${weeklyGoal} cette sem. • ${mTot}/${monthGoal} ce mois ✎`
+        : `${actualPerWeek.toFixed(1)} / ${weeklyGoal} séances/sem • ${mTot}/${monthGoal} ✎`;
 
       const selBlockCount = Object.keys(selG).length + selC.length;
       const selHeaderBadge = (selBlockCount > 1 && selTotalMin) ? `<span class="chip up">⏱ Total : ${formatDur(selTotalMin)}</span>` : "";
@@ -2560,7 +2564,7 @@
           <div class="kpi-card green"><div class="kpi-label">Séances (${MONTHS_FR[m]})</div><div class="kpi-val">${mTot}</div><div class="kpi-sub">${mMuscuCount} muscu${mCardioCount?" + "+mCardioCount+" cardio":""}</div></div>
           <div class="kpi-card violet"><div class="kpi-label">Temps passé</div><div class="kpi-val">${mTotalMin?formatDur(mTotalMin):"—"}</div><div class="kpi-sub">Muscu ${formatDur(mMuscuMin)} + Cardio ${formatDur(mCardioMin)}</div></div>
           <div class="kpi-card rose"><div class="kpi-label">Durée moy. séance</div><div class="kpi-val">${avgSessionMin?formatDur(avgSessionMin):"—"}</div><div class="kpi-sub">Muscu + cardio inclus</div></div>
-          <div class="kpi-card amber clickable" onclick="editWeeklyGoal()" title="Cliquer pour modifier l'objectif hebdomadaire"><div class="kpi-label">Assiduité</div><div class="kpi-val">${assiduitePct}%</div><div class="kpi-sub">${actualPerWeek.toFixed(1)} / ${weeklyGoal} séances par sem ✎</div></div>
+          <div class="kpi-card amber clickable" onclick="editWeeklyGoal()" title="Cliquer pour modifier l'objectif hebdomadaire"><div class="kpi-label">Assiduité</div><div class="kpi-val">${assiduitePct}%</div><div class="kpi-sub">${assiduiteSub}</div></div>
         </div>
         <div class="grid-agenda">
           <div class="card" style="padding:20px 22px;"><div class="card-head" style="margin-bottom:16px;"><div style="display:flex;align-items:center;gap:10px;"><button class="btn ghost" onclick="shiftMonth(-1)">‹</button><h3 class="card-title" style="min-width:165px;text-align:center;font-size:16px;">${MONTHS_FR[m]} ${y}</h3><button class="btn ghost" onclick="shiftMonth(1)">›</button></div><button class="btn ghost" onclick="const t=new Date();appState.calYear=t.getFullYear();appState.calMonth=t.getMonth();appState.selectedDate=toIso(t);renderAgenda();">Aujourd'hui</button></div><div class="cal-head">${DAYS_FR.map(d=>`<div class="cal-dow">${d}</div>`).join("")}</div><div class="cal-grid">${cells}</div></div>
