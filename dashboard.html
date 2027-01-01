@@ -296,8 +296,10 @@
     .ov-donut-val{font-size:40px;font-weight:900;color:var(--text);letter-spacing:-.03em;margin-top:5px;font-variant-numeric:tabular-nums;line-height:1.05}
     .ov-donut-val.grad{background:linear-gradient(90deg,#22d3ee,#60a5fa,#34d399,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
     .ov-donut-sub{font-size:14.5px;color:#34d399;font-weight:800;margin-top:7px;font-variant-numeric:tabular-nums}
-    .ov-cards-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-height:400px;align-content:stretch}
-    .ov-slice-card{background:var(--sidebar);border:1px solid var(--border);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .12s ease;min-width:0}
+    .ov-cards-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:center}
+    .ov-slice-card{background:var(--sidebar);border:1px solid var(--border);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .12s ease,opacity .15s ease;min-width:0}
+    .ov-slice-card.is-zero{opacity:.58;border-style:dashed}
+    .ov-slice-card.is-zero:hover{opacity:.92}
     .ov-slice-card:hover,.ov-slice-card.active{border-color:var(--border-strong);background:var(--card-elev);transform:translateY(-2px)}
     .ov-slice-top{display:flex;align-items:flex-start;gap:11px;min-width:0}
     .ov-slice-dot{width:13px;height:13px;border-radius:999px;flex-shrink:0;margin-top:4px}
@@ -841,8 +843,18 @@
       const streak=computeGlobalWeekStreak();
 
       let weeksSpan=1;
-      if(scopeInfo.mode==="month") weeksSpan=new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate()/7;
-      else if(hist.length>1) weeksSpan=Math.max(1,(parseIso(hist[0].date)-parseIso(hist[hist.length-1].date))/(7*86400000));
+      const nowOv=new Date();
+      if(scopeInfo.mode==="month"){
+        const isCurM=appState.scopeYear===nowOv.getFullYear()&&appState.scopeMonth===nowOv.getMonth();
+        const daysInM=new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate();
+        weeksSpan=(isCurM?Math.max(7,nowOv.getDate()):daysInM)/7;
+      } else if(scopeInfo.mode==="year" && appState.scopeYear===nowOv.getFullYear()){
+        const jan1=new Date(nowOv.getFullYear(),0,1);
+        const daysElap=Math.floor((nowOv-jan1)/86400000)+1;
+        weeksSpan=Math.max(7,daysElap)/7;
+      } else if(hist.length>1){
+        weeksSpan=Math.max(1,(parseIso(hist[0].date)-parseIso(hist[hist.length-1].date))/(7*86400000));
+      }
       const freqWeek=(totalSessions/weeksSpan).toFixed(1);
 
       const todayMidnight=new Date(); todayMidnight.setHours(0,0,0,0);
@@ -939,7 +951,31 @@
         const mRows=Object.values(mMap).filter(r=>r.sets>0).sort((a,b)=>b.sets-a.sets);
         const totalSetsM=mRows.reduce((a,r)=>a+r.sets,0);
         const mColors=["#3b82f6","#10b981","#8b5cf6","#f59e0b","#06b6d4","#f43f5e"];
-        const topRows=mRows.length>6 ? [...mRows.slice(0,5), {muscle:"Autres muscles",sets:mRows.slice(5).reduce((a,r)=>a+r.sets,0),exos:{},isOther:true,count:mRows.length-5}] : mRows;
+
+        // Choix B : compléter jusqu'à 6 grands groupes du programme si début de mois/année
+        let topRows;
+        if(mRows.length>6){
+          topRows=[...mRows.slice(0,5), {muscle:"Autres muscles",sets:mRows.slice(5).reduce((a,r)=>a+r.sets,0),exos:{},isOther:true,count:mRows.length-5}];
+        } else {
+          topRows=[...mRows];
+          if(topRows.length<6 && totalSetsM>0){
+            const already=new Set(topRows.map(r=>r.muscle));
+            const histTotals={};
+            allHist.forEach(h=>{
+              const p=parseMuscles(h.muscleGroup).primary;
+              if(p && p!=="Autre") histTotals[p]=(histTotals[p]||0)+(h.sets?.length||0);
+            });
+            const progMuscles=[...new Set((appState.data?.program||[]).filter(p=>!p.archived).map(p=>parseMuscles(p.muscleGroup).primary).filter(m=>m&&m!=="Autre"))];
+            const fallbackPool=[...new Set([...progMuscles, ...Object.keys(histTotals), "Pectoraux","Dos","Épaules","Quadriceps","Biceps","Triceps"])]
+              .filter(m=>!already.has(m))
+              .sort((a,b)=>(histTotals[b]||0)-(histTotals[a]||0));
+            for(const mName of fallbackPool){
+              if(topRows.length>=6) break;
+              topRows.push({muscle:mName,sets:0,exos:{},isZero:true});
+            }
+          }
+        }
+
         centerLbl="Volume musculaire";
         centerVal=`${formatNum(totalSetsM)} sér.`;
         centerSub=`${formatNum(totalSetsM/weeksSpan)} sér. / sem`;
@@ -947,9 +983,10 @@
           const topExo=Object.entries(r.exos||{}).sort((a,b)=>b[1]-a[1])[0];
           return {
             id:`m_${idx}`, name:r.muscle,
-            sub:r.isOther ? `${r.count} groupes regroupés` : `${formatNum(r.sets/weeksSpan)} séries / sem`,
+            sub:r.isZero ? "Pas encore travaillé" : (r.isOther ? `${r.count} groupes regroupés` : `${formatNum(r.sets/weeksSpan)} séries / sem`),
             value:Math.round(r.sets*10)/10, unit:"sér.", color:mColors[idx%mColors.length],
-            foot:topExo ? `Exo n°1 : ${topExo[0].replace(/\s*\([^)]*\)/g,"").trim()} (${formatNum(topExo[1])} sér.)` : "Cliquer pour l'analyse musculaire",
+            isZero:Boolean(r.isZero),
+            foot:r.isZero ? `0 série sur ${scopeInfo.label}` : (topExo ? `Exo n°1 : ${topExo[0].replace(/\s*\([^)]*\)/g,"").trim()} (${formatNum(topExo[1])} sér.)` : "Cliquer pour l'analyse musculaire"),
             onClick:()=>switchView("muscles")
           };
         });
@@ -964,23 +1001,29 @@
           sessMap[k].tonnage+=h.tonnage||0; sessMap[k].rows.push(h);
         });
         const byType={};
+        knownSessions.forEach(name=>{
+          byType[name]={name,count:0,tonnage:0,dur:0,lastDate:lastDateBySession[name]||""};
+        });
         Object.values(sessMap).forEach(s=>{
           const dur=getSessionDurationMin(s.rows)+(cardioMinByDate[s.date]||0);
           if(!byType[s.session]) byType[s.session]={name:s.session,count:0,tonnage:0,dur:0,lastDate:s.date};
           byType[s.session].count+=1; byType[s.session].tonnage+=s.tonnage; byType[s.session].dur+=dur;
-          if(s.date>byType[s.session].lastDate) byType[s.session].lastDate=s.date;
+          if(!byType[s.session].lastDate || s.date>byType[s.session].lastDate) byType[s.session].lastDate=s.date;
         });
         const sRows=Object.values(byType).sort((a,b)=>a.name.localeCompare(b.name));
         slices=sRows.map((s,idx)=>{
-          const dAgo=daysSince(lastDateBySession[s.name]||s.lastDate);
+          const refDate=s.lastDate || lastDateBySession[s.name] || "";
+          const dAgo=daysSince(refDate);
           const avgTon=s.count?s.tonnage/s.count:0;
           const avgDur=s.count?Math.round(s.dur/s.count):0;
+          const isZero=s.count===0;
           return {
             id:`s_${idx}`, name:shortSess(s.name),
-            sub:`Dernière : ${shortFrDate(s.lastDate)}${dAgo!==null?` (J+${dAgo})`:""}`,
+            sub:refDate ? `Dernière : ${shortFrDate(refDate)}${dAgo!==null?` (J+${dAgo})`:""}` : "Jamais enregistrée",
             value:s.count, unit:s.count>1?"séances":"séance", color:sessionColor(s.name),
-            foot:`Moy. ${formatTon(avgTon)} / séance${avgDur?` • ${formatDur(avgDur)}`:""}`,
-            onClick:()=>jumpToDate(s.lastDate)
+            isZero,
+            foot:isZero ? `Pas encore faite sur ${scopeInfo.label}` : `Moy. ${formatTon(avgTon)} / séance${avgDur?` • ${formatDur(avgDur)}`:""}`,
+            onClick:()=>isZero ? openSessionProgram(s.name) : jumpToDate(s.lastDate)
           };
         });
         if(soloCardio.length){
@@ -1030,7 +1073,7 @@
             ${slices.map(s=>{
               const pct=donutTotal>0?(s.value/donutTotal)*100:0;
               return `
-                <div class="ov-slice-card" data-slice="${esc(s.id)}">
+                <div class="ov-slice-card ${s.isZero?"is-zero":""}" data-slice="${esc(s.id)}">
                   <div class="ov-slice-top">
                     <span class="ov-slice-dot" style="background:${s.color}"></span>
                     <div style="min-width:0;flex:1;">
