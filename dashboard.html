@@ -820,8 +820,6 @@
       const progressPct=evalTotal?Math.round((positiveCount/evalTotal)*100):0;
       const warnPct=evalTotal?Math.round((progBuckets.warn.length/evalTotal)*100):0;
       const downPct=evalTotal?Math.max(0,100-progressPct-warnPct):0;
-      const latestPR=progBuckets.pr[0]||null;
-      const latestPRText=latestPR ? `${latestPR.exercise.replace(/\s*\([^)]*\)/g,"").trim()}${latestPR.maxWeight?` • ${formatNum(latestPR.maxWeight)} kg`:""}` : "Aucun record sur la période";
 
       // --- HERO 3 : Rythme de la semaine calendaire en cours ---
       const curMonIso=weekStartIso(toIso(todayMidnight));
@@ -1021,7 +1019,7 @@
                 ${evalTotal?`<div class="ov-ratio-seg" style="width:${progressPct}%;background:linear-gradient(90deg,#10b981,#34d399)"></div><div class="ov-ratio-seg" style="width:${warnPct}%;background:#f59e0b"></div><div class="ov-ratio-seg" style="width:${downPct}%;background:#f43f5e"></div>`:""}
               </div>
               <div class="ov-split-row">
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:72%;">Dernier PR : <b>${esc(latestPRText)}</b></span>
+                <span>En progrès <b>${positiveCount}</b> • Stagn. <b>${progBuckets.warn.length}</b> • Baisse <b>${progBuckets.down.length}</b></span>
                 <span><b>${evalTotal}</b> exos</span>
               </div>
             </div>
