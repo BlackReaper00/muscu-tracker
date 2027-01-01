@@ -595,9 +595,9 @@
       <div class="card" style="padding:11px;">
         <select id="sessionSelect" class="session-select" onchange="onSessionChange()"></select>
         <div class="meta-row">
-          <div class="field"><span class="label">Date</span><input type="date" id="workoutDate" class="field-input" oninput="saveDraft()"></div>
-          <div class="field"><span class="label">Début</span><input type="time" id="startTime" class="field-input" oninput="saveDraft(); updateLiveMetrics()"></div>
-          <div class="field"><span class="label">Fin</span><input type="time" id="endTime" class="field-input" oninput="saveDraft()"></div>
+          <div class="field"><span class="label">Date</span><input type="date" id="workoutDate" class="field-input" oninput="saveDraft('meta'); updateLiveMetrics()"></div>
+          <div class="field"><span class="label">Début</span><input type="time" id="startTime" class="field-input" oninput="saveDraft('meta'); updateLiveMetrics()"></div>
+          <div class="field"><span class="label">Fin</span><input type="time" id="endTime" class="field-input" oninput="saveDraft('meta'); updateLiveMetrics()"></div>
         </div>
       </div>
 
@@ -825,7 +825,7 @@
       SETUPS: "muscu_setups_v1"
     };
 
-    const APP_VERSION = "v39";
+    const APP_VERSION = "v40";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -923,27 +923,45 @@
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     }
-    function setInitialDateTime() {
+    function nowHHMM() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+    }
+    function resetWorkoutDateTime() {
       document.getElementById("workoutDate").value = todayIso();
+      document.getElementById("startTime").value = nowHHMM();
+      document.getElementById("endTime").value = "";
+    }
+    function setInitialDateTime() {
+      resetWorkoutDateTime();
       document.getElementById("cardioDate").value = todayIso();
       renderCardioSegments();
       const fuBtn = document.getElementById("forceUpdateBtn");
       if (fuBtn) fuBtn.textContent = `🔄 Forcer la mise à jour de l'appli (${APP_VERSION})`;
-      document.getElementById("startTime").value = new Date().toTimeString().slice(0,5);
-      document.getElementById("endTime").value = "";
     }
     setInitialDateTime();
 
     // ===== LIVE TELEMETRY =====
     function updateLiveMetrics() {
       const startStr = document.getElementById("startTime").value;
+      const endStr = document.getElementById("endTime").value;
       if (startStr) {
         const [sh, sm] = startStr.split(":").map(Number);
-        const now = new Date();
-        let diff = (now.getHours() * 60 + now.getMinutes()) - (sh * 60 + sm);
-        if (diff < 0) diff += 1440;
+        let endMin;
+        if (endStr) {
+          const [eh, em] = endStr.split(":").map(Number);
+          endMin = eh * 60 + em;
+        } else {
+          const now = new Date();
+          endMin = now.getHours() * 60 + now.getMinutes();
+        }
+        let diff = endMin - (sh * 60 + sm);
+        if (diff < -60) diff += 1440;
+        else if (diff < 0) diff = 0;
         const hh = Math.floor(diff / 60), mm = diff % 60;
         document.getElementById("liveDuration").textContent = hh > 0 ? `${hh}h${String(mm).padStart(2,"0")}` : `${mm} min`;
+      } else {
+        document.getElementById("liveDuration").textContent = "0 min";
       }
 
       let totalSets = 0, doneSets = 0, totalTonnage = 0;
@@ -997,8 +1015,16 @@
       document.getElementById("navCardio").classList.toggle("active", tab === "cardio");
       document.getElementById("navStats").classList.toggle("active", tab === "stats");
       window.scrollTo(0, 0);
-      if (tab === "muscu") requestAnimationFrame(syncDockSpacing);
-      if (tab === "cardio" && !state.cardioLoaded) loadCardio();
+      if (tab === "muscu") {
+        requestAnimationFrame(syncDockSpacing);
+        refreshStaleTimesIfIdle();
+      }
+      if (tab === "cardio") {
+        const cDate = document.getElementById("cardioDate");
+        const hasCardioInput = (state.cardioSegments || []).some(seg => String(seg.duration || "").trim() !== "");
+        if (cDate && !hasCardioInput && cDate.value !== todayIso()) cDate.value = todayIso();
+        if (!state.cardioLoaded) loadCardio();
+      }
       if (tab === "stats" && !state.statsLoaded) loadStats();
     }
 
@@ -1188,11 +1214,34 @@
     window.addEventListener("offline", () => setNet("Hors-ligne", "warn"));
 
     // ===== DRAFTS =====
+    const EMPTY_DRAFT_TTL_MS = 15 * 60 * 1000;
     function draftKey() { return "muscu_draft_v3_" + (state.currentSession || "default"); }
-    function saveDraft() {
+    function setsHaveInput(sets) {
+      return (sets || []).some(s => String(s?.w ?? "").trim() !== "" || String(s?.r ?? "").trim() !== "" || Boolean(s?.done));
+    }
+    function draftHasSetData(d) {
+      if (!d) return false;
+      const mainHas = (d.exercises || []).some(e => setsHaveInput(e.sets));
+      const bonusHas = (d.bonus || []).some(b => setsHaveInput(b.sets));
+      return mainHas || bonusHas;
+    }
+    function currentWorkoutHasSets() {
+      const mainHas = (state.exercises || []).some(e => setsHaveInput(e.sets));
+      const bonusHas = (state.bonusSlots || []).some(b => b.active && setsHaveInput(b.sets));
+      return mainHas || bonusHas;
+    }
+    function saveDraft(source = "sets") {
       if (!state.currentSession) return;
+      const hasSets = currentWorkoutHasSets();
+      if (!hasSets && source !== "meta") {
+        clearDraft();
+        updateLiveMetrics();
+        return;
+      }
       try {
         localStorage.setItem(draftKey(), JSON.stringify({
+          savedAt: Date.now(),
+          hasSets,
           date: document.getElementById("workoutDate").value,
           startTime: document.getElementById("startTime").value,
           endTime: document.getElementById("endTime").value,
@@ -1203,10 +1252,18 @@
       updateLiveMetrics();
     }
     function applyDraft() {
+      resetWorkoutDateTime();
       if (!state.currentSession) return;
       try {
         const d = JSON.parse(localStorage.getItem(draftKey()) || "null");
         if (!d) return;
+        const hasSets = draftHasSetData(d);
+        const ageMs = typeof d.savedAt === "number" ? (Date.now() - d.savedAt) : Infinity;
+        const isOldDay = Boolean(d.date && d.date !== todayIso());
+        if (!hasSets && (isOldDay || ageMs > EMPTY_DRAFT_TTL_MS)) {
+          clearDraft();
+          return;
+        }
         if (d.date) document.getElementById("workoutDate").value = d.date;
         if (d.startTime) document.getElementById("startTime").value = d.startTime;
         if (d.endTime) document.getElementById("endTime").value = d.endTime;
@@ -1221,6 +1278,37 @@
       } catch {}
     }
     function clearDraft() { try { localStorage.removeItem(draftKey()); } catch {} }
+    function refreshStaleTimesIfIdle() {
+      if (currentWorkoutHasSets()) { updateLiveMetrics(); return; }
+      try {
+        const d = state.currentSession ? JSON.parse(localStorage.getItem(draftKey()) || "null") : null;
+        if (d && !draftHasSetData(d)) {
+          const ageMs = typeof d.savedAt === "number" ? (Date.now() - d.savedAt) : Infinity;
+          if ((d.date && d.date !== todayIso()) || ageMs > EMPTY_DRAFT_TTL_MS) {
+            clearDraft();
+          } else {
+            updateLiveMetrics();
+            return;
+          }
+        }
+      } catch {}
+      const wDate = document.getElementById("workoutDate")?.value;
+      const sTime = document.getElementById("startTime")?.value;
+      let staleTime = false;
+      if (sTime) {
+        const [sh, sm] = sTime.split(":").map(Number);
+        const now = new Date();
+        const diff = (now.getHours() * 60 + now.getMinutes()) - (sh * 60 + sm);
+        if (diff > 15 || diff < -5) staleTime = true;
+      }
+      if (wDate !== todayIso() || staleTime) {
+        resetWorkoutDateTime();
+      }
+      updateLiveMetrics();
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refreshStaleTimesIfIdle();
+    });
 
     // ===== RÉGLAGES EXERCICES (SOCLE OPTION B + 1.2.1 HALTÈRES/BARRE + 1.2.2 MACHINE GUIDÉE) =====
     const FREEWEIGHT_ANGLES = ["0° Plat", "30°", "45°", "60°", "75°", "90°"];
@@ -1607,13 +1695,13 @@
       state.exercises.forEach((ex, i) => {
         if (setupKey(ex.name) === k) {
           ex.setup = setup;
-          reRenderCard("main", i);
+          reRenderCard("main", i, true);
         }
       });
       state.bonusSlots.forEach((b, i) => {
         if (b.active && setupKey(b.name) === k) {
           b.setup = setup;
-          reRenderCard("bonus", i);
+          reRenderCard("bonus", i, true);
         }
       });
       [KEYS.CACHE_INIT, KEYS.CACHE_INIT + "_" + state.currentSession].forEach(ck => {
@@ -1736,9 +1824,11 @@
 
       try {
         const data = await apiGet({ action: "load", session: s });
+        if (state.currentSession !== s) return;
         applySessionBundle(data, false);
         setNet("En ligne");
       } catch (err) {
+        if (state.currentSession !== s) return;
         setNet("Mode cache", "warn");
         showToast("Réseau indisponible : " + err.message, "warn");
       }
@@ -1836,10 +1926,10 @@
 
     function getEx(kind, idx) { return kind === "bonus" ? state.bonusSlots[idx] : state.exercises[idx]; }
 
-    function reRenderCard(kind, idx) {
+    function reRenderCard(kind, idx, skipDraft = false) {
       const el = document.getElementById(`card_${kind}_${idx}`);
       if (el) el.outerHTML = renderCardHtml(getEx(kind, idx), kind, idx);
-      saveDraft();
+      if (!skipDraft) saveDraft();
     }
 
     function onSetInput(kind, idx, sIdx, field, val) {
@@ -1970,7 +2060,7 @@
             b.active = false; b.name = "";
             b.sets = [{ w: "", r: "", done: false }, { w: "", r: "", done: false }, { w: "", r: "", done: false }];
           });
-          setInitialDateTime();
+          resetWorkoutDateTime();
           resetTimerUI();
           renderWorkout();
         };
