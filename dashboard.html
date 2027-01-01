@@ -1431,20 +1431,65 @@
       return out;
     }
 
-    function computeSessionMath(r) {
+    function getExerciseCategory(exName, exMeta) {
+      const progMeta = (appState.data?.program || []).find(p => p.name.toLowerCase() === String(exName || "").toLowerCase()) || {};
+      return String(progMeta.category || exMeta?.category || "");
+    }
+    function getEquipmentStep(name, category, refWeight = 0) {
+      const n = String(name || "").toLowerCase();
+      const c = String(category || "").toLowerCase();
+      if (c.includes("poids du corps")) return 0;
+      if (/leg\s*press|presse\s*[àa]\s*cuisses/.test(n)) return 10;
+      if (c.includes("poulie") || n.includes("poulie")) return 2.5;
+      if (c.includes("halt") || n.includes("halt")) {
+        return (Number(refWeight) > 0 && Number(refWeight) < 20) ? 2 : 4;
+      }
+      if (c.includes("barre") || n.includes("barre")) return 2.5;
+      if (c.includes("machine")) return 5;
+      return 2.5;
+    }
+    function floorToStep(val, step) {
+      const v = Number(val) || 0;
+      if (v <= 0 || !step || step <= 0) return 0;
+      const floored = Math.floor((v + 1e-9) / step) * step;
+      return Math.round(floored * 10) / 10;
+    }
+    function fmtKg(val) {
+      const n = Math.round((Number(val) || 0) * 10) / 10;
+      return Number.isInteger(n) ? String(n) : String(n).replace(".", ",");
+    }
+    function estimateNextTier(currentWeight, raw1RM, name, category) {
+      const w = Number(currentWeight) || 0;
+      const e1 = Number(raw1RM) || 0;
+      const step = getEquipmentStep(name, category, w);
+      if (w <= 0 || e1 <= 0 || step <= 0) return null;
+      const nextWeight = Math.round((w + step) * 10) / 10;
+      const rawReps = 30 * (e1 / nextWeight - 1);
+      const estReps = Math.max(0, Math.floor(rawReps + 1e-9));
+      return { step, nextWeight, estReps, ready: estReps >= 6 };
+    }
+
+    function computeSessionMath(r, exCategory = "") {
       const sets = extractRawSets(r);
       const setsCount = sets.length || (Array.isArray(r?.sets) ? r.sets.length : 0);
+      const cat = exCategory || getExerciseCategory(r?.exercise);
       if (!sets.length) {
         const ton = Number(r?.tonnage) || 0;
         const reps = Number(r?.totalReps) || 0;
         const maxW = Number(r?.maxWeight) || 0;
         const avgW = reps > 0 ? Math.round((ton / reps) * 10) / 10 : maxW;
+        const raw1 = Number(r?.best1RM) || 0;
+        const step = getEquipmentStep(r?.exercise, cat, maxW);
         return {
           setsCount,
           totalReps: reps,
           tonnage: ton,
-          e1RMPondere: Number(r?.best1RM) || 0,
-          topSet1RM: Number(r?.best1RM) || 0,
+          e1RMPondere: raw1,
+          topSet1RM: raw1,
+          step,
+          e1RMReal: step > 0 ? floorToStep(raw1, step) : 0,
+          topSet1RMReal: step > 0 ? floorToStep(raw1, step) : 0,
+          nextTier: estimateNextTier(maxW, raw1, r?.exercise, cat),
           dominantLoad: maxW,
           dominantReps: reps,
           dominantSetReps: [],
@@ -1476,14 +1521,20 @@
       const dominantSetReps = sets.filter(s => s.p === dominantLoad).map(s => s.r);
       const otherSetsText = sets.filter(s => s.p !== dominantLoad).map(s => `${s.p}kg×${s.r}`).join(" • ");
       const e1RMPondere = tonnage > 0 ? Math.round((weightedE1rmSum / tonnage) * 10) / 10 : 0;
+      const topRounded = Math.round(topSet1RM * 10) / 10;
       const avgWeight = totalReps > 0 ? Math.round((tonnage / totalReps) * 10) / 10 : 0;
+      const step = getEquipmentStep(r?.exercise, cat, dominantLoad);
 
       return {
         setsCount,
         totalReps,
         tonnage: Math.round(tonnage * 10) / 10,
         e1RMPondere,
-        topSet1RM: Math.round(topSet1RM * 10) / 10,
+        topSet1RM: topRounded,
+        step,
+        e1RMReal: step > 0 ? floorToStep(e1RMPondere, step) : 0,
+        topSet1RMReal: step > 0 ? floorToStep(topRounded, step) : 0,
+        nextTier: estimateNextTier(dominantLoad, e1RMPondere, r?.exercise, cat),
         dominantLoad,
         dominantReps,
         dominantSetReps,
@@ -1492,8 +1543,8 @@
       };
     }
 
-    function computeExerciseTimeline(allRowsAsc) {
-      const timeline = allRowsAsc.map(r => ({ ...r, ...computeSessionMath(r) }));
+    function computeExerciseTimeline(allRowsAsc, exCategory = "") {
+      const timeline = allRowsAsc.map(r => ({ ...r, ...computeSessionMath(r, exCategory) }));
       for (let i = 0; i < timeline.length; i++) {
         const cur = timeline[i];
         if (i === 0) {
@@ -1588,10 +1639,12 @@
       if (latest && latest.dominantSetReps?.length) {
         const domRepsArr = latest.dominantSetReps;
         const hitCount = domRepsArr.filter(r => r >= targetRepsPerSet).length;
+        const eqStep = getEquipmentStep(exName, exCategory, latest.dominantLoad);
         if (hitCount >= targetSets) {
           isPalierValidated = true;
-          nextGoalShort = "⬆️ Monter la charge";
-          nextGoalFull = "Palier validé → augmenter la charge";
+          const nextKg = (latest.dominantLoad > 0 && eqStep > 0) ? fmtKg(latest.dominantLoad + eqStep) : "";
+          nextGoalShort = nextKg ? `⬆️ Passer à ${nextKg} kg` : "⬆️ Monter la charge";
+          nextGoalFull = nextKg ? `Palier validé → passer à ${nextKg} kg (+${fmtKg(eqStep)} kg)` : "Palier validé → augmenter la charge";
         } else {
           const nextArr = [...domRepsArr];
           if (nextArr.length < targetSets) {
@@ -1632,7 +1685,7 @@
         const k = String(ex.name || "").toLowerCase();
         const allAsc = histByEx[k] || [];
         if (!allAsc.length) return;
-        const { timeline: allTl, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert } = computeExerciseTimeline(allAsc);
+        const { timeline: allTl, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert } = computeExerciseTimeline(allAsc, getExerciseCategory(ex.name, ex));
         const scopedTl = scopeInfo.start ? allTl.filter(r => r.date >= scopeInfo.start && r.date <= scopeInfo.end) : allTl;
         if (!scopedTl.length) return;
 
@@ -1670,7 +1723,10 @@
           latestRow,
           bestRow,
           bestE1RM: bestRow.e1RMPondere || 0,
+          bestE1RMReal: bestRow.e1RMReal || 0,
           bestTopSet: bestRow.topSet1RM || 0,
+          bestTopSetReal: bestRow.topSet1RMReal || 0,
+          nextTier: latestRow.nextTier || null,
           latestDate: latestRow.date,
           bestDate: bestRow.date,
           isTrueRecentPR,
@@ -1712,21 +1768,24 @@
       const stagnCount = catAlert.filter(x => x.stagnationAlert).length;
 
       const renderActionCell = r => {
+        const nextTierHint = r.nextTier
+          ? `<div style="font-size:11px;color:${r.nextTier.ready ? "#6ee7b7" : "var(--muted)"};margin-top:2px;font-weight:${r.nextTier.ready ? "700" : "500"};">${r.nextTier.ready ? "🟢 " : ""}${fmtKg(r.nextTier.nextWeight)} kg ≈ ${r.nextTier.estReps} rep${r.nextTier.estReps > 1 ? "s" : ""}</div>`
+          : "";
         if (r.isPalierValidated && r.statusCat !== "down") {
-          const lbl = r.isWeighted ? "⬆️ Augmenter la charge" : "⬆️ Lester ou +1 rep";
+          const lbl = r.isWeighted ? (r.nextGoalShort || "⬆️ Augmenter la charge") : "⬆️ Lester ou +1 rep";
           const sub = r.daysOnCurrentLoad >= 14 ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">Palier atteint (${r.daysOnCurrentLoad}j)</div>` : "";
-          return `<span class="chip up">${lbl}</span>${sub}`;
+          return `<span class="chip up">${esc(lbl)}</span>${nextTierHint}${sub}`;
         }
         if (r.isTrueRecentPR) {
-          return `<span class="chip up">🏆 PR battu</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">🎯 ${esc(r.nextGoalShort)}</div>`;
+          return `<span class="chip up">🏆 PR battu</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">🎯 ${esc(r.nextGoalShort)}</div>${nextTierHint}`;
         }
         if (r.statusCat === "down") {
           return `<span class="chip down">🔻 En baisse</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">🎯 ${esc(r.nextGoalShort)}</div>`;
         }
         if (r.stagnationAlert) {
-          return `<span class="chip warn">⚠️ Bloqué ${r.daysOnCurrentLoad}j</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">🎯 ${esc(r.nextGoalShort)}</div>`;
+          return `<span class="chip warn">⚠️ Bloqué ${r.daysOnCurrentLoad}j</span><div style="font-size:11px;color:var(--muted);margin-top:3px;">🎯 ${esc(r.nextGoalShort)}</div>${nextTierHint}`;
         }
-        return `<b style="color:#e2e8f0;font-variant-numeric:tabular-nums;">🎯 ${esc(r.nextGoalShort)}</b><div style="font-size:11px;color:var(--muted);margin-top:2px;">${r.domRepsCount}/${r.targetTotalReps} reps à la charge</div>`;
+        return `<b style="color:#e2e8f0;font-variant-numeric:tabular-nums;">🎯 ${esc(r.nextGoalShort)}</b><div style="font-size:11px;color:var(--muted);margin-top:2px;">${r.domRepsCount}/${r.targetTotalReps} reps à la charge</div>${nextTierHint}`;
       };
 
       const renderCategoryCard = (title, sub, dotColor, list) => {
@@ -1757,9 +1816,9 @@
                         <div style="font-weight:700;color:#e2e8f0;">${formatCompactSetsHtml(r.latestRow)}</div>
                         <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(shortFrDate(r.latestDate))}</div>
                       </td>
-                      <td title="${r.bestTopSet ? "Top Set : " + r.bestTopSet + " kg" : ""}">
+                      <td title="${r.bestTopSetReal ? "Top Set palier : " + fmtKg(r.bestTopSetReal) + " kg (brut " + r.bestTopSet + " kg)" : ""}">
                         <div style="font-weight:700;color:#c4b5fd;">${formatCompactSetsHtml(r.bestRow)}</div>
-                        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(shortFrDate(r.bestDate))}${r.isWeighted && r.bestE1RM ? " • e1RM " + r.bestE1RM + " kg" : ""}</div>
+                        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(shortFrDate(r.bestDate))}${r.isWeighted && r.bestE1RMReal ? " • 1RM " + fmtKg(r.bestE1RMReal) + " kg" : ""}</div>
                       </td>
                       <td>${renderActionCell(r)}</td>
                     </tr>`).join("")}
@@ -1807,7 +1866,8 @@
       const exMeta=catalog.find(e=>e.name===appState.selectedExercise)||{};
       const selLow=(appState.selectedExercise||"").toLowerCase();
       const allRawAsc=(appState.data.history||[]).filter(h=>h.exercise.toLowerCase()===selLow).sort((a,b)=>a.date.localeCompare(b.date));
-      const { timeline: allRowsAsc, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert } = computeExerciseTimeline(allRawAsc);
+      const exCatStr = getExerciseCategory(appState.selectedExercise, exMeta);
+      const { timeline: allRowsAsc, currentStatusLabel, daysOnCurrentLoad, daysWithoutE1rmUp, stagnationAlert } = computeExerciseTimeline(allRawAsc, exCatStr);
       const rowsAsc = scopeInfo.start ? allRowsAsc.filter(r=>r.date>=scopeInfo.start&&r.date<=scopeInfo.end) : allRowsAsc;
 
       const monthlyAgg=rowsAsc.length>24;
@@ -1819,7 +1879,10 @@
         avgWeight:r.avgWeight,
         totalReps:r.totalReps,
         e1RMPondere:r.e1RMPondere,
+        e1RMReal:r.e1RMReal,
         topSet1RM:r.topSet1RM,
+        topSet1RMReal:r.topSet1RMReal,
+        nextTier:r.nextTier,
         setsCount:r.setsCount,
         tonnage:r.tonnage,
         otherSetsText:r.otherSetsText||"",
@@ -1840,41 +1903,53 @@
           byM[k].sets+=r.setsCount;
           byM[k].n++;
         });
-        chartPoints=Object.values(byM).sort((a,b)=>a.k.localeCompare(b.k)).map(b=>({
-          label:monthLabelShort(b.k),
-          title:`${monthLabelFull(b.k)} (${b.n} séances)`,
-          dominantLoad:b.domW,
-          dominantReps:Math.round(b.domReps/b.n),
-          avgWeight:b.reps>0?Math.round((b.ton/b.reps)*10)/10:0,
-          totalReps:Math.round(b.reps/b.n),
-          e1RMPondere:b.e1rmTon>0?Math.round((b.e1rmSum/b.e1rmTon)*10)/10:0,
-          topSet1RM:b.topSet,
-          setsCount:Math.round((b.sets/b.n)*10)/10,
-          tonnage:Math.round(b.ton/b.n),
-          otherSetsText:"",
-          sub1:`Moy. par séance sur ${b.n} séance(s)`
-        }));
+        chartPoints=Object.values(byM).sort((a,b)=>a.k.localeCompare(b.k)).map(b=>{
+          const rawE1=b.e1rmTon>0?Math.round((b.e1rmSum/b.e1rmTon)*10)/10:0;
+          const mStep=getEquipmentStep(appState.selectedExercise, exCatStr, b.domW);
+          return {
+            label:monthLabelShort(b.k),
+            title:`${monthLabelFull(b.k)} (${b.n} séances)`,
+            dominantLoad:b.domW,
+            dominantReps:Math.round(b.domReps/b.n),
+            avgWeight:b.reps>0?Math.round((b.ton/b.reps)*10)/10:0,
+            totalReps:Math.round(b.reps/b.n),
+            e1RMPondere:rawE1,
+            e1RMReal:mStep>0?floorToStep(rawE1,mStep):0,
+            topSet1RM:b.topSet,
+            topSet1RMReal:mStep>0?floorToStep(b.topSet,mStep):0,
+            nextTier:estimateNextTier(b.domW, rawE1, appState.selectedExercise, exCatStr),
+            setsCount:Math.round((b.sets/b.n)*10)/10,
+            tonnage:Math.round(b.ton/b.n),
+            otherSetsText:"",
+            sub1:`Moy. par séance sur ${b.n} séance(s)`
+          };
+        });
       }
 
       const refRows=rowsAsc.length>=2?rowsAsc:allRowsAsc;
       const latest=rowsAsc[rowsAsc.length-1]||allRowsAsc[allRowsAsc.length-1];
       const first=refRows[0], lastRef=refRows[refRows.length-1];
-      const bestWeighted1RM=allRowsAsc.reduce((m,r)=>Math.max(m,r.e1RMPondere||0),0);
-      const bestTopSet1RM=allRowsAsc.reduce((m,r)=>Math.max(m,r.topSet1RM||0),0);
+      const exStep = getEquipmentStep(appState.selectedExercise, exCatStr, latest?.dominantLoad || 0);
+      const bestReal1RM=allRowsAsc.reduce((m,r)=>Math.max(m,r.e1RMReal||0),0);
+      const bestTopSet1RMReal=allRowsAsc.reduce((m,r)=>Math.max(m,r.topSet1RMReal||0),0);
       const bestDomLoad=allRowsAsc.reduce((m,r)=>Math.max(m,r.dominantLoad||0),0);
-      const delta1RM=(lastRef&&first&&first.e1RMPondere>0&&refRows.length>=2)?(lastRef.e1RMPondere-first.e1RMPondere).toFixed(1):null;
+      const deltaReal1RM=(lastRef&&first&&first.e1RMReal>0&&refRows.length>=2)?Math.round((lastRef.e1RMReal-first.e1RMReal)*10)/10:null;
       const deltaLabel=rowsAsc.length>=2&&scopeInfo.mode!=="all"?"vs début de période":"vs 1ère séance";
+      const latestNextTier = latest?.nextTier || null;
 
       const { isFreeWeight, targetSets, targetRepsPerSet, targetTotalReps, nextGoalFull } = computeExerciseTargetInfo(appState.selectedExercise, exMeta, latest);
       const nextGoalText = nextGoalFull;
       const daysLoadText=latest&&latest.dominantLoad>0
         ?(stagnationAlert
-          ?`<span style="color:#f87171;font-weight:700;">⚠️ ${daysOnCurrentLoad} j sur ${latest.dominantLoad} kg (${daysWithoutE1rmUp} j sans hausse e1RM)</span>`
+          ?`<span style="color:#f87171;font-weight:700;">⚠️ ${daysOnCurrentLoad} j sur ${latest.dominantLoad} kg (${daysWithoutE1rmUp} j sans hausse)</span>`
           :`${daysOnCurrentLoad} j sur ${latest.dominantLoad} kg`)
         :"—";
 
-      const e1rmVals=chartPoints.map(p=>p.e1RMPondere).filter(v=>v>0);
-      const e1rmScale=e1rmVals.length?{min:Math.max(0,Math.floor(Math.min(...e1rmVals)-2)),max:Math.ceil(Math.max(...e1rmVals)+2)}:{min:0,suggestedMax:10};
+      const e1rmVals=chartPoints.map(p=>p.e1RMReal).filter(v=>v>0);
+      const stepPad = exStep > 0 ? exStep : 2;
+      const e1rmScale=e1rmVals.length
+        ?{min:Math.max(0, floorToStep(Math.min(...e1rmVals) - stepPad, stepPad)), max: Math.ceil((Math.max(...e1rmVals) + stepPad) / stepPad) * stepPad}
+        :{min:0,suggestedMax:10};
       const loadVals=chartPoints.map(p=>p.dominantLoad).filter(v=>v>0);
       const loadScale=loadVals.length?{min:Math.max(0,Math.floor(Math.min(...loadVals)-2)),max:Math.ceil(Math.max(...loadVals)+2)}:{min:0,suggestedMax:10};
       const maxDomReps=Math.max(targetTotalReps+4,...chartPoints.map(p=>p.dominantReps||0));
@@ -1892,14 +1967,14 @@
           <span class="chip blue">${esc(scopeInfo.label)}</span>
         </div></div>
         <div class="kpi-grid cols-4">
-          <div class="kpi-card"><div class="kpi-label">Charge de travail</div><div class="kpi-val">${latest&&latest.dominantLoad?latest.dominantLoad+" kg":"—"}</div><div class="kpi-sub">Record travail : ${bestDomLoad?bestDomLoad+" kg":"—"}${exMeta.muscleGroup?" • "+esc(formatMusclesText(exMeta.muscleGroup)):""}</div></div>
-          <div class="kpi-card violet"><div class="kpi-label">Force réelle (e1RM pond.)</div><div class="kpi-val">${latest&&latest.e1RMPondere?latest.e1RMPondere+" kg":(bestWeighted1RM?bestWeighted1RM+" kg":"—")}</div><div class="kpi-sub">${delta1RM!==null?(Number(delta1RM)>=0?"+":"")+delta1RM+" kg "+deltaLabel+" • ":""}Record : ${bestWeighted1RM?bestWeighted1RM+" kg":"—"}${bestTopSet1RM?" (Top Set "+bestTopSet1RM+" kg)":""}</div></div>
+          <div class="kpi-card"><div class="kpi-label">Charge de travail</div><div class="kpi-val">${latest&&latest.dominantLoad?fmtKg(latest.dominantLoad)+" kg":"—"}</div><div class="kpi-sub">Record travail : ${bestDomLoad?fmtKg(bestDomLoad)+" kg":"—"}${exMeta.muscleGroup?" • "+esc(formatMusclesText(exMeta.muscleGroup)):""}</div></div>
+          <div class="kpi-card violet"><div class="kpi-label">1RM estimé (palier réel${exStep>0?" • pas "+fmtKg(exStep)+" kg":""})</div><div class="kpi-val">${latest&&latest.e1RMReal?fmtKg(latest.e1RMReal)+" kg":(bestReal1RM?fmtKg(bestReal1RM)+" kg":"—")}</div><div class="kpi-sub">${deltaReal1RM!==null?(deltaReal1RM>=0?"+":"")+fmtKg(deltaReal1RM)+" kg "+deltaLabel+" • ":""}Record : ${bestReal1RM?fmtKg(bestReal1RM)+" kg":"—"}${bestTopSet1RMReal?" (Top Set "+fmtKg(bestTopSet1RMReal)+" kg)":""}${latestNextTier?`<br><b style="color:${latestNextTier.ready?"#6ee7b7":"#e2e8f0"};">${latestNextTier.ready?"🟢 Prêt pour ":"Palier sup. : "}${fmtKg(latestNextTier.nextWeight)} kg ≈ ${latestNextTier.estReps} rep${latestNextTier.estReps>1?"s":""}</b>`:""}</div></div>
           <div class="kpi-card green"><div class="kpi-label">Séances (${esc(scopeInfo.label)})</div><div class="kpi-val">${rowsAsc.length}</div><div class="kpi-sub">${scopeInfo.mode!=="all"?"Sur "+allRowsAsc.length+" au total • ":""}Dernière : ${latest?latest.date:"—"}</div></div>
           <div class="kpi-card amber"><div class="kpi-label">Statut actuel</div><div class="kpi-val" style="font-size:17px;margin-top:8px;">${esc(currentStatusLabel)}</div><div class="kpi-sub">${daysLoadText}<br><b style="color:var(--text);">Objectif :</b> ${esc(nextGoalText)}</div></div>
         </div>
         <div class="card">
           <div class="card-head">
-            <div><h3 class="card-title">Force réelle — e1RM pondéré (kg)</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • ${monthlyAgg?"e1RM pondéré mensuel (tonnage en infobulle)":"Courbe violette = force réelle pondérée (tonnage & format au survol)"}</div></div>
+            <div><h3 class="card-title">1RM estimé — Paliers réels (kg)</h3><div class="card-sub">${esc(appState.selectedExercise)} • ${esc(scopeInfo.label)} • ${exStep>0?`Arrondi au palier inférieur (pas ${fmtKg(exStep)} kg) — format & estimation palier sup. au survol`:"Exercice au poids du corps"}</div></div>
           </div>
           <div class="chart-scroll-outer">
             <div class="chart-scroll"><div class="chart-scroll-inner tall"><canvas id="chartForceVol"></canvas></div></div>
@@ -1916,13 +1991,13 @@
             <canvas class="axis-overlay right hidden"></canvas>
           </div>
         </div>
-        <div class="card"><div class="card-head"><h3 class="card-title">Historique détaillé (${rowsAsc.length} séance${rowsAsc.length>1?"s":""} • ${esc(scopeInfo.label)})</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th>Format</th><th class="num">Charge travail</th><th class="num">Poids moy.</th><th class="num">Reps</th><th class="num">Tonnage</th><th class="num">e1RM pond.</th><th>Statut</th></tr></thead><tbody>${[...rowsAsc].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td>${esc(r.format)}</td><td class="num"><b>${r.dominantLoad} kg</b></td><td class="num" style="color:#fcd34d;">${r.avgWeight?r.avgWeight+" kg":"—"}</td><td class="num">${r.totalReps}</td><td class="num">${Math.round(r.tonnage)} kg</td><td class="num" title="Top Set : ${r.topSet1RM||"—"} kg"><b>${r.e1RMPondere?r.e1RMPondere+" kg":"—"}</b></td><td><span class="chip ${statusChipClass(r.calcStatus)}">${esc(r.calcStatus||"—")}</span></td></tr>`).join("")||'<tr><td colspan="9" style="color:var(--muted);text-align:center;">Aucune entrée sur cette période.</td></tr>'}</tbody></table></div></div>`;
+        <div class="card"><div class="card-head"><h3 class="card-title">Historique détaillé (${rowsAsc.length} séance${rowsAsc.length>1?"s":""} • ${esc(scopeInfo.label)})</h3></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Séance</th><th>Format</th><th class="num">Charge travail</th><th class="num">Poids moy.</th><th class="num">Reps</th><th class="num">Tonnage</th><th class="num">1RM (palier)</th><th>Statut</th></tr></thead><tbody>${[...rowsAsc].reverse().map(r=>`<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td>${esc(r.format)}</td><td class="num"><b>${fmtKg(r.dominantLoad)} kg</b></td><td class="num" style="color:#fcd34d;">${r.avgWeight?fmtKg(r.avgWeight)+" kg":"—"}</td><td class="num">${r.totalReps}</td><td class="num">${Math.round(r.tonnage)} kg</td><td class="num" title="Brut : ${r.e1RMPondere||"—"} kg • Top Set : ${r.topSet1RMReal?fmtKg(r.topSet1RMReal):"—"} kg"><b>${r.e1RMReal?fmtKg(r.e1RMReal)+" kg":"—"}</b></td><td><span class="chip ${statusChipClass(r.calcStatus)}">${esc(r.calcStatus||"—")}</span></td></tr>`).join("")||'<tr><td colspan="9" style="color:var(--muted);text-align:center;">Aucune entrée sur cette période.</td></tr>'}</tbody></table></div></div>`;
 
       const labels=chartPoints.map(p=>p.label);
-      const sharedTooltip=mode=>({backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:12,filter:item=>!String(item.dataset.label||"").startsWith("Cible ("),callbacks:{title:i=>{const p=chartPoints[i[0].dataIndex];return p?p.title:"";},afterBody:i=>{const p=chartPoints[i[0].dataIndex];if(!p) return [];if(mode==="force"){return [p.sub1,`Tonnage : ${Math.round(p.tonnage)} kg • Séries : ${p.setsCount}`,`Top Set (e1RM max série) : ${p.topSet1RM||"—"} kg`,`Charge dominante : ${p.dominantLoad} kg • Reps : ${p.totalReps}`];}const lines=[p.sub1,`Poids moy. pondéré : ${p.avgWeight?p.avgWeight+" kg":"—"}`];if(p.otherSetsText){lines.push(`Autres séries : ${p.otherSetsText} (${p.totalReps-p.dominantReps} reps)`);}else if(p.totalReps>p.dominantReps){lines.push(`Autres séries : ${p.totalReps-p.dominantReps} reps hors charge dominante`);}lines.push(`e1RM pondéré : ${p.e1RMPondere||"—"} kg • Top Set : ${p.topSet1RM||"—"} kg`);return lines;}}});
+      const sharedTooltip=mode=>({backgroundColor:"rgba(11,17,32,.96)",borderColor:"rgba(148,163,184,.28)",borderWidth:1,padding:12,filter:item=>!String(item.dataset.label||"").startsWith("Cible ("),callbacks:{title:i=>{const p=chartPoints[i[0].dataIndex];return p?p.title:"";},afterBody:i=>{const p=chartPoints[i[0].dataIndex];if(!p) return [];if(mode==="force"){const lines=[p.sub1,`Tonnage : ${Math.round(p.tonnage)} kg • Séries : ${p.setsCount}`];if(p.e1RMReal) lines.push(`1RM palier : ${fmtKg(p.e1RMReal)} kg (brut ${p.e1RMPondere} kg • Top Set ${fmtKg(p.topSet1RMReal)} kg)`);if(p.nextTier) lines.push(`${p.nextTier.ready?"🟢 Prêt — ":""}Palier sup. ${fmtKg(p.nextTier.nextWeight)} kg : ≈ ${p.nextTier.estReps} rep${p.nextTier.estReps>1?"s":""}`);lines.push(`Charge dominante : ${fmtKg(p.dominantLoad)} kg • Reps : ${p.totalReps}`);return lines;}const lines=[p.sub1,`Poids moy. pondéré : ${p.avgWeight?fmtKg(p.avgWeight)+" kg":"—"}`];if(p.otherSetsText){lines.push(`Autres séries : ${p.otherSetsText} (${p.totalReps-p.dominantReps} reps)`);}else if(p.totalReps>p.dominantReps){lines.push(`Autres séries : ${p.totalReps-p.dominantReps} reps hors charge dominante`);}if(p.e1RMReal) lines.push(`1RM palier : ${fmtKg(p.e1RMReal)} kg${p.nextTier?` • ${fmtKg(p.nextTier.nextWeight)} kg ≈ ${p.nextTier.estReps} reps`:""}`);return lines;}}});
 
       applyChartScroll("chartForceVol", chartPoints.length, 74, 14);
-      appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"),{data:{labels,datasets:[{type:"line",label:"e1RM pondéré (kg)",data:chartPoints.map(p=>p.e1RMPondere),borderColor:"#8b5cf6",fill:true,backgroundColor:ctx=>{const {ctx:c,chartArea}=ctx.chart;if(!chartArea) return "rgba(139,92,246,.14)";const g=c.createLinearGradient(0,chartArea.top,0,chartArea.bottom);g.addColorStop(0,"rgba(139,92,246,.28)");g.addColorStop(1,"rgba(139,92,246,.01)");return g;},borderWidth:2.8,pointRadius:5,pointHoverRadius:7,tension:.25,yAxisID:"y"}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("force")},scales:{y:{position:"left",...e1rmScale,title:{display:true,text:"e1RM pondéré (kg)",color:"#c4b5fd"},ticks:{color:"#c4b5fd"}}}}});
+      appState.charts.forceVol = new Chart(document.getElementById("chartForceVol"),{data:{labels,datasets:[{type:"line",label:"1RM palier réel (kg)",data:chartPoints.map(p=>p.e1RMReal),borderColor:"#8b5cf6",fill:true,stepped:true,backgroundColor:ctx=>{const {ctx:c,chartArea}=ctx.chart;if(!chartArea) return "rgba(139,92,246,.14)";const g=c.createLinearGradient(0,chartArea.top,0,chartArea.bottom);g.addColorStop(0,"rgba(139,92,246,.28)");g.addColorStop(1,"rgba(139,92,246,.01)");return g;},borderWidth:2.8,pointRadius:5,pointHoverRadius:7,yAxisID:"y"}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{position:"top",labels:{boxWidth:12,padding:14}},tooltip:sharedTooltip("force")},scales:{y:{position:"left",...e1rmScale,title:{display:true,text:`1RM palier (kg${exStep>0?" • pas "+fmtKg(exStep):""})`,color:"#c4b5fd"},ticks:{color:"#c4b5fd",...(exStep>0?{stepSize:exStep}:{}),callback:v=>fmtKg(v)}}}}});
       scrollChartToEnd("chartForceVol");
 
       applyChartScroll("chartDoubleProg", chartPoints.length, 74, 14);
@@ -2286,7 +2361,7 @@
         <div class="card"><div class="card-head"><h3 class="card-title" id="histCount">${rows.length} entrées (${esc(scopeInfo.label)})</h3></div><div class="table-wrap" id="histTableWrap">${buildHistTable(rows)}</div></div>`;
     }
     function renderHistoryTableOnly(){const rows=getHistoryFilteredRows();document.getElementById("histCount").textContent=`${rows.length} entrées (${getScopeInfo().label})`;document.getElementById("histTableWrap").innerHTML=buildHistTable(rows);}
-    function buildHistTable(rows){return `<table><thead><tr><th onclick="sortHistory('date')">Date ↕</th><th onclick="sortHistory('session')">Séance ↕</th><th onclick="sortHistory('exercise')">Exercice ↕</th><th onclick="sortHistory('muscleGroup')">Muscles ↕</th><th>Format</th><th class="num" onclick="sortHistory('maxWeight')">Charge travail ↕</th><th class="num" onclick="sortHistory('totalReps')">Reps ↕</th><th class="num" onclick="sortHistory('tonnage')">Tonnage ↕</th><th class="num" onclick="sortHistory('best1RM')">e1RM pond. ↕</th><th>Statut</th></tr></thead><tbody>${rows.map(r=>{const m=computeSessionMath(r);return `<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td><b style="cursor:pointer;color:#93c5fd;" onclick="openExercise('${esc(r.exercise)}')">${esc(r.exercise)}</b></td><td><div class="chips-wrap">${renderMuscleChips(r.muscleGroup)}</div></td><td>${esc(r.format)}</td><td class="num"><b>${m.dominantLoad} kg</b></td><td class="num">${m.totalReps}</td><td class="num">${Math.round(m.tonnage)} kg</td><td class="num" title="Top Set : ${m.topSet1RM||"—"} kg"><b>${m.e1RMPondere?m.e1RMPondere+" kg":"—"}</b></td><td><span class="chip ${statusChipClass(r.progression)}">${esc(r.progression||"—")}</span></td></tr>`;}).join("")||'<tr><td colspan="10" style="text-align:center;color:var(--muted);">Aucun résultat sur cette période.</td></tr>'}</tbody></table>`;}
+    function buildHistTable(rows){return `<table><thead><tr><th onclick="sortHistory('date')">Date ↕</th><th onclick="sortHistory('session')">Séance ↕</th><th onclick="sortHistory('exercise')">Exercice ↕</th><th onclick="sortHistory('muscleGroup')">Muscles ↕</th><th>Format</th><th class="num" onclick="sortHistory('maxWeight')">Charge travail ↕</th><th class="num" onclick="sortHistory('totalReps')">Reps ↕</th><th class="num" onclick="sortHistory('tonnage')">Tonnage ↕</th><th class="num" onclick="sortHistory('best1RM')">1RM (palier) ↕</th><th>Statut</th></tr></thead><tbody>${rows.map(r=>{const m=computeSessionMath(r);return `<tr><td><b>${esc(r.date)}</b></td><td style="color:var(--muted);">${esc(r.session)}</td><td><b style="cursor:pointer;color:#93c5fd;" onclick="openExercise('${esc(r.exercise)}')">${esc(r.exercise)}</b></td><td><div class="chips-wrap">${renderMuscleChips(r.muscleGroup)}</div></td><td>${esc(r.format)}</td><td class="num"><b>${fmtKg(m.dominantLoad)} kg</b></td><td class="num">${m.totalReps}</td><td class="num">${Math.round(m.tonnage)} kg</td><td class="num" title="Brut : ${m.e1RMPondere||"—"} kg • Top Set : ${m.topSet1RMReal?fmtKg(m.topSet1RMReal):"—"} kg"><b>${m.e1RMReal?fmtKg(m.e1RMReal)+" kg":"—"}</b></td><td><span class="chip ${statusChipClass(r.progression)}">${esc(r.progression||"—")}</span></td></tr>`;}).join("")||'<tr><td colspan="10" style="text-align:center;color:var(--muted);">Aucun résultat sur cette période.</td></tr>'}</tbody></table>`;}
     function downloadFile(name,content,mime){const b=new Blob([content],{type:mime}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();URL.revokeObjectURL(a.href);}
     function exportCSV(){const rows=getHistoryFilteredRows(),head=["Date","Séance","Exercice","Muscles","Format","Charge Max (kg)","Reps","Tonnage (kg)","1RM estimé (kg)","Durée (min)","Statut"];downloadFile(`muscu-historique-${toIso(new Date())}.csv`,"\uFEFF"+[head.join(";"),...rows.map(r=>[r.date,r.session,r.exercise,r.muscleGroup,r.format,r.maxWeight,r.totalReps,r.tonnage,r.best1RM,r.duration,r.progression].map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";"))].join("\n"),"text/csv;charset=utf-8;");}
     function exportJSON(){downloadFile(`muscu-backup-${toIso(new Date())}.json`,JSON.stringify(appState.data,null,2),"application/json");}
