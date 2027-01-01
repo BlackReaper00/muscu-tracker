@@ -217,8 +217,78 @@
     .modal h2{margin:0 0 8px;font-size:20px}.modal p{margin:0 0 16px;font-size:13px;color:var(--muted);line-height:1.5}
     .loading-state{text-align:center;padding:80px 20px;color:var(--muted);font-size:15px}
     .hidden{display:none!important}
+
+    /* ===== VUE D'ENSEMBLE COCKPIT (STYLE FINANCE TRACKER) ===== */
+    .ov-cockpit{display:flex;flex-direction:column;gap:18px;min-height:calc(100vh - 122px)}
+    .ov-hero-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .ov-hero-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between;gap:13px;position:relative;overflow:hidden;cursor:pointer;transition:border-color .22s ease,transform .16s ease,box-shadow .22s ease}
+    .ov-hero-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;opacity:.92}
+    .ov-hero-card:hover{transform:translateY(-2px)}
+    .ov-hero-next{background:linear-gradient(135deg,rgba(6,182,212,.09),rgba(59,130,246,.08),rgba(16,185,129,.08),rgba(139,92,246,.1)),var(--card);border-color:rgba(125,211,252,.28)}
+    .ov-hero-next::before{background:linear-gradient(90deg,#06b6d4,#3b82f6,#10b981,#8b5cf6)}
+    .ov-hero-next:hover{border-color:rgba(125,211,252,.65);box-shadow:0 8px 28px rgba(59,130,246,.16)}
+    .ov-hero-prog{background:linear-gradient(135deg,rgba(16,185,129,.11),rgba(6,182,212,.08)),var(--card);border-color:rgba(16,185,129,.3)}
+    .ov-hero-prog::before{background:linear-gradient(90deg,#10b981,#22d3ee)}
+    .ov-hero-prog:hover{border-color:rgba(52,211,153,.72);box-shadow:0 8px 26px rgba(16,185,129,.18)}
+    .ov-hero-rhythm{background:linear-gradient(135deg,rgba(59,130,246,.1),rgba(139,92,246,.11)),var(--card);border-color:rgba(139,92,246,.3)}
+    .ov-hero-rhythm::before{background:linear-gradient(90deg,#3b82f6,#8b5cf6)}
+    .ov-hero-rhythm:hover{border-color:rgba(167,139,250,.72);box-shadow:0 8px 26px rgba(139,92,246,.2)}
+    .ov-hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .ov-hero-label{font-size:13.5px;color:var(--muted);font-weight:700}
+    .ov-hero-pill{font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(148,163,184,.14);color:#e2e8f0;white-space:nowrap}
+    .ov-hero-pill.prism{background:rgba(56,189,248,.16);color:#7dd3fc}
+    .ov-hero-pill.emerald{background:rgba(16,185,129,.18);color:#6ee7b7}
+    .ov-hero-pill.purple{background:rgba(139,92,246,.2);color:#c4b5fd}
+    .ov-hero-val{font-size:34px;font-weight:900;letter-spacing:-.03em;line-height:1.1;width:fit-content;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+    .ov-hero-next .ov-hero-val{background:linear-gradient(90deg,#22d3ee 0%,#60a5fa 35%,#34d399 68%,#a78bfa 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .ov-hero-prog .ov-hero-val{background:linear-gradient(90deg,#34d399 0%,#22d3ee 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .ov-hero-rhythm .ov-hero-val{background:linear-gradient(90deg,#60a5fa 0%,#a78bfa 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .ov-hero-unit{font-size:15px;font-weight:700;color:var(--muted);margin-left:6px;letter-spacing:0;-webkit-text-fill-color:var(--muted)}
+    .ov-ratio-track{height:9px;border-radius:999px;overflow:hidden;display:flex;gap:2px;background:var(--bg)}
+    .ov-ratio-seg{height:100%;transition:width .35s ease;min-width:0}
+    .ov-ratio-seg:first-child{border-radius:999px 0 0 999px}
+    .ov-ratio-seg:last-child{border-radius:0 999px 999px 0}
+    .ov-ratio-seg:only-child{border-radius:999px}
+    .ov-split-row{font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .ov-split-row b{color:var(--text)}
+    .ov-rot-pills{display:flex;gap:6px;flex-wrap:wrap}
+    .ov-rot-pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(148,163,184,.1);border:1px solid rgba(148,163,184,.15);color:#cbd5e1;white-space:nowrap}
+    .ov-rot-pill.due{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.48);color:#7dd3fc}
+
+    .ov-donut-hub{flex:1;display:flex;flex-direction:column;padding:24px 28px 28px;background:linear-gradient(180deg,rgba(19,28,49,.98),rgba(13,20,36,.98));border:1px solid rgba(148,163,184,.2);border-radius:18px;margin-bottom:0}
+    .ov-seg-switch{display:inline-flex;background:var(--bg);padding:3px;border-radius:11px;border:1px solid var(--border);gap:3px;flex-wrap:wrap}
+    .ov-seg-btn{background:transparent;color:var(--muted);border:0;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s ease}
+    .ov-seg-btn:hover{color:var(--text)}
+    .ov-seg-btn.active{background:var(--card-elev);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+    .ov-donut-layout{flex:1;display:grid;grid-template-columns:440px 1fr;gap:34px;align-items:center;padding-top:10px}
+    .ov-donut-wrap{position:relative;width:420px;height:420px;margin:0 auto}
+    .ov-donut-svg{width:100%;height:100%;display:block;overflow:visible}
+    .ov-donut-seg{cursor:pointer;transition:stroke-width .22s ease,opacity .22s ease}
+    .ov-donut-seg.dim{opacity:.22}
+    .ov-donut-center{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:48px}
+    .ov-donut-lbl{font-size:14.5px;color:var(--muted);font-weight:700;line-height:1.25}
+    .ov-donut-val{font-size:40px;font-weight:900;color:var(--text);letter-spacing:-.03em;margin-top:5px;font-variant-numeric:tabular-nums;line-height:1.05}
+    .ov-donut-val.grad{background:linear-gradient(90deg,#22d3ee,#60a5fa,#34d399,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .ov-donut-sub{font-size:14.5px;color:#34d399;font-weight:800;margin-top:7px;font-variant-numeric:tabular-nums}
+    .ov-cards-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-height:400px;align-content:stretch}
+    .ov-slice-card{background:var(--sidebar);border:1px solid var(--border);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .12s ease;min-width:0}
+    .ov-slice-card:hover,.ov-slice-card.active{border-color:var(--border-strong);background:var(--card-elev);transform:translateY(-2px)}
+    .ov-slice-top{display:flex;align-items:flex-start;gap:11px;min-width:0}
+    .ov-slice-dot{width:13px;height:13px;border-radius:999px;flex-shrink:0;margin-top:4px}
+    .ov-slice-name{font-size:16.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ov-slice-sub{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ov-slice-mid{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+    .ov-slice-amt{font-size:30px;font-weight:900;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+    .ov-slice-pct{font-size:13px;font-weight:800;padding:3px 9px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .ov-slice-bar{height:8px;background:var(--bg);border-radius:999px;overflow:hidden}
+    .ov-slice-fill{height:100%;border-radius:999px;transition:width .3s ease}
+    .ov-slice-foot{font-size:12px;color:var(--muted);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+    .ov-empty-hub{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:48px 20px;color:var(--muted);text-align:center}
+
+    @media(max-width:1280px){.ov-donut-layout{grid-template-columns:340px 1fr;gap:24px}.ov-donut-wrap{width:326px;height:326px}.ov-cards-col{min-height:326px}.ov-hero-val{font-size:28px}}
     @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-2,.grid-agenda{grid-template-columns:1fr}}
-    @media(max-width:860px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;flex-direction:row;align-items:center;padding:12px;gap:8px;overflow-x:auto}.brand-sub,.nav-section,.sidebar-footer{display:none}.nav-group{flex-direction:row;gap:4px}.nav-item{width:auto;white-space:nowrap;padding:8px 10px;font-size:13px}.content,.topbar{padding:16px}.kpi-grid,.kpi-grid.cols-4,.prog-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-2-eq{grid-template-columns:1fr}.chart-box.hero-tall,.chart-scroll-inner.hero-tall{height:280px}.cal-day{min-height:64px;padding:5px}}
+    @media(max-width:980px){.ov-donut-layout{grid-template-columns:1fr;gap:20px}.ov-cards-col{min-height:auto}}
+    @media(max-width:860px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;flex-direction:row;align-items:center;padding:12px;gap:8px;overflow-x:auto}.brand-sub,.nav-section,.sidebar-footer{display:none}.nav-group{flex-direction:row;gap:4px}.nav-item{width:auto;white-space:nowrap;padding:8px 10px;font-size:13px}.content,.topbar{padding:16px}.kpi-grid,.kpi-grid.cols-4,.prog-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-hero-grid,.ov-cards-col,.grid-2-eq{grid-template-columns:1fr}.ov-donut-wrap{width:264px;height:264px}.ov-donut-val{font-size:32px}.ov-donut-hub{padding:18px 16px}.chart-box.hero-tall,.chart-scroll-inner.hero-tall{height:280px}.cal-day{min-height:64px;padding:5px}}
   </style>
 </head>
 <body>
@@ -305,7 +375,7 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbyvTpEZ-nhp_4-IY87UWUCG3qVRv-ECYiC3YwOXZU52nxqJO_zfJbYV1CdSLpH3fI7-/exec";
-    const KEYS = { TOKEN:"muscu_api_token", CACHE:"muscu_cache_dash_v5", PROG_GROUP:"muscu_prog_groupby", PROG_RANGE:"muscu_prog_range", MUSCLE_SEC:"muscu_include_secondary", MUSCLE_METRIC:"muscu_muscle_metric", TONNAGE_MODE:"muscu_tonnage_mode", SCOPE_MODE:"muscu_scope_mode" };
+    const KEYS = { TOKEN:"muscu_api_token", CACHE:"muscu_cache_dash_v5", PROG_GROUP:"muscu_prog_groupby", PROG_RANGE:"muscu_prog_range", MUSCLE_SEC:"muscu_include_secondary", MUSCLE_METRIC:"muscu_muscle_metric", TONNAGE_MODE:"muscu_tonnage_mode", SCOPE_MODE:"muscu_scope_mode", DONUT_MODE:"muscu_overview_donut_mode" };
     const DEFAULT_CATEGORIES = ["Machine guidée","Haltères","Barre libre","Poulie","Poids du corps","Autre"];
     const DEFAULT_MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Avant-bras","Quadriceps","Ischios","Fessiers","Adducteurs","Abdos","Mollets","Autre"];
     const MONTHS_SHORT = ["jan.","fév.","mar.","avr.","mai","juin","juil.","aoû.","sep.","oct.","nov.","déc."];
@@ -410,6 +480,7 @@
       scopeMode: localStorage.getItem(KEYS.SCOPE_MODE) || "all",
       scopeYear: nowD.getFullYear(), scopeMonth: nowD.getMonth(), scopeInit:false,
       tonnageMode: localStorage.getItem(KEYS.TONNAGE_MODE) || "period",
+      overviewDonutMode: localStorage.getItem(KEYS.DONUT_MODE) || "progression",
       progGroupBy: localStorage.getItem(KEYS.PROG_GROUP) || "session",
       progTab: "exercise",
       muscleIncludeSec: localStorage.getItem(KEYS.MUSCLE_SEC) !== "0",
@@ -626,6 +697,8 @@
       switchView("program");
     }
     function setTonnageMode(mode){appState.tonnageMode=mode;localStorage.setItem(KEYS.TONNAGE_MODE,mode);renderOverview();}
+    function setOverviewDonutMode(mode){appState.overviewDonutMode=mode;localStorage.setItem(KEYS.DONUT_MODE,mode);renderOverview();}
+    function openSessionProgram(sessName){appState.progSession=sessName||ALL_SESSIONS_KEY;appState.progStatusFilter="all";switchView("program");}
 
     function render() {
       if(!appState.data) return;
@@ -694,116 +767,351 @@
 
     function renderOverview() {
       const scopeInfo=getScopeInfo(), hist=filteredHistory(), cardio=filteredCardio();
-      const muscuDatesSet=new Set((appState.data?.history||[]).map(h=>h.date));
-      const sessionsSet=new Set(hist.map(h=>`${h.date}|${h.session}`));
+      const allHist=appState.data?.history||[], allCardio=appState.data?.cardio||[];
+      const muscuDatesSet=new Set(allHist.map(h=>h.date));
       const soloCardio=cardio.filter(c=>!muscuDatesSet.has(c.date));
-      const cardioWithMuscu=cardio.length-soloCardio.length;
+      const sessionsSet=new Set(hist.map(h=>`${h.date}|${h.session}`));
       const totalSessions=sessionsSet.size+soloCardio.length;
-      const activeDays=new Set([...hist.map(h=>h.date),...cardio.map(c=>c.date)]);
-      const tonnage=Math.round(hist.reduce((a,h)=>a+h.tonnage,0));
-      const totalReps=hist.reduce((a,h)=>a+h.totalReps,0), totalSets=hist.reduce((a,h)=>a+(h.sets?.length||0),0);
-
-      const sessRowsMap={};
-      hist.forEach(h=>{const k=`${h.date}|${h.session}`;if(!sessRowsMap[k]) sessRowsMap[k]=[];sessRowsMap[k].push(h);});
-      const muscuMin=Object.values(sessRowsMap).reduce((a,rows)=>a+getSessionDurationMin(rows),0);
-      const cardioMin=Math.round(cardio.reduce((a,c)=>a+(Number(c.duration)||0),0)), cardioKm=cardio.reduce((a,c)=>a+(Number(c.distance)||0),0);
-      const totalMin=muscuMin+cardioMin;
-      const cardioMinByDate={};
-      cardio.forEach(c=>{cardioMinByDate[c.date]=(cardioMinByDate[c.date]||0)+Math.round(Number(c.duration)||0);});
+      const cardioKm=cardio.reduce((a,c)=>a+(Number(c.distance)||0),0);
+      const cardioMin=Math.round(cardio.reduce((a,c)=>a+(Number(c.duration)||0),0));
+      const weeklyGoal=getWeeklyGoal();
+      const streak=computeGlobalWeekStreak();
 
       let weeksSpan=1;
       if(scopeInfo.mode==="month") weeksSpan=new Date(appState.scopeYear,appState.scopeMonth+1,0).getDate()/7;
       else if(hist.length>1) weeksSpan=Math.max(1,(parseIso(hist[0].date)-parseIso(hist[hist.length-1].date))/(7*86400000));
       const freqWeek=(totalSessions/weeksSpan).toFixed(1);
 
-      const sessionMap={};
+      const todayMidnight=new Date(); todayMidnight.setHours(0,0,0,0);
+      const daysSince = iso => iso ? Math.max(0, Math.round((todayMidnight - parseIso(iso))/86400000)) : null;
+      const shortSess = s => String(s||"Autre").replace(/^Séance\s+\d+\s*:\s*/i,"").trim();
+      const tinySess = s => {
+        const sh=shortSess(s), lo=sh.toLowerCase();
+        if(lo.includes("pec")) return "Pecs";
+        if(lo.includes("dos")) return "Dos";
+        if(lo.includes("jambe")) return "Jambes";
+        return sh.split(/[\s&/]+/)[0] || sh;
+      };
+
+      // --- HERO 1 : Prochaine séance recommandée (calculée sur tout l'historique réel) ---
+      const activeProgSessions=[...new Set((appState.data?.program||[]).filter(p=>!p.archived&&p.session).map(p=>p.session))];
+      const knownSessions=activeProgSessions.length ? activeProgSessions : [...new Set(allHist.map(h=>h.session).filter(Boolean))];
+      const lastDateBySession={};
+      allHist.forEach(h=>{if(!h.session) return; if(!lastDateBySession[h.session]||h.date>lastDateBySession[h.session]) lastDateBySession[h.session]=h.date;});
+      const rotationList=knownSessions.map(name=>({name,short:shortSess(name),tiny:tinySess(name),lastDate:lastDateBySession[name]||null,daysAgo:daysSince(lastDateBySession[name])}));
+      const nextSess=[...rotationList].sort((a,b)=>{
+        if(a.daysAgo===null && b.daysAgo!==null) return -1;
+        if(b.daysAgo===null && a.daysAgo!==null) return 1;
+        return (b.daysAgo??-1)-(a.daysAgo??-1);
+      })[0] || null;
+      const nextBadgeText = !nextSess ? "Aucune donnée" : (nextSess.daysAgo===null ? "À lancer" : (nextSess.daysAgo===0 ? "Faite aujourd'hui" : `Il y a ${nextSess.daysAgo} j`));
+
+      // --- HERO 2 : Dynamique de progression (Records / Hausse / Stagnation / Baisse) ---
+      const progBuckets={pr:[],up:[],warn:[],down:[]};
       hist.forEach(h=>{
-        const k=`${h.date}|${h.session}`;
-        if(!sessionMap[k]) sessionMap[k]={date:h.date,session:h.session,tonnage:0,reps:0,sets:0,exos:0,duration:0,rows:[]};
-        sessionMap[k].tonnage+=h.tonnage; sessionMap[k].reps+=h.totalReps; sessionMap[k].sets+=h.sets?.length||0; sessionMap[k].exos+=1;
-        sessionMap[k].rows.push(h);
+        const raw=String(h.progression||""), t=raw.toLowerCase();
+        if(/🏆/.test(raw)||t.includes("record")) progBuckets.pr.push(h);
+        else if(/🔥|💪|📈/.test(raw)||t.includes("hausse")||t.includes("progression")) progBuckets.up.push(h);
+        else if(/🔻/.test(raw)||t.includes("baisse")||t.includes("régression")||t.includes("regression")) progBuckets.down.push(h);
+        else if(/⏸️|⚠️/.test(raw)||t.includes("stagn")||t.includes("palier")||t.includes("stable")||t.includes("incomplet")) progBuckets.warn.push(h);
       });
-      Object.values(sessionMap).forEach(s=>{
-        s.duration=getSessionDurationMin(s.rows);
-        s.cardioDuration=cardioMinByDate[s.date]||0;
-        s.totalDuration=s.duration+s.cardioDuration;
-      });
-      const allSessionsAsc=Object.values(sessionMap).sort((a,b)=>a.date.localeCompare(b.date)||a.session.localeCompare(b.session));
-      const {gran,granMeta,buckets}=buildOverviewBuckets(allSessionsAsc,cardio,scopeInfo,muscuDatesSet);
+      const evalTotal=progBuckets.pr.length+progBuckets.up.length+progBuckets.warn.length+progBuckets.down.length;
+      const positiveCount=progBuckets.pr.length+progBuckets.up.length;
+      const progressPct=evalTotal?Math.round((positiveCount/evalTotal)*100):0;
+      const warnPct=evalTotal?Math.round((progBuckets.warn.length/evalTotal)*100):0;
+      const downPct=evalTotal?Math.max(0,100-progressPct-warnPct):0;
+      const latestPR=progBuckets.pr[0]||null;
+      const latestPRText=latestPR ? `${latestPR.exercise.replace(/\s*\([^)]*\)/g,"").trim()}${latestPR.maxWeight?` • ${formatNum(latestPR.maxWeight)} kg`:""}` : "Aucun record sur la période";
 
-      const sessCounts={};
-      allSessionsAsc.forEach(s=>{const n=s.session||"Autre";sessCounts[n]=(sessCounts[n]||0)+1;});
-      if(soloCardio.length) sessCounts["Cardio seul"]=soloCardio.length;
-      const totalDonut=Object.values(sessCounts).reduce((a,b)=>a+b,0);
-      const isPeriodMode=appState.tonnageMode!=="session";
-      const hasSoloCardio=soloCardio.length>0;
+      // --- HERO 3 : Rythme de la semaine calendaire en cours ---
+      const curMonIso=weekStartIso(toIso(todayMidnight));
+      const weekMuscuSessions=new Set(allHist.filter(h=>weekStartIso(h.date)===curMonIso).map(h=>`${h.date}|${h.session}`));
+      const weekSoloCardio=allCardio.filter(c=>weekStartIso(c.date)===curMonIso && !muscuDatesSet.has(c.date));
+      const thisWeekCount=weekMuscuSessions.size+weekSoloCardio.length;
+      const weekFillPct=weeklyGoal>0?Math.min(100,Math.round((thisWeekCount/weeklyGoal)*100)):0;
 
-      document.getElementById("contentRoot").innerHTML = `
-        <div class="kpi-grid cols-4">
-          <div class="kpi-card"><div class="kpi-label">Tonnage (${esc(scopeInfo.label)})</div><div class="kpi-val">${(tonnage/1000).toFixed(1)} t</div><div class="kpi-sub">${totalReps.toLocaleString("fr-FR")} reps • ${totalSets} séries</div></div>
-          <div class="kpi-card green clickable" onclick="switchView('consistency')" title="Voir l'onglet Assiduité & Rythme"><div class="kpi-label">Séances totales</div><div class="kpi-val">${totalSessions}</div><div class="kpi-sub">${sessionsSet.size} muscu${hasSoloCardio?" + "+soloCardio.length+" cardio seul":""} • ${freqWeek} / sem</div></div>
-          <div class="kpi-card violet clickable" onclick="switchView('consistency')" title="Voir horaires & durées dans Assiduité"><div class="kpi-label">Volume horaire</div><div class="kpi-val">${formatDur(totalMin)}</div><div class="kpi-sub">Moy. ${totalSessions?Math.round(totalMin/totalSessions):0} min / séance • ${activeDays.size} j actifs</div></div>
-          <div class="kpi-card amber clickable" onclick="switchView('cardio')" title="Voir l'onglet Cardio"><div class="kpi-label">Cardio cumulé</div><div class="kpi-val">${cardioKm.toFixed(1)} km</div><div class="kpi-sub">${formatDur(cardioMin)} • ${cardioWithMuscu} après muscu${hasSoloCardio?" • "+soloCardio.length+" seul":""}</div></div>
-        </div>
-        <div class="grid-2-eq" style="margin-bottom:0;">
-          <div class="card">
-            <div class="card-head">
-              <div><h3 class="card-title">${isPeriodMode?`Tonnage ${granMeta.unit}`:"Tonnage par séance"}</h3><div class="card-sub">${esc(scopeInfo.label)} • ${isPeriodMode?"Survole une barre pour le détail":`${allSessionsAsc.length} séance(s) • Cliquer pour l'Agenda`}</div></div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div class="pill-group"><button class="pill-btn ${isPeriodMode?"active":""}" onclick="setTonnageMode('period')">${granMeta.btn}</button><button class="pill-btn ${!isPeriodMode?"active":""}" onclick="setTonnageMode('session')">Par séance</button></div>
-              </div>
-            </div>
-            <div class="chart-scroll-outer">
-              <div class="chart-scroll"><div class="chart-scroll-inner hero-tall"><canvas id="chartWeekTonnage"></canvas></div></div>
-              <canvas class="axis-overlay left hidden"></canvas>
+      // --- PRÉPARATION DU GRAND DONUT HUB (3 MODES) ---
+      const mode=["progression","muscles","sessions"].includes(appState.overviewDonutMode) ? appState.overviewDonutMode : "progression";
+      let hubTitle="", centerLbl="", centerVal="", centerSub="", slices=[];
+
+      if(mode==="progression"){
+        hubTitle="🎯 Qualité de ta progression";
+        centerLbl="Taux en progrès";
+        centerVal=`${progressPct} %`;
+        centerSub=`${positiveCount} / ${evalTotal} exos évalués`;
+        const warnByExo={};
+        progBuckets.warn.forEach(h=>{warnByExo[h.exercise]=(warnByExo[h.exercise]||0)+1;});
+        const topWarnExo=Object.entries(warnByExo).sort((a,b)=>b[1]-a[1])[0];
+        const latestUp=progBuckets.up[0]||null;
+        const latestDown=progBuckets.down[0]||null;
+        slices=[
+          {
+            id:"pr", name:"🏆 Nouveaux Records", sub:"Records de charge ou de volume",
+            value:progBuckets.pr.length, unit:"PR", color:"#10b981",
+            foot:latestPR ? `Dernier : ${latestPRText} (${shortFrDate(latestPR.date)})` : "Aucun record battu sur la période",
+            onClick:()=>openProgramAll("up")
+          },
+          {
+            id:"up", name:"💪 Volume en hausse", sub:"Surcharge progressive validée",
+            value:progBuckets.up.length, unit:"exos", color:"#3b82f6",
+            foot:latestUp ? `Récent : ${latestUp.exercise.replace(/\s*\([^)]*\)/g,"").trim()} (${shortFrDate(latestUp.date)})` : "Aucune hausse sur la période",
+            onClick:()=>openProgramAll("up")
+          },
+          {
+            id:"warn", name:"⏸️ Stagnation / Palier", sub:"Exercices à débloquer",
+            value:progBuckets.warn.length, unit:"exos", color:"#f59e0b",
+            foot:topWarnExo ? `À surveiller : ${topWarnExo[0].replace(/\s*\([^)]*\)/g,"").trim()} (${topWarnExo[1]}×)` : "Aucune stagnation détectée",
+            onClick:()=>openProgramAll("warn")
+          },
+          {
+            id:"down", name:"🔻 Baisse", sub:"Fatigue ou charge réduite",
+            value:progBuckets.down.length, unit:"exos", color:"#f43f5e",
+            foot:latestDown ? `Dernière : ${latestDown.exercise.replace(/\s*\([^)]*\)/g,"").trim()} (${shortFrDate(latestDown.date)})` : "Aucune baisse sur la période",
+            onClick:()=>openProgramAll("down")
+          }
+        ];
+      } else if(mode==="muscles"){
+        hubTitle="🦴 Volume par groupe musculaire";
+        const includeSec=appState.muscleIncludeSec;
+        const mMap={};
+        const ensureM=m=>{if(!mMap[m]) mMap[m]={muscle:m,sets:0,exos:{}};return mMap[m];};
+        hist.forEach(h=>{
+          const sc=h.sets?.length||0, {primary,secondary}=parseMuscles(h.muscleGroup);
+          const mp=ensureM(primary); mp.sets+=sc; mp.exos[h.exercise]=(mp.exos[h.exercise]||0)+sc;
+          if(includeSec) secondary.forEach(sec=>{const ms=ensureM(sec); ms.sets+=sc*0.5; ms.exos[h.exercise]=(ms.exos[h.exercise]||0)+sc*0.5;});
+        });
+        const mRows=Object.values(mMap).filter(r=>r.sets>0).sort((a,b)=>b.sets-a.sets);
+        const totalSetsM=mRows.reduce((a,r)=>a+r.sets,0);
+        const mColors=["#3b82f6","#10b981","#8b5cf6","#f59e0b","#06b6d4","#f43f5e"];
+        const topRows=mRows.length>6 ? [...mRows.slice(0,5), {muscle:"Autres muscles",sets:mRows.slice(5).reduce((a,r)=>a+r.sets,0),exos:{},isOther:true,count:mRows.length-5}] : mRows;
+        centerLbl="Volume musculaire";
+        centerVal=`${formatNum(totalSetsM)} sér.`;
+        centerSub=`${formatNum(totalSetsM/weeksSpan)} sér. / sem`;
+        slices=topRows.map((r,idx)=>{
+          const topExo=Object.entries(r.exos||{}).sort((a,b)=>b[1]-a[1])[0];
+          return {
+            id:`m_${idx}`, name:r.muscle,
+            sub:r.isOther ? `${r.count} groupes regroupés` : `${formatNum(r.sets/weeksSpan)} séries / sem`,
+            value:Math.round(r.sets*10)/10, unit:"sér.", color:mColors[idx%mColors.length],
+            foot:topExo ? `Exo n°1 : ${topExo[0].replace(/\s*\([^)]*\)/g,"").trim()} (${formatNum(topExo[1])} sér.)` : "Cliquer pour l'analyse musculaire",
+            onClick:()=>switchView("muscles")
+          };
+        });
+      } else {
+        hubTitle="🔄 Rotation & répartition des séances";
+        const cardioMinByDate={};
+        cardio.forEach(c=>{cardioMinByDate[c.date]=(cardioMinByDate[c.date]||0)+Math.round(Number(c.duration)||0);});
+        const sessMap={};
+        hist.forEach(h=>{
+          const k=`${h.date}|${h.session}`;
+          if(!sessMap[k]) sessMap[k]={date:h.date,session:h.session||"Autre",tonnage:0,rows:[]};
+          sessMap[k].tonnage+=h.tonnage||0; sessMap[k].rows.push(h);
+        });
+        const byType={};
+        Object.values(sessMap).forEach(s=>{
+          const dur=getSessionDurationMin(s.rows)+(cardioMinByDate[s.date]||0);
+          if(!byType[s.session]) byType[s.session]={name:s.session,count:0,tonnage:0,dur:0,lastDate:s.date};
+          byType[s.session].count+=1; byType[s.session].tonnage+=s.tonnage; byType[s.session].dur+=dur;
+          if(s.date>byType[s.session].lastDate) byType[s.session].lastDate=s.date;
+        });
+        const sRows=Object.values(byType).sort((a,b)=>a.name.localeCompare(b.name));
+        slices=sRows.map((s,idx)=>{
+          const dAgo=daysSince(lastDateBySession[s.name]||s.lastDate);
+          const avgTon=s.count?s.tonnage/s.count:0;
+          const avgDur=s.count?Math.round(s.dur/s.count):0;
+          return {
+            id:`s_${idx}`, name:shortSess(s.name),
+            sub:`Dernière : ${shortFrDate(s.lastDate)}${dAgo!==null?` (J+${dAgo})`:""}`,
+            value:s.count, unit:s.count>1?"séances":"séance", color:sessionColor(s.name),
+            foot:`Moy. ${formatTon(avgTon)} / séance${avgDur?` • ${formatDur(avgDur)}`:""}`,
+            onClick:()=>jumpToDate(s.lastDate)
+          };
+        });
+        if(soloCardio.length){
+          const soloKm=soloCardio.reduce((a,c)=>a+(Number(c.distance)||0),0);
+          const soloMin=Math.round(soloCardio.reduce((a,c)=>a+(Number(c.duration)||0),0));
+          const lastSolo=[...soloCardio].sort((a,b)=>b.date.localeCompare(a.date))[0];
+          slices.push({
+            id:"s_cardio", name:"Cardio seul",
+            sub:`Dernière : ${shortFrDate(lastSolo.date)} (J+${daysSince(lastSolo.date)})`,
+            value:soloCardio.length, unit:soloCardio.length>1?"séances":"séance", color:"#38bdf8",
+            foot:`Moy. ${(soloKm/soloCardio.length).toFixed(1)} km • ${formatDur(soloMin/soloCardio.length)}`,
+            onClick:()=>jumpToDate(lastSolo.date)
+          });
+        }
+        centerLbl="Séances totales";
+        centerVal=String(totalSessions);
+        centerSub=`${freqWeek} / semaine`;
+      }
+
+      const donutTotal=slices.reduce((a,s)=>a+s.value,0);
+      const r=96, C=2*Math.PI*r;
+      const nonZero=slices.filter(s=>s.value>0);
+      const gap=nonZero.length>1?4.5:0;
+      let offset=0;
+      const paths=nonZero.map(s=>{
+        const rawLen=(s.value/donutTotal)*C;
+        const drawLen=Math.max(3,rawLen-gap);
+        const seg=`<circle class="ov-donut-seg" data-slice="${esc(s.id)}" cx="134" cy="134" r="${r}" fill="none" stroke="${s.color}" stroke-width="30" stroke-linecap="butt" stroke-dasharray="${drawLen.toFixed(2)} ${(C-drawLen).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 134 134)"/>`;
+        offset+=rawLen;
+        return seg;
+      }).join("");
+
+      const hubBodyHtml = donutTotal > 0 ? `
+        <div class="ov-donut-layout">
+          <div class="ov-donut-wrap" id="ovDonutWrap">
+            <svg class="ov-donut-svg" viewBox="0 0 268 268" aria-label="${esc(hubTitle)}">
+              <circle cx="134" cy="134" r="${r}" fill="none" stroke="rgba(148,163,184,0.1)" stroke-width="30"/>
+              ${paths}
+            </svg>
+            <div class="ov-donut-center">
+              <span class="ov-donut-lbl" id="ovCenterLbl">${esc(centerLbl)}</span>
+              <span class="ov-donut-val grad" id="ovCenterVal">${esc(centerVal)}</span>
+              <span class="ov-donut-sub" id="ovCenterSub">${esc(centerSub)}</span>
             </div>
           </div>
-          <div class="card">
-            <div class="card-head">
-              <div><h3 class="card-title">Répartition des séances</h3><div class="card-sub">${esc(scopeInfo.label)} • ${totalDonut} séance(s)</div></div>
+          <div class="ov-cards-col" id="ovDonutCards">
+            ${slices.map(s=>{
+              const pct=donutTotal>0?(s.value/donutTotal)*100:0;
+              return `
+                <div class="ov-slice-card" data-slice="${esc(s.id)}">
+                  <div class="ov-slice-top">
+                    <span class="ov-slice-dot" style="background:${s.color}"></span>
+                    <div style="min-width:0;flex:1;">
+                      <div class="ov-slice-name">${esc(s.name)}</div>
+                      <div class="ov-slice-sub">${esc(s.sub)}</div>
+                    </div>
+                  </div>
+                  <div class="ov-slice-mid">
+                    <span class="ov-slice-amt">${formatNum(s.value)} <span style="font-size:15px;font-weight:700;color:var(--muted);">${esc(s.unit)}</span></span>
+                    <span class="ov-slice-pct" style="color:${s.color};background:${s.color}20;">${pct.toFixed(1)} %</span>
+                  </div>
+                  <div>
+                    <div class="ov-slice-bar"><div class="ov-slice-fill" style="width:${Math.max(s.value>0?2:0,pct).toFixed(1)}%;background:${s.color}"></div></div>
+                    <div class="ov-slice-foot" title="${esc(s.foot)}">${esc(s.foot)}</div>
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>
+        </div>` : `
+        <div class="ov-empty-hub">
+          <div style="font-size:34px;">📭</div>
+          <div style="font-size:15px;font-weight:800;color:var(--text);">Aucune séance enregistrée sur « ${esc(scopeInfo.label)} »</div>
+          <div style="font-size:13px;">Bascule sur tout l'historique ou change de période en haut à droite.</div>
+          ${scopeInfo.mode!=="all"?`<button class="btn" onclick="setScopeMode('all')">Voir tout l'historique</button>`:""}
+        </div>`;
+
+      appState.nextRecSession=nextSess?nextSess.name:"";
+      document.getElementById("contentRoot").innerHTML = `
+        <div class="ov-cockpit">
+          <div class="ov-hero-grid">
+            <div class="ov-hero-card ov-hero-next" onclick="openSessionProgram(appState.nextRecSession)" title="Ouvrir le programme de cette séance">
+              <div class="ov-hero-top">
+                <span class="ov-hero-label">⚡ Prochaine séance conseillée</span>
+                <span class="ov-hero-pill prism">${esc(nextBadgeText)}</span>
+              </div>
+              <strong class="ov-hero-val">${esc(nextSess?nextSess.short:"—")}</strong>
+              <div class="ov-rot-pills">
+                ${rotationList.slice(0,4).map(rt=>`<span class="ov-rot-pill ${nextSess&&rt.name===nextSess.name?"due":""}">${esc(rt.tiny)} ${rt.daysAgo!==null?`J+${rt.daysAgo}`:"—"}</span>`).join("")}
+              </div>
             </div>
-            <div class="chart-box hero-tall"><canvas id="chartSessionSplit"></canvas></div>
+
+            <div class="ov-hero-card ov-hero-prog" onclick="setOverviewDonutMode('progression')" title="Voir le détail de la progression dans le Donut">
+              <div class="ov-hero-top">
+                <span class="ov-hero-label">📈 Dynamique de progression</span>
+                <span class="ov-hero-pill emerald">🏆 ${progBuckets.pr.length} PR</span>
+              </div>
+              <strong class="ov-hero-val">${evalTotal?`${progressPct} %`:"—"}<span class="ov-hero-unit">${evalTotal?"en progrès":""}</span></strong>
+              <div class="ov-ratio-track">
+                ${evalTotal?`<div class="ov-ratio-seg" style="width:${progressPct}%;background:linear-gradient(90deg,#10b981,#34d399)"></div><div class="ov-ratio-seg" style="width:${warnPct}%;background:#f59e0b"></div><div class="ov-ratio-seg" style="width:${downPct}%;background:#f43f5e"></div>`:""}
+              </div>
+              <div class="ov-split-row">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:72%;">Dernier PR : <b>${esc(latestPRText)}</b></span>
+                <span><b>${evalTotal}</b> exos</span>
+              </div>
+            </div>
+
+            <div class="ov-hero-card ov-hero-rhythm" onclick="switchView('consistency')" title="Ouvrir Assiduité & Rythme">
+              <div class="ov-hero-top">
+                <span class="ov-hero-label">🔥 Rythme de la semaine</span>
+                <span class="ov-hero-pill purple">🔥 ${streak} sem. de suite</span>
+              </div>
+              <strong class="ov-hero-val">${thisWeekCount} / ${weeklyGoal}<span class="ov-hero-unit">cette sem.</span></strong>
+              <div class="ov-ratio-track">
+                <div class="ov-ratio-seg" style="width:${weekFillPct}%;background:${weekFillPct>=75?"linear-gradient(90deg,#10b981,#34d399)":"linear-gradient(90deg,#3b82f6,#8b5cf6)"}"></div>
+              </div>
+              <div class="ov-split-row">
+                <span>Moy. <b>${freqWeek} / sem</b></span>
+                <span>Cardio <b>${cardioKm.toFixed(1)} km</b>${cardioMin?` (${formatDur(cardioMin)})`:""}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ov-donut-hub">
+            <div class="card-head" style="margin-bottom:10px;">
+              <div>
+                <h2 class="card-title" style="font-size:18px;">${esc(hubTitle)}</h2>
+                <div class="card-sub">${esc(scopeInfo.label)} • Survole une tranche ou clique sur une carte pour explorer</div>
+              </div>
+              <div class="ov-seg-switch">
+                <button type="button" class="ov-seg-btn ${mode==="progression"?"active":""}" onclick="setOverviewDonutMode('progression')">🎯 Progression</button>
+                <button type="button" class="ov-seg-btn ${mode==="muscles"?"active":""}" onclick="setOverviewDonutMode('muscles')">🦴 Muscles</button>
+                <button type="button" class="ov-seg-btn ${mode==="sessions"?"active":""}" onclick="setOverviewDonutMode('sessions')">🔄 Séances</button>
+              </div>
+            </div>
+            ${hubBodyHtml}
           </div>
         </div>`;
 
-      const ttStyle = { backgroundColor:"rgba(11,17,32,.96)", borderColor:"rgba(148,163,184,.28)", borderWidth:1, padding:12 };
-      applyChartScroll("chartWeekTonnage", isPeriodMode?buckets.length:allSessionsAsc.length, 58, 10);
-      if(isPeriodMode){
-        appState.charts.wkTonnage = new Chart(document.getElementById("chartWeekTonnage"),{
-          type:"bar",
-          data:{labels:buckets.map(b=>b.label),datasets:[{label:"Tonnage (kg)",data:buckets.map(b=>Math.round(b.tonnage)),backgroundColor:"rgba(59,130,246,.72)",hoverBackgroundColor:"#10b981",borderRadius:7,borderSkipped:false,maxBarThickness:48}]},
-          options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...ttStyle,callbacks:{
-            title:i=>{const b=buckets[i[0].dataIndex];return b?b.title:"";},
-            label:i=>`Tonnage total : ${Number(i.raw).toLocaleString("fr-FR")} kg`,
-            afterBody:i=>{
-              const b=buckets[i[0].dataIndex]; if(!b||!b.muscu.length) return ["Aucune séance muscu"];
-              const avg=Math.round(b.tonnage/b.muscu.length);
-              const lines=[`Séances muscu : ${b.muscu.length} (moy. ${avg.toLocaleString("fr-FR")} kg / séance)`,`Volume : ${b.reps.toLocaleString("fr-FR")} reps • ${b.sets} séries`,"—"];
-              if(gran==="week") b.muscu.forEach(s=>lines.push(`• ${shortFrDate(s.date)} : ${s.session.replace(/^Séance\s+\d+\s*:\s*/i,"")} (${Math.round(s.tonnage).toLocaleString("fr-FR")} kg)`));
-              else{const byT={};b.muscu.forEach(s=>{const n=s.session.replace(/^Séance\s+\d+\s*:\s*/i,"");byT[n]=(byT[n]||0)+1;});Object.entries(byT).forEach(([n,c])=>lines.push(`• ${n} : ${c} séance(s)`));}
-              return lines;
-            }
-          }}},scales:{y:{beginAtZero:true}}}
+      if(donutTotal > 0){
+        const wrap=document.getElementById("ovDonutWrap");
+        const cardsCol=document.getElementById("ovDonutCards");
+        const lblEl=document.getElementById("ovCenterLbl");
+        const valEl=document.getElementById("ovCenterVal");
+        const subEl=document.getElementById("ovCenterSub");
+        const sliceById=Object.fromEntries(slices.map(s=>[s.id,s]));
+
+        const setFocus = id => {
+          const s=id?sliceById[id]:null;
+          wrap.querySelectorAll(".ov-donut-seg").forEach(el=>{
+            const match=el.dataset.slice===id;
+            el.classList.toggle("dim",Boolean(id)&&!match);
+            el.setAttribute("stroke-width",match?"36":"30");
+          });
+          cardsCol.querySelectorAll(".ov-slice-card").forEach(el=>{
+            el.classList.toggle("active",Boolean(id)&&el.dataset.slice===id);
+          });
+          if(s){
+            const pct=donutTotal>0?((s.value/donutTotal)*100).toFixed(1):"0.0";
+            lblEl.textContent=s.name;
+            valEl.className="ov-donut-val";
+            valEl.style.color=s.color;
+            valEl.textContent=`${formatNum(s.value)} ${s.unit}`;
+            subEl.style.color=s.color;
+            subEl.textContent=`${pct} %`;
+          } else {
+            lblEl.textContent=centerLbl;
+            valEl.className="ov-donut-val grad";
+            valEl.style.color="";
+            valEl.textContent=centerVal;
+            subEl.style.color="#34d399";
+            subEl.textContent=centerSub;
+          }
+        };
+
+        wrap.querySelectorAll(".ov-donut-seg").forEach(el=>{
+          const id=el.dataset.slice;
+          el.addEventListener("mouseenter",()=>setFocus(id));
+          el.addEventListener("mouseleave",()=>setFocus(null));
+          el.addEventListener("click",()=>{if(sliceById[id]?.onClick) sliceById[id].onClick();});
         });
-      } else {
-        appState.charts.wkTonnage = new Chart(document.getElementById("chartWeekTonnage"),{
-          type:"bar",
-          data:{labels:allSessionsAsc.map(s=>shortFrDate(s.date)),datasets:[{label:"Tonnage (kg)",data:allSessionsAsc.map(s=>Math.round(s.tonnage)),backgroundColor:allSessionsAsc.map(s=>sessionColor(s.session)),borderRadius:7,borderSkipped:false,maxBarThickness:48}]},
-          options:{responsive:true,maintainAspectRatio:false,onClick:(_,els)=>{if(els.length&&allSessionsAsc[els[0].index]) jumpToDate(allSessionsAsc[els[0].index].date);},plugins:{legend:{display:false},tooltip:{...ttStyle,callbacks:{
-            title:i=>{const s=allSessionsAsc[i[0].dataIndex];return s?`${shortFrDate(s.date)} — ${s.session}`:"";},
-            label:i=>`Tonnage : ${Number(i.raw).toLocaleString("fr-FR")} kg`,
-            afterBody:i=>{const s=allSessionsAsc[i[0].dataIndex];if(!s) return [];const l=[`Volume : ${s.reps} reps • ${s.sets} séries • ${s.exos} exos`];if(s.totalDuration) l.push(s.cardioDuration?`Durée totale : ${formatDur(s.totalDuration)} (${formatDur(s.duration)} + ${s.cardioDuration} min cardio)`:`Durée : ${formatDur(s.duration)}`);l.push("(Cliquer pour ouvrir dans l'Agenda)");return l;}
-          }}},scales:{y:{beginAtZero:true}}}
+        cardsCol.querySelectorAll(".ov-slice-card").forEach(el=>{
+          const id=el.dataset.slice;
+          el.addEventListener("mouseenter",()=>setFocus(id));
+          el.addEventListener("mouseleave",()=>setFocus(null));
+          el.addEventListener("click",()=>{if(sliceById[id]?.onClick) sliceById[id].onClick();});
         });
       }
-      scrollChartToEnd("chartWeekTonnage");
-
-      const sLabels=Object.keys(sessCounts);
-      appState.charts.sessSplit = new Chart(document.getElementById("chartSessionSplit"),{
-        type:"doughnut",
-        data:{labels:sLabels,datasets:[{data:sLabels.map(k=>sessCounts[k]),backgroundColor:sLabels.map(k=>sessionColor(k)),borderColor:"#101829",borderWidth:3}]},
-        options:{responsive:true,maintainAspectRatio:false,cutout:"62%",radius:"90%",plugins:{legend:{position:"bottom",labels:{padding:14,boxWidth:12}},tooltip:{...ttStyle,callbacks:{label:i=>{const v=Number(i.raw)||0,pct=totalDonut?Math.round((v/totalDonut)*100):0;return `${i.label} : ${v} séance(s) (${pct} %)`;}}}}}
-      });
     }
 
     function renderConsistency() {
