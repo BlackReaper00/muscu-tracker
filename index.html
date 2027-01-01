@@ -221,6 +221,14 @@
     .setup-actions { display: grid; grid-template-columns: 1fr 1.8fr; gap: 8px; }
     .setup-actions .btn-secondary { padding: 12px 10px; font-size: 13px; color: #fca5a5; border-color: rgba(239,68,68,0.3); }
     .setup-actions .btn-primary { padding: 12px 10px; font-size: 14px; }
+    .setup-more-btn {
+      background: transparent; border: none; color: var(--muted); font-size: 11px;
+      font-weight: 700; padding: 4px 0 10px; cursor: pointer; text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .setup-more-btn:active { color: #93c5fd; }
+    .setup-handles-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .setup-handles-wrap .setup-chip { flex: 1 1 auto; padding: 8px 10px; font-size: 12px; }
     .target-bar {
       font-size: 12px; line-height: 1.35; color: #dbeafe;
       background: rgba(59, 130, 246, 0.1); border-left: 3px solid var(--accent);
@@ -730,7 +738,7 @@
     </div>
   </div>
 
-  <!-- ===== MODAL RÉGLAGE EXERCICE (1.2.1 HALTÈRES & BARRE LIBRE) ===== -->
+  <!-- ===== MODAL RÉGLAGE EXERCICE (1.2.1 HALTÈRES/BARRE + 1.2.2 MACHINE GUIDÉE) ===== -->
   <div class="modal-bg hidden" id="setupModal" onclick="if(event.target===this) closeSetupModal()">
     <div class="modal">
       <div class="exo-top" style="margin-bottom:4px;">
@@ -739,39 +747,52 @@
       </div>
       <p id="setupModalSub" style="margin-bottom:12px; font-size:12px;">Synchronisé automatiquement avec ton Google Sheet et toutes tes séances.</p>
 
-      <div class="setup-section">
-        <span class="label">Posture</span>
-        <div class="setup-grid-2">
-          <button type="button" class="setup-chip" id="setupPostBanc" onclick="selectSetupPosture('Banc')">🪑 Banc</button>
-          <button type="button" class="setup-chip" id="setupPostDebout" onclick="selectSetupPosture('Debout')">🧍 Debout</button>
+      <div id="setupFreeweightBody">
+        <div class="setup-section">
+          <span class="label">Posture</span>
+          <div class="setup-grid-2">
+            <button type="button" class="setup-chip" id="setupPostBanc" onclick="selectSetupPosture('Banc')">🪑 Banc</button>
+            <button type="button" class="setup-chip" id="setupPostDebout" onclick="selectSetupPosture('Debout')">🧍 Debout</button>
+          </div>
+        </div>
+
+        <div id="setupBenchFields">
+          <div class="setup-section">
+            <span class="label">Inclinaison du dossier</span>
+            <div class="setup-grid-3" id="setupAngleGrid">
+              <button type="button" class="setup-chip" data-angle="0° Plat" onclick="selectSetupAngle('0° Plat')">0° Plat</button>
+              <button type="button" class="setup-chip" data-angle="30°" onclick="selectSetupAngle('30°')">30°</button>
+              <button type="button" class="setup-chip" data-angle="45°" onclick="selectSetupAngle('45°')">45°</button>
+              <button type="button" class="setup-chip" data-angle="60°" onclick="selectSetupAngle('60°')">60°</button>
+              <button type="button" class="setup-chip" data-angle="75°" onclick="selectSetupAngle('75°')">75°</button>
+              <button type="button" class="setup-chip" data-angle="90°" onclick="selectSetupAngle('90°')">90°</button>
+            </div>
+          </div>
+
+          <div class="setup-section">
+            <div class="setup-grid-2" style="margin-top:0;">
+              <div class="field">
+                <span class="label">Dossier (cran)</span>
+                <input type="text" inputmode="numeric" id="setupDossier" class="field-input" placeholder="ex: 5" maxlength="8" oninput="updateSetupPreview()">
+              </div>
+              <div class="field">
+                <span class="label">Assise (cran)</span>
+                <input type="text" inputmode="numeric" id="setupAssise" class="field-input" placeholder="ex: 2" maxlength="8" oninput="updateSetupPreview()">
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div id="setupBenchFields">
-        <div class="setup-section">
-          <span class="label">Inclinaison du dossier</span>
-          <div class="setup-grid-3" id="setupAngleGrid">
-            <button type="button" class="setup-chip" data-angle="0° Plat" onclick="selectSetupAngle('0° Plat')">0° Plat</button>
-            <button type="button" class="setup-chip" data-angle="30°" onclick="selectSetupAngle('30°')">30°</button>
-            <button type="button" class="setup-chip" data-angle="45°" onclick="selectSetupAngle('45°')">45°</button>
-            <button type="button" class="setup-chip" data-angle="60°" onclick="selectSetupAngle('60°')">60°</button>
-            <button type="button" class="setup-chip" data-angle="75°" onclick="selectSetupAngle('75°')">75°</button>
-            <button type="button" class="setup-chip" data-angle="90°" onclick="selectSetupAngle('90°')">90°</button>
-          </div>
+      <div id="setupMachineBody" class="hidden">
+        <div class="setup-section" id="setupMachineFieldsWrap">
+          <div class="setup-grid-2" id="setupMachineGrid" style="margin-top:0;"></div>
         </div>
-
-        <div class="setup-section">
-          <div class="setup-grid-2" style="margin-top:0;">
-            <div class="field">
-              <span class="label">Dossier (cran)</span>
-              <input type="text" inputmode="numeric" id="setupDossier" class="field-input" placeholder="ex: 5" maxlength="8" oninput="updateSetupPreview()">
-            </div>
-            <div class="field">
-              <span class="label">Assise (cran)</span>
-              <input type="text" inputmode="numeric" id="setupAssise" class="field-input" placeholder="ex: 2" maxlength="8" oninput="updateSetupPreview()">
-            </div>
-          </div>
+        <div class="setup-section hidden" id="setupMachineHandleWrap">
+          <span class="label">Poignée / Accessoire</span>
+          <div class="setup-handles-wrap" id="setupMachineHandleGrid"></div>
         </div>
+        <button type="button" class="setup-more-btn hidden" id="setupMachineMoreBtn" onclick="toggleMachineMoreFields()">+ Autres réglages</button>
       </div>
 
       <div class="setup-section" style="margin-bottom:0;">
@@ -804,7 +825,7 @@
       SETUPS: "muscu_setups_v1"
     };
 
-    const APP_VERSION = "v38";
+    const APP_VERSION = "v39";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -1201,15 +1222,67 @@
     }
     function clearDraft() { try { localStorage.removeItem(draftKey()); } catch {} }
 
-    // ===== RÉGLAGES EXERCICES (SOCLE OPTION B + 1.2.1 HALTÈRES & BARRE LIBRE) =====
+    // ===== RÉGLAGES EXERCICES (SOCLE OPTION B + 1.2.1 HALTÈRES/BARRE + 1.2.2 MACHINE GUIDÉE) =====
     const FREEWEIGHT_ANGLES = ["0° Plat", "30°", "45°", "60°", "75°", "90°"];
-    let setupModalCtx = { name: "", category: "", posture: "", angle: "" };
+    const MACHINE_HANDLES = ["Triangle V", "Barre large", "Mag Grip", "Poignée", "Corde"];
+    const MACHINE_FIELD_DEFS = {
+      siege:     { label: "Siège (cran)",          prefix: "Siège",     placeholder: "ex: 4" },
+      dossier:   { label: "Dossier (cran)",        prefix: "Dossier",   placeholder: "ex: 3" },
+      cale:      { label: "Cale-cuisses (cran)",   prefix: "Cale",      placeholder: "ex: 3" },
+      rouleau:   { label: "Rouleau (cran)",        prefix: "Rouleau",   placeholder: "ex: 4" },
+      bras:      { label: "Bras (cran)",           prefix: "Bras",      placeholder: "ex: 2" },
+      depart:    { label: "Départ (cran)",         prefix: "Départ",    placeholder: "ex: 1" },
+      ouverture: { label: "Ouverture (cran)",      prefix: "Ouverture", placeholder: "ex: 4" },
+      distance:  { label: "Distance siège (cran)", prefix: "Distance",  placeholder: "ex: 4" }
+    };
+    const ALL_MACHINE_FIELD_KEYS = ["siege", "dossier", "cale", "rouleau", "bras", "depart", "ouverture", "distance"];
+
+    let setupModalCtx = {
+      name: "", category: "", mode: "freeweight",
+      posture: "", angle: "",
+      machineValues: {}, machineHandle: "", showAllMachineFields: false
+    };
 
     function getSetupMode(category) {
       const c = String(category || "").toLowerCase();
       if (c.includes("poids du corps")) return "none";
       if (c.includes("halt") || c.includes("barre")) return "freeweight";
+      if (c.includes("machine")) return "machine";
       return "none";
+    }
+    function getMachineProfile(name) {
+      const n = String(name || "").toLowerCase();
+      if (/pec\s*fly|rear\s*delt/.test(n)) {
+        return { fields: ["siege", "bras"], handles: false, noteHint: "ex: Coudes légèrement fléchis..." };
+      }
+      if (/tirage\s*horizontal|rowing/.test(n)) {
+        return { fields: [], handles: true, noteHint: "ex: Prise serrée, Dos droit..." };
+      }
+      if (/tirage\s*vertical|lat\s*pulldown/.test(n)) {
+        return { fields: ["cale"], handles: true, noteHint: "ex: Prise pronation..." };
+      }
+      if (/pull\s*down/.test(n)) {
+        return { fields: ["siege", "cale"], handles: false, noteHint: "ex: Prise neutre..." };
+      }
+      if (/leg\s*extension/.test(n)) {
+        return { fields: ["dossier", "rouleau", "depart"], handles: false, noteHint: "ex: Pointes vers soi..." };
+      }
+      if (/leg\s*curl/.test(n)) {
+        return { fields: ["dossier", "cale", "rouleau", "depart"], handles: false, noteHint: "ex: Assis, pieds flex..." };
+      }
+      if (/adduct|abduct/.test(n)) {
+        return { fields: ["ouverture"], handles: false, noteHint: "ex: Penché avant..." };
+      }
+      if (/leg\s*press|presse/.test(n)) {
+        return { fields: ["distance"], handles: false, noteHint: "ex: Pieds milieu, Pieds hauts..." };
+      }
+      if (/crunch|abdo/.test(n)) {
+        return { fields: ["siege"], handles: false, noteHint: "ex: Menton rentré..." };
+      }
+      if (/chest\s*press/.test(n)) {
+        return { fields: ["siege", "dossier"], handles: false, noteHint: "ex: Prise neutre..." };
+      }
+      return { fields: ["siege", "dossier", "cale", "depart"], handles: false, noteHint: "ex: Prise, position..." };
     }
     function setupKey(name) { return String(name || "").trim().toLowerCase(); }
     function getLocalSetups() {
@@ -1239,7 +1312,8 @@
       if (Object.prototype.hasOwnProperty.call(localMap, k)) return String(localMap[k] || "").trim();
       return serverVal;
     }
-    function getSetupIcon(setup) {
+    function getSetupIcon(setup, category) {
+      if (getSetupMode(category) === "machine") return "🪑";
       return /^debout\b/i.test(String(setup || "").trim()) ? "🧍" : "📐";
     }
 
@@ -1293,22 +1367,145 @@
       return parts.join(" • ");
     }
 
-    function syncSetupModalUI() {
-      const isBanc = setupModalCtx.posture === "Banc";
-      const isDebout = setupModalCtx.posture === "Debout";
-      document.getElementById("setupPostBanc").classList.toggle("active", isBanc);
-      document.getElementById("setupPostDebout").classList.toggle("active", isDebout);
-      document.getElementById("setupBenchFields").classList.toggle("hidden", isDebout);
-      document.querySelectorAll("#setupAngleGrid .setup-chip").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.angle === setupModalCtx.angle);
+    function parseMachineSetup(raw) {
+      const out = { values: {}, handle: "", note: "" };
+      const str = String(raw || "").trim();
+      if (!str) return out;
+      const notes = [];
+      const prefixMap = [
+        ["siege", /^si[eè]ge\s+(.+)$/i],
+        ["dossier", /^dossier\s+(.+)$/i],
+        ["cale", /^cale(?:-cuisses)?\s+(.+)$/i],
+        ["rouleau", /^rouleau\s+(.+)$/i],
+        ["bras", /^bras\s+(.+)$/i],
+        ["depart", /^d[eé]part\s+(.+)$/i],
+        ["ouverture", /^ouverture\s+(.+)$/i],
+        ["distance", /^distance\s+(.+)$/i]
+      ];
+      str.split(/\s*[•·]\s*/).map(p => p.trim()).filter(Boolean).forEach(part => {
+        for (const [key, re] of prefixMap) {
+          const m = part.match(re);
+          if (m) { out.values[key] = m[1].trim(); return; }
+        }
+        const matchedHandle = MACHINE_HANDLES.find(h => h.toLowerCase() === part.toLowerCase());
+        if (matchedHandle) { out.handle = matchedHandle; return; }
+        notes.push(part);
       });
+      out.note = notes.join(" • ");
+      return out;
+    }
+
+    function formatMachineSetup({ values, handle, note, fieldOrder }) {
+      const vals = values || {};
+      const orderedKeys = [
+        ...(fieldOrder || []),
+        ...ALL_MACHINE_FIELD_KEYS.filter(k => !(fieldOrder || []).includes(k))
+      ];
+      const parts = [];
+      orderedKeys.forEach(k => {
+        const v = String(vals[k] || "").trim();
+        if (v && MACHINE_FIELD_DEFS[k]) {
+          parts.push(`${MACHINE_FIELD_DEFS[k].prefix} ${v}`);
+        }
+      });
+      const h = String(handle || "").trim();
+      if (h) parts.push(h);
+      const n = String(note || "").trim().replace(/\s*[•·]\s*/g, " - ");
+      if (n) parts.push(n);
+      return parts.join(" • ");
+    }
+
+    function renderMachineSetupFields() {
+      const profile = getMachineProfile(setupModalCtx.name);
+      const vals = setupModalCtx.machineValues || {};
+      const extraFilled = ALL_MACHINE_FIELD_KEYS.filter(k => !profile.fields.includes(k) && String(vals[k] || "").trim() !== "");
+      const visibleFields = setupModalCtx.showAllMachineFields
+        ? [...profile.fields, ...ALL_MACHINE_FIELD_KEYS.filter(k => !profile.fields.includes(k))]
+        : [...profile.fields, ...extraFilled];
+
+      const fieldsWrap = document.getElementById("setupMachineFieldsWrap");
+      const grid = document.getElementById("setupMachineGrid");
+      if (visibleFields.length) {
+        fieldsWrap.classList.remove("hidden");
+        grid.style.gridTemplateColumns = visibleFields.length === 1 ? "1fr" : "repeat(2, 1fr)";
+        grid.innerHTML = visibleFields.map(k => {
+          const def = MACHINE_FIELD_DEFS[k];
+          return `
+            <div class="field">
+              <span class="label">${esc(def.label)}</span>
+              <input type="text" inputmode="numeric" class="field-input" placeholder="${esc(def.placeholder)}" maxlength="8"
+                value="${esc(vals[k] || "")}" oninput="onMachineFieldInput('${k}', this.value)">
+            </div>`;
+        }).join("");
+      } else {
+        fieldsWrap.classList.add("hidden");
+        grid.innerHTML = "";
+      }
+
+      const showHandles = profile.handles || Boolean(setupModalCtx.machineHandle) || setupModalCtx.showAllMachineFields;
+      const handleWrap = document.getElementById("setupMachineHandleWrap");
+      handleWrap.classList.toggle("hidden", !showHandles);
+      if (showHandles) {
+        document.getElementById("setupMachineHandleGrid").innerHTML = MACHINE_HANDLES.map(h =>
+          `<button type="button" class="setup-chip ${setupModalCtx.machineHandle === h ? "active" : ""}" onclick="selectMachineHandle('${esc(h)}')">${esc(h)}</button>`
+        ).join("");
+      }
+
+      const hasHiddenFields = visibleFields.length < ALL_MACHINE_FIELD_KEYS.length || !showHandles;
+      const moreBtn = document.getElementById("setupMachineMoreBtn");
+      moreBtn.classList.toggle("hidden", !hasHiddenFields && !setupModalCtx.showAllMachineFields);
+      moreBtn.textContent = setupModalCtx.showAllMachineFields ? "− Masquer les autres réglages" : "+ Autres réglages";
+    }
+
+    function onMachineFieldInput(key, val) {
+      setupModalCtx.machineValues[key] = val;
+      updateSetupPreview();
+    }
+
+    function selectMachineHandle(handle) {
+      setupModalCtx.machineHandle = (setupModalCtx.machineHandle === handle) ? "" : handle;
+      renderMachineSetupFields();
+      updateSetupPreview();
+    }
+
+    function toggleMachineMoreFields() {
+      setupModalCtx.showAllMachineFields = !setupModalCtx.showAllMachineFields;
+      renderMachineSetupFields();
+    }
+
+    function syncSetupModalUI() {
+      const isMachine = setupModalCtx.mode === "machine";
+      document.getElementById("setupFreeweightBody").classList.toggle("hidden", isMachine);
+      document.getElementById("setupMachineBody").classList.toggle("hidden", !isMachine);
+
+      if (isMachine) {
+        renderMachineSetupFields();
+      } else {
+        const isBanc = setupModalCtx.posture === "Banc";
+        const isDebout = setupModalCtx.posture === "Debout";
+        document.getElementById("setupPostBanc").classList.toggle("active", isBanc);
+        document.getElementById("setupPostDebout").classList.toggle("active", isDebout);
+        document.getElementById("setupBenchFields").classList.toggle("hidden", isDebout);
+        document.querySelectorAll("#setupAngleGrid .setup-chip").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.angle === setupModalCtx.angle);
+        });
+      }
       updateSetupPreview();
     }
 
     function getCurrentModalSetupString() {
+      const note = document.getElementById("setupNote").value.trim();
+      if (setupModalCtx.mode === "machine") {
+        const profile = getMachineProfile(setupModalCtx.name);
+        return formatMachineSetup({
+          values: setupModalCtx.machineValues,
+          handle: setupModalCtx.machineHandle,
+          note,
+          fieldOrder: profile.fields
+        });
+      }
       const dossier = document.getElementById("setupDossier").value.trim();
       const assise = document.getElementById("setupAssise").value.trim();
-      const note = document.getElementById("setupNote").value.trim();
       const posture = setupModalCtx.posture || ((setupModalCtx.angle || dossier || assise) ? "Banc" : "");
       return formatFreeweightSetup({
         posture,
@@ -1327,7 +1524,7 @@
         el.textContent = "Aucun réglage sélectionné";
       } else {
         el.className = "setup-preview";
-        el.textContent = `${getSetupIcon(str)} ${str}`;
+        el.textContent = `${getSetupIcon(str, setupModalCtx.category)} ${str}`;
       }
     }
 
@@ -1344,21 +1541,47 @@
 
     function openSetupModal(kind, idx) {
       const ex = getEx(kind, idx);
-      if (!ex || getSetupMode(ex.category) !== "freeweight") return;
-      const parsed = parseFreeweightSetup(ex.setup || "");
-      setupModalCtx = {
-        name: ex.name,
-        category: ex.category,
-        posture: parsed.posture || "Banc",
-        angle: parsed.angle || ""
-      };
-      if (!ex.setup && /élévations|curl/i.test(ex.name)) {
-        setupModalCtx.posture = "";
+      const mode = ex ? getSetupMode(ex.category) : "none";
+      if (!ex || mode === "none") return;
+
+      const noteEl = document.getElementById("setupNote");
+      if (mode === "machine") {
+        const parsed = parseMachineSetup(ex.setup || "");
+        const profile = getMachineProfile(ex.name);
+        setupModalCtx = {
+          name: ex.name,
+          category: ex.category,
+          mode: "machine",
+          posture: "",
+          angle: "",
+          machineValues: { ...parsed.values },
+          machineHandle: parsed.handle || "",
+          showAllMachineFields: false
+        };
+        document.getElementById("setupModalTitle").textContent = `🪑 ${ex.name}`;
+        noteEl.placeholder = profile.noteHint || "ex: Prise, position...";
+        noteEl.value = parsed.note;
+      } else {
+        const parsed = parseFreeweightSetup(ex.setup || "");
+        setupModalCtx = {
+          name: ex.name,
+          category: ex.category,
+          mode: "freeweight",
+          posture: parsed.posture || "Banc",
+          angle: parsed.angle || "",
+          machineValues: {},
+          machineHandle: "",
+          showAllMachineFields: false
+        };
+        if (!ex.setup && /élévations|curl/i.test(ex.name)) {
+          setupModalCtx.posture = "";
+        }
+        document.getElementById("setupModalTitle").textContent = `📐 ${ex.name}`;
+        document.getElementById("setupDossier").value = parsed.dossier;
+        document.getElementById("setupAssise").value = parsed.assise;
+        noteEl.placeholder = "ex: Prise neutre, Unilatéral...";
+        noteEl.value = parsed.note;
       }
-      document.getElementById("setupModalTitle").textContent = `📐 ${ex.name}`;
-      document.getElementById("setupDossier").value = parsed.dossier;
-      document.getElementById("setupAssise").value = parsed.assise;
-      document.getElementById("setupNote").value = parsed.note;
       syncSetupModalUI();
       document.getElementById("setupModal").classList.remove("hidden");
     }
@@ -1370,6 +1593,8 @@
     function clearSetupModal() {
       setupModalCtx.posture = "";
       setupModalCtx.angle = "";
+      setupModalCtx.machineValues = {};
+      setupModalCtx.machineHandle = "";
       document.getElementById("setupDossier").value = "";
       document.getElementById("setupAssise").value = "";
       document.getElementById("setupNote").value = "";
@@ -1431,7 +1656,7 @@
         const q = getQueue().filter(item => !(item?.action === "saveSetup" && setupKey(item?.payload?.name) === k));
         if (q.length !== getQueue().length) saveQueue(q);
         setNet("En ligne");
-        showToast(setup ? `📐 Réglage enregistré : ${setup}` : "🧹 Réglage effacé", "ok", 2500);
+        showToast(setup ? `${getSetupIcon(setup, setupModalCtx.category)} Réglage enregistré : ${setup}` : "🧹 Réglage effacé", "ok", 2500);
       } catch (err) {
         enqueueSetupSync(name, setup);
         setNet("Hors-ligne", "warn");
@@ -1553,7 +1778,7 @@
       const setupMode = getSetupMode(ex.category);
       const setupText = String(ex.setup || "").trim();
       const setupBadgeHtml = (setupMode !== "none" && setupText)
-        ? `<button type="button" class="setup-pill" onclick="openSetupModal('${kind}',${idx})" title="Modifier le réglage"><span class="setup-pill-ico">${getSetupIcon(setupText)}</span><span class="setup-pill-txt">${esc(setupText)}</span><span class="setup-pill-edit">✎</span></button>`
+        ? `<button type="button" class="setup-pill" onclick="openSetupModal('${kind}',${idx})" title="Modifier le réglage"><span class="setup-pill-ico">${getSetupIcon(setupText, ex.category)}</span><span class="setup-pill-txt">${esc(setupText)}</span><span class="setup-pill-edit">✎</span></button>`
         : "";
       const setupFooterBtn = (setupMode !== "none" && !setupText)
         ? `<button class="mini-btn setup-add" onclick="openSetupModal('${kind}',${idx})">+ Réglage</button>`

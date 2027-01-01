@@ -2410,7 +2410,7 @@
                 <div class="prog-num">${isArchived?"📦":(idx+1)}</div>
                 <span class="prog-name" onclick="openProgExercise(${it.rowIndex})" title="Voir la progression de ${esc(it.name)}">${esc(it.name)}</span>
                 <span class="prog-muscle-tag">${esc(primaryMuscle)}</span>
-                ${it.setup ? `<span class="prog-setup-tag" title="Réglage : ${esc(it.setup)}">${/^debout\b/i.test(it.setup)?"🧍":"📐"} ${esc(it.setup)}</span>` : ""}
+                ${it.setup ? `<span class="prog-setup-tag" title="Réglage : ${esc(it.setup)}">${String(it.category||"").toLowerCase().includes("machine")?"🪑":(String(it.category||"").toLowerCase().includes("poulie")?"⚙️":(/^debout\b/i.test(it.setup)?"🧍":"📐"))} ${esc(it.setup)}</span>` : ""}
               </div>
               <div class="prog-center">
                 <span class="prog-last-fmt" title="${info.lastDate?"Dernière séance : "+esc(info.lastDate):"Aucune séance enregistrée"}">${info.compactLastHtml}</span>
