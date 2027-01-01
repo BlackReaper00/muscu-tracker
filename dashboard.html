@@ -2508,7 +2508,7 @@
         const dayMuscuMin=Object.values(byS).reduce((a,rows)=>a+getSessionDurationMin(rows),0);
         const dayTotalMin=dayMuscuMin+dayCardioMin;
         const cls=["cal-day",cur.getMonth()!==m?"outside":"",iso===todayStr?"today":"",iso===appState.selectedDate?"selected":"",mR.length||cR.length?"has-data":""].join(" ");
-        cells+=`<div class="${cls}" onclick="appState.selectedDate='${iso}';renderAgenda();"><div class="cal-num">${cur.getDate()}</div>${Object.entries(byS).map(([sn,sRows])=>{const dm=getSessionDurationMin(sRows);const rt=sRows.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime))||sRows[0];const st=cleanTime(rt?.startTime),rawEt=cleanTime(rt?.endTime);const hasSingleSessWithCardio=(dayCardioMin>0 && Object.keys(byS).length===1);const et=(hasSingleSessWithCardio && rawEt)?addMinutesToTime(rawEt,dayCardioMin):rawEt;const timeRange=st&&et?`${st}–${et}`:(st||et||"");const dispDur=hasSingleSessWithCardio?dayTotalMin:dm;const sub=[timeRange,dispDur?formatDur(dispDur):""].filter(Boolean).join(" • ");const lbl=sn.replace(/^Séance\s+\d+\s*:\s*/i,"");return `<div class="cal-tag muscu" title="${esc(sn)}${sub?" ("+sub+")":""}">${esc(lbl)}${sub?`<span class="cal-time">${esc(sub)}</span>`:""}</div>`;}).join("")}${cR.map(cr=>`<div class="cal-tag cardio">🏃 ${mR.length?"+":""}${cr.duration} min</div>`).join("")}</div>`;
+        cells+=`<div class="${cls}" onclick="appState.selectedDate='${iso}';renderAgenda();"><div class="cal-num">${cur.getDate()}</div>${Object.entries(byS).map(([sn,sRows])=>{const dm=getSessionDurationMin(sRows);const hasSingleSessWithCardio=(dayCardioMin>0 && Object.keys(byS).length===1);const dispDur=hasSingleSessWithCardio?dayTotalMin:dm;const lbl=sn.replace(/^Séance\s+\d+\s*:\s*/i,"");return `<div class="cal-tag muscu" title="${esc(sn)}${dispDur?" ("+formatDur(dispDur)+")":""}">${esc(lbl)}${dispDur?`<span class="cal-time">${esc(formatDur(dispDur))}</span>`:""}</div>`;}).join("")}${cR.map(cr=>`<div class="cal-tag cardio">🏃 ${mR.length?"+":""}${cr.duration} min</div>`).join("")}</div>`;
       }
       const sel=appState.selectedDate, selM=sel?(muscuByDay[sel]||[]):[], selC=sel?(cardioByDay[sel]||[]):[], selG={};
       selM.forEach(r=>{if(!selG[r.session]) selG[r.session]=[];selG[r.session].push(r);});
@@ -2524,6 +2524,9 @@
       const actualPerWeek=(mTot/effDays)*7;
       const assiduitePct=weeklyGoal>0?Math.round((actualPerWeek/weeklyGoal)*100):0;
 
+      const selBlockCount = Object.keys(selG).length + selC.length;
+      const selHeaderBadge = (selBlockCount > 1 && selTotalMin) ? `<span class="chip up">⏱ Total : ${formatDur(selTotalMin)}</span>` : "";
+
       document.getElementById("contentRoot").innerHTML = `
         ${renderAgendaSubnav()}
         <div class="kpi-grid cols-4">
@@ -2534,7 +2537,7 @@
         </div>
         <div class="grid-agenda">
           <div class="card" style="padding:20px 22px;"><div class="card-head" style="margin-bottom:16px;"><div style="display:flex;align-items:center;gap:10px;"><button class="btn ghost" onclick="shiftMonth(-1)">‹</button><h3 class="card-title" style="min-width:165px;text-align:center;font-size:16px;">${MONTHS_FR[m]} ${y}</h3><button class="btn ghost" onclick="shiftMonth(1)">›</button></div><button class="btn ghost" onclick="const t=new Date();appState.calYear=t.getFullYear();appState.calMonth=t.getMonth();appState.selectedDate=toIso(t);renderAgenda();">Aujourd'hui</button></div><div class="cal-head">${DAYS_FR.map(d=>`<div class="cal-dow">${d}</div>`).join("")}</div><div class="cal-grid">${cells}</div></div>
-          <div class="card agenda-detail-card"><div class="card-head"><h3 class="card-title">Détail du ${esc(sel||"—")}</h3><div style="display:flex;gap:6px;flex-wrap:wrap;">${selStartT&&selTotalEndT?`<span class="chip blue">🕐 ${selStartT} → ${selTotalEndT}</span>`:""}${selTotalMin?`<span class="chip up">⏱ Total : ${formatDur(selTotalMin)}</span>`:""}</div></div>
+          <div class="card agenda-detail-card"><div class="card-head"><h3 class="card-title">Détail du ${esc(sel||"—")}</h3>${selHeaderBadge}</div>
             ${!selM.length&&!selC.length?'<div class="card-sub">Aucune séance enregistrée ce jour-là.</div>':""}
             ${Object.entries(selG).map(([sn,rows])=>{
               const dur=getSessionDurationMin(rows), rTime=rows.find(r=>cleanTime(r.startTime)||cleanTime(r.endTime))||rows[0], st=cleanTime(rTime.startTime), et=cleanTime(rTime.endTime);

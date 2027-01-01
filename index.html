@@ -854,7 +854,7 @@
       SETUPS: "muscu_setups_v1"
     };
 
-    const APP_VERSION = "v42";
+    const APP_VERSION = "v44";
     const CARDIO_SPLIT_DATE = "2026-12-26";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -2643,9 +2643,9 @@
       const dayStartT = cleanTimeMobile(firstTimeRow?.startTime);
       const muscuEndT = cleanTimeMobile(firstTimeRow?.endTime);
       const dayEndT = (muscuEndT && selCardioMin > 0) ? addMinutesToTimeMobile(muscuEndT, selCardioMin) : muscuEndT;
-      const dayHoursBadge = dayStartT && dayEndT ? `🕐 ${dayStartT}–${dayEndT} • ` : "";
-      const selDurBadge = selTotalMin
-        ? `<span style="background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(59,130,246,.35);padding:2px 8px;border-radius:999px;font-weight:700;font-size:11px;">${dayHoursBadge}⏱ ${formatDurShort(selTotalMin)}</span>`
+      const selBlockCount = Object.keys(selGroups).length + selC.length;
+      const selDurBadge = (selBlockCount > 1 && selTotalMin)
+        ? `<span style="background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(59,130,246,.35);padding:2px 8px;border-radius:999px;font-weight:700;font-size:11px;">⏱ Total : ${formatDurShort(selTotalMin)}</span>`
         : "";
       let cardioCursorT = muscuEndT;
       const selDetailHtml = (!selM.length && !selC.length)
