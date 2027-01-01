@@ -248,16 +248,13 @@
 
     /* ===== VUE D'ENSEMBLE COCKPIT (STYLE FINANCE TRACKER) ===== */
     .ov-cockpit{display:flex;flex-direction:column;gap:18px;min-height:calc(100vh - 122px)}
-    .ov-hero-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .ov-hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
     .ov-hero-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;justify-content:space-between;gap:13px;position:relative;overflow:hidden;cursor:pointer;transition:border-color .22s ease,transform .16s ease,box-shadow .22s ease}
     .ov-hero-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;opacity:.92}
     .ov-hero-card:hover{transform:translateY(-2px)}
     .ov-hero-next{background:linear-gradient(135deg,rgba(6,182,212,.09),rgba(59,130,246,.08),rgba(16,185,129,.08),rgba(139,92,246,.1)),var(--card);border-color:rgba(125,211,252,.28)}
     .ov-hero-next::before{background:linear-gradient(90deg,#06b6d4,#3b82f6,#10b981,#8b5cf6)}
     .ov-hero-next:hover{border-color:rgba(125,211,252,.65);box-shadow:0 8px 28px rgba(59,130,246,.16)}
-    .ov-hero-prog{background:linear-gradient(135deg,rgba(16,185,129,.11),rgba(6,182,212,.08)),var(--card);border-color:rgba(16,185,129,.3)}
-    .ov-hero-prog::before{background:linear-gradient(90deg,#10b981,#22d3ee)}
-    .ov-hero-prog:hover{border-color:rgba(52,211,153,.72);box-shadow:0 8px 26px rgba(16,185,129,.18)}
     .ov-hero-rhythm{background:linear-gradient(135deg,rgba(59,130,246,.1),rgba(139,92,246,.11)),var(--card);border-color:rgba(139,92,246,.3)}
     .ov-hero-rhythm::before{background:linear-gradient(90deg,#3b82f6,#8b5cf6)}
     .ov-hero-rhythm:hover{border-color:rgba(167,139,250,.72);box-shadow:0 8px 26px rgba(139,92,246,.2)}
@@ -269,7 +266,6 @@
     .ov-hero-pill.purple{background:rgba(139,92,246,.2);color:#c4b5fd}
     .ov-hero-val{font-size:34px;font-weight:900;letter-spacing:-.03em;line-height:1.1;width:fit-content;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
     .ov-hero-next .ov-hero-val{background:linear-gradient(90deg,#22d3ee 0%,#60a5fa 35%,#34d399 68%,#a78bfa 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-    .ov-hero-prog .ov-hero-val{background:linear-gradient(90deg,#34d399 0%,#22d3ee 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
     .ov-hero-rhythm .ov-hero-val{background:linear-gradient(90deg,#60a5fa 0%,#a78bfa 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
     .ov-hero-unit{font-size:15px;font-weight:700;color:var(--muted);margin-left:6px;letter-spacing:0;-webkit-text-fill-color:var(--muted)}
     .ov-ratio-track{height:9px;border-radius:999px;overflow:hidden;display:flex;gap:2px;background:var(--bg)}
@@ -889,25 +885,15 @@
       })[0] || null;
       const nextBadgeText = !nextSess ? "Aucune donnée" : (nextSess.daysAgo===null ? "À lancer" : (nextSess.daysAgo===0 ? "Faite aujourd'hui" : `Il y a ${nextSess.daysAgo} j`));
 
-      // --- HERO 2 : État concret de tes exercices actifs (moteur unifié 3.1) ---
+      // --- Bilan des exercices actifs (utilisé par le Donut mode Progression) ---
       const activeBilan = buildActiveExercisesBilan({ includeArchived: false });
       const bReady = activeBilan.filter(x => x.bilanCat === "ready");
       const bUp = activeBilan.filter(x => x.bilanCat === "up");
       const bHold = activeBilan.filter(x => x.bilanCat === "hold");
       const bAlert = activeBilan.filter(x => x.bilanCat === "alert");
       const bTotal = activeBilan.length;
-      const bRecentPRs = activeBilan.filter(x => x.isTrueRecentPR);
-      const pctOf = n => bTotal ? Math.round((n / bTotal) * 100) : 0;
-      const readyPct = pctOf(bReady.length);
-      const upPct = pctOf(bUp.length);
-      const holdPct = pctOf(bHold.length);
-      const alertPct = bTotal ? Math.max(0, 100 - readyPct - upPct - holdPct) : 0;
-      const fmtReadyList = list => list.slice(0, 2).map(x => {
-        const shortN = x.name.replace(/\s*\([^)]*\)/g, "").trim();
-        return x.nextTier ? `${shortN} → ${fmtKg(x.nextTier.nextWeight)} kg` : shortN;
-      }).join(" • ");
 
-      // --- HERO 3 : Rythme de la semaine calendaire en cours ---
+      // --- HERO 2 : Rythme de la semaine calendaire en cours ---
       const curMonIso=weekStartIso(toIso(todayMidnight));
       const weekMuscuSessions=new Set(allHist.filter(h=>weekStartIso(h.date)===curMonIso).map(h=>`${h.date}|${h.session}`));
       const weekSoloCardio=allCardio.filter(c=>weekStartIso(c.date)===curMonIso && !muscuDatesSet.has(c.date));
@@ -929,28 +915,28 @@
             id:"ready", name:"🟢 Prêts à monter", sub:"Palier validé ou ≥ 6 reps au palier sup.",
             value:bReady.length, unit:bReady.length>1?"exos":"exo", color:"#10b981",
             isZero:bReady.length===0,
-            foot:bReady.length ? fmtReadyList(bReady) : "Aucun exo prêt pour l'instant",
+            foot:"",
             onClick:()=>openRecordsBilan("ready")
           },
           {
             id:"up", name:"🔵 En montée", sub:"Progression active sur la charge",
             value:bUp.length, unit:bUp.length>1?"exos":"exo", color:"#3b82f6",
             isZero:bUp.length===0,
-            foot:bUp.length ? bUp.slice(0,2).map(x=>x.name.replace(/\s*\([^)]*\)/g,"").trim()).join(" • ") : "Continue la double progression",
+            foot:"",
             onClick:()=>openRecordsBilan("up")
           },
           {
             id:"hold", name:"🟡 À consolider", sub:"Stables sur la charge actuelle",
             value:bHold.length, unit:bHold.length>1?"exos":"exo", color:"#f59e0b",
             isZero:bHold.length===0,
-            foot:bHold.length ? bHold.slice(0,2).map(x=>x.name.replace(/\s*\([^)]*\)/g,"").trim()).join(" • ") : "Aucun exo en attente",
+            foot:"",
             onClick:()=>openRecordsBilan("hold")
           },
           {
             id:"alert", name:"🔴 À relancer", sub:"Baisse récente ou palier > 21 j",
             value:bAlert.length, unit:bAlert.length>1?"exos":"exo", color:"#f43f5e",
             isZero:bAlert.length===0,
-            foot:bAlert.length ? bAlert.slice(0,2).map(x=>x.name.replace(/\s*\([^)]*\)/g,"").trim()).join(" • ") : "Aucun blocage détecté",
+            foot:"",
             onClick:()=>openRecordsBilan("alert")
           }
         ];
@@ -1128,21 +1114,6 @@
               <strong class="ov-hero-val">${esc(nextSess?nextSess.short:"—")}</strong>
               <div class="ov-rot-pills">
                 ${rotationList.slice(0,4).map(rt=>`<span class="ov-rot-pill ${nextSess&&rt.name===nextSess.name?"due":""}">${esc(rt.tiny)} ${rt.daysAgo!==null?`J+${rt.daysAgo}`:"—"}</span>`).join("")}
-              </div>
-            </div>
-
-            <div class="ov-hero-card ov-hero-prog" onclick="openRecordsBilan(this.dataset.target)" data-target="${bReady.length?'ready':'all'}" title="Ouvrir le Bilan & Records de tes exercices">
-              <div class="ov-hero-top">
-                <span class="ov-hero-label">🎯 Bilan de tes exos</span>
-                <span class="ov-hero-pill emerald">${bRecentPRs.length ? `🏆 ${bRecentPRs.length} PR (14j)` : `${bTotal} exos actifs`}</span>
-              </div>
-              <strong class="ov-hero-val">${bReady.length}<span class="ov-hero-unit">${bReady.length>1?"prêts à monter":"prêt à monter"}</span></strong>
-              <div class="ov-ratio-track">
-                ${bTotal?`<div class="ov-ratio-seg" style="width:${readyPct}%;background:linear-gradient(90deg,#10b981,#34d399)"></div><div class="ov-ratio-seg" style="width:${upPct}%;background:#3b82f6"></div><div class="ov-ratio-seg" style="width:${holdPct}%;background:#f59e0b"></div><div class="ov-ratio-seg" style="width:${alertPct}%;background:#f43f5e"></div>`:""}
-              </div>
-              <div class="ov-split-row">
-                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${bReady.length ? `<b>${esc(fmtReadyList(bReady))}</b>` : `En montée <b>${bUp.length}</b> • À consolider <b>${bHold.length}</b>`}</span>
-                <span style="flex-shrink:0;"><b>${bUp.length}</b> ↑ • <b>${bAlert.length}</b> 🔻</span>
               </div>
             </div>
 
