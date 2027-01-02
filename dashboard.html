@@ -2404,18 +2404,35 @@
     let body3dCtrl = null;
 
     function ensureThreeLoaded() {
-      if (window.THREE) return Promise.resolve(window.THREE);
+      if (window.THREE && window.THREE.GLTFLoader) return Promise.resolve(window.THREE);
       if (threeLoadPromise) return threeLoadPromise;
       const loadScript = url => new Promise((resolve, reject) => {
         const s = document.createElement("script");
         s.src = url;
         s.async = true;
-        s.onload = () => window.THREE ? resolve(window.THREE) : reject(new Error("THREE indisponible"));
+        s.onload = () => resolve();
         s.onerror = () => reject(new Error("Échec chargement " + url));
         document.head.appendChild(s);
       });
-      threeLoadPromise = loadScript("https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js")
-        .catch(() => loadScript("https://unpkg.com/three@0.147.0/build/three.min.js"))
+      const loadWithFallback = (urls, checkFn) => {
+        if (checkFn()) return Promise.resolve();
+        return loadScript(urls[0])
+          .catch(() => loadScript(urls[1]))
+          .then(() => { if (!checkFn()) throw new Error("Module Three.js indisponible"); });
+      };
+      threeLoadPromise = loadWithFallback(
+        [
+          "https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js",
+          "https://unpkg.com/three@0.147.0/build/three.min.js"
+        ],
+        () => Boolean(window.THREE)
+      ).then(() => loadWithFallback(
+        [
+          "https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js",
+          "https://unpkg.com/three@0.147.0/examples/js/loaders/GLTFLoader.js"
+        ],
+        () => Boolean(window.THREE && window.THREE.GLTFLoader)
+      )).then(() => window.THREE)
         .catch(err => { threeLoadPromise = null; throw err; });
       return threeLoadPromise;
     }
@@ -2615,615 +2632,161 @@
       return { data, weeksSpan, simSession };
     }
 
-    function smoothStep01(x) {
-      const c = Math.max(0, Math.min(1, x));
-      return c * c * (3 - 2 * c);
+    // =========================================================================
+    // MANNEQUIN ANATOMIQUE GLB — CARTOGRAPHIE DYNAMIQUE 12 MUSCLES (VERTEX COLORS)
+    // Calibré sur geometry_0 (hauteur normalisée yNorm 0..1, centré X=0, face +Z)
+    // =========================================================================
+    const BODY3D_BASE_HEX = "#1e293b";
+    const BODY3D_TARGET_HEIGHT = 1.8;
+
+    function glbSmoothStep(e0, e1, x) {
+      const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
     }
 
-    function interpStations(stations, t) {
-      if (t <= stations[0][0]) return stations[0].slice(1);
-      const last = stations[stations.length - 1];
-      if (t >= last[0]) return last.slice(1);
-      for (let i = 0; i < stations.length - 1; i++) {
-        const a = stations[i], b = stations[i + 1];
-        if (t >= a[0] && t <= b[0]) {
-          const f = smoothStep01((t - a[0]) / Math.max(1e-6, b[0] - a[0]));
-          const out = [];
-          for (let k = 1; k < a.length; k++) out.push(a[k] + (b[k] - a[k]) * f);
-          return out;
-        }
-      }
-      return last.slice(1);
+    function glbBand(x, a, b, softness = 0.018) {
+      return glbSmoothStep(a - softness, a + softness, x) * (1 - glbSmoothStep(b - softness, b + softness, x));
     }
 
-    // Référence stylistique conservée : tête lisse, minimaliste, sans visage (hauteur = 0.36 = 1 tête, ratio total 8 têtes = 2.88)
-    function createNeutralHeadGeo(THREE) {
-      const geo = new THREE.SphereGeometry(0.155, 28, 22);
-      const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        // Proportions crâne humain neutre (plus haut que large, mâchoire affinée, arrière crâne arrondi)
-        x *= 0.84;
-        y *= 1.16;
-        z *= 0.98;
-        if (y < 0) {
-          const jawT = Math.min(1, -y / 0.18);
-          x *= 1 - jawT * 0.34;
-          if (z > 0) z += jawT * 0.018;
-          else z *= 1 - jawT * 0.28;
-        }
-        if (y > 0.02 && z < 0) z *= 1.07; // occiput
-        pos.setXYZ(i, x, y, z);
-      }
-      geo.computeVertexNormals();
-      return geo;
-    }
+    // Retourne les poids doux [0..1] des 12 groupes musculaires pour un point normalisé (yNorm ∈ [0,1], ax = |x|/H, zn = z/H)
+    function computeGlbMuscleWeights(yN, ax, zn) {
+      const armSplitX = yN < 0.65 ? 0.080 : (yN < 0.77 ? 0.088 : 0.084);
+      const isArm = glbSmoothStep(armSplitX - 0.010, armSplitX + 0.010, ax);
+      const isTorso = 1 - isArm;
+      const isHandOrArmLow = glbSmoothStep(0.092, 0.104, ax);
+      const isThighX = 1 - isHandOrArmLow;
 
-    // Échantillonneur de surface continu : Cou + Trapèzes + Torse athlétique en V + Bassin/Hanches (1 seul maillage sans couture)
-    function createTorsoSurfaceSampler() {
-      const yMin = -0.09, yMax = 1.14;
-      // Stations [t, rx, rzFront, rzBack, zShift, sqPower]
-      const stations = [
-        [0.00, 0.135, 0.092, 0.105, -0.005, 0.96], // Base périnée (fermeture douce)
-        [0.05, 0.215, 0.122, 0.148, -0.008, 0.93], // Bas bassin / début fessiers
-        [0.12, 0.236, 0.134, 0.164, -0.006, 0.92], // Hanches / galbe fessier
-        [0.22, 0.224, 0.132, 0.138,  0.004, 0.93], // Crête iliaque
-        [0.36, 0.202, 0.128, 0.118,  0.014, 0.92], // Taille athlétique (cambrure lombaire)
-        [0.54, 0.238, 0.145, 0.138,  0.006, 0.89], // Bas cage thoracique / début V-taper
-        [0.70, 0.286, 0.162, 0.156, -0.002, 0.86], // Pectoraux / grand dorsal
-        [0.80, 0.302, 0.148, 0.148, -0.008, 0.87], // Ceinture scapulaire / clavicules
-        [0.87, 0.172, 0.104, 0.112, -0.010, 0.94], // Pente des trapèzes
-        [0.93, 0.084, 0.078, 0.084, -0.006, 0.98], // Cou milieu
-        [1.00, 0.074, 0.074, 0.078,  0.002, 1.00]  // Haut du cou (emboîté sous la tête)
-      ];
+      const backTopWidth = 1 - glbSmoothStep(0.078, 0.092, ax);
+      const isBackTorso = yN > 0.79 ? backTopWidth : isTorso;
+      const isInnerThigh = 1 - glbSmoothStep(0.044, 0.060, ax);
+      const notInnerThigh = glbSmoothStep(0.040, 0.056, ax);
 
-      const pointAt = (t, theta) => {
-        const tc = Math.max(0, Math.min(1, t));
-        const y = yMin + tc * (yMax - yMin);
-        const [rx, rzF, rzB, zShift, sq] = interpStations(stations, tc);
-        const sinT = Math.sin(theta), cosT = Math.cos(theta);
-        // Légère section super-elliptique pour un torse large et plat (pas un cylindre rond)
-        const sx = Math.sign(sinT) * Math.pow(Math.abs(sinT), sq);
-        const cz = Math.sign(cosT) * Math.pow(Math.abs(cosT), sq);
-        let x = sx * rx;
-        let z = cz * (cosT >= 0 ? rzF : rzB) + zShift;
-
-        // Sillon spinal discret dans le dos
-        if (cosT < -0.20 && tc > 0.08 && tc < 0.88) {
-          const spine = Math.exp(-Math.pow(sinT / 0.20, 2)) * (-cosT);
-          z += spine * 0.018;
-        }
-        // Creux sternal / ligne blanche très subtil devant
-        if (cosT > 0.30 && tc > 0.18 && tc < 0.82) {
-          const frontLine = Math.exp(-Math.pow(sinT / 0.15, 2)) * cosT;
-          z -= frontLine * 0.009;
-        }
-        // Fermeture douce sous le bassin
-        if (tc < 0.03) {
-          const cap = Math.sqrt(Math.max(0.004, tc / 0.03));
-          x *= cap; z = zShift + (z - zShift) * cap;
-        }
-        return [x, y, z];
+      return {
+        "Pectoraux":  glbBand(yN, 0.695, 0.812, 0.020) * isTorso * glbSmoothStep(0.002, 0.022, zn),
+        "Abdos":      glbBand(yN, 0.505, 0.688, 0.020) * isTorso * glbSmoothStep(-0.002, 0.018, zn),
+        "Dos":        glbBand(yN, 0.562, 0.860, 0.020) * isBackTorso * (1 - glbSmoothStep(-0.020, 0.002, zn)),
+        "Épaules":    glbBand(yN, 0.742, 0.855, 0.020) * glbSmoothStep(0.078, 0.094, ax),
+        "Biceps":     glbBand(yN, 0.625, 0.742, 0.018) * isArm * glbSmoothStep(-0.024, -0.004, zn),
+        "Triceps":    glbBand(yN, 0.625, 0.742, 0.018) * isArm * (1 - glbSmoothStep(-0.024, -0.004, zn)),
+        "Avant-bras": glbBand(yN, 0.488, 0.625, 0.018) * glbSmoothStep(0.088, 0.104, ax),
+        "Fessiers":   glbBand(yN, 0.452, 0.562, 0.020) * isThighX * (1 - glbSmoothStep(-0.024, -0.004, zn)),
+        "Adducteurs": glbBand(yN, 0.315, 0.468, 0.018) * isInnerThigh * glbBand(zn, -0.026, 0.036, 0.014),
+        "Quadriceps": glbBand(yN, 0.295, 0.495, 0.018) * isThighX * notInnerThigh * glbSmoothStep(-0.016, 0.006, zn),
+        "Ischios":    glbBand(yN, 0.292, 0.452, 0.018) * isThighX * notInnerThigh * (1 - glbSmoothStep(-0.022, -0.002, zn)),
+        "Mollets":    glbBand(yN, 0.100, 0.262, 0.018) * (1 - glbSmoothStep(-0.038, -0.020, zn))
       };
-
-      const sample = (t, theta) => {
-        const p = pointAt(t, theta);
-        const epsT = 0.003, epsA = 0.012;
-        const pt = pointAt(Math.min(1, t + epsT), theta);
-        const pm = pointAt(Math.max(0, t - epsT), theta);
-        const pa = pointAt(t, theta + epsA);
-        const pb = pointAt(t, theta - epsA);
-        // dP/dt x dP/dtheta pointe vers l'extérieur (theta=0:+Z, theta=PI/2:+X => dP/dtheta=(+1,0,0), dP/dt=(0,+1,0) => dP/dt x dP/dtheta = (0,0,-1) donc dP/dtheta x dP/dt = (0,0,+1))
-        const dt = [pt[0] - pm[0], pt[1] - pm[1], pt[2] - pm[2]];
-        const da = [pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]];
-        let nx = da[1] * dt[2] - da[2] * dt[1];
-        let ny = da[2] * dt[0] - da[0] * dt[2];
-        let nz = da[0] * dt[1] - da[1] * dt[0];
-        const len = Math.hypot(nx, ny, nz) || 1;
-        return { pos: p, normal: [nx / len, ny / len, nz / len] };
-      };
-
-      return { sample, pointAt };
     }
 
-    // Échantillonneur de membre profilé continu (Bras ou Jambe sans couture ni articulation en boule)
-    function createLimbSurfaceSampler(THREE, ptsArr, radiusStations, refDirArr, options = {}) {
-      const curve = new THREE.CatmullRomCurve3(ptsArr.map(p => new THREE.Vector3(p[0], p[1], p[2])));
-      const refDir = new THREE.Vector3(refDirArr[0], refDirArr[1], refDirArr[2]).normalize();
-      const tmpT = new THREE.Vector3();
-      const tmpSide = new THREE.Vector3();
-      const tmpFwd = new THREE.Vector3();
-
-      // Convention d'angle cohérente : theta=0 => avant (+Z), theta=+PI/2 => extérieur (side)
-      const frameAt = u => {
-        const uc = Math.max(0, Math.min(1, u));
-        const c = curve.getPointAt(uc);
-        curve.getTangentAt(uc, tmpT).normalize();
-        // Forward = projection de refDir (+Z) orthogonal à la tangente
-        tmpFwd.copy(refDir).addScaledVector(tmpT, -refDir.dot(tmpT));
-        if (tmpFwd.lengthSq() < 1e-4) tmpFwd.set(0, 0, 1);
-        else tmpFwd.normalize();
-        // Outward side = tmpFwd x tangent (pour une tangente vers le bas (0,-1,0) et fwd (0,0,1), fwd x t = (+1,0,0))
-        tmpSide.crossVectors(tmpFwd, tmpT).normalize();
-        return {
-          c: [c.x, c.y, c.z],
-          t: [tmpT.x, tmpT.y, tmpT.z],
-          fwd: [tmpFwd.x, tmpFwd.y, tmpFwd.z],
-          side: [tmpSide.x, tmpSide.y, tmpSide.z]
-        };
-      };
-
-      const pointAt = (u, theta) => {
-        const uc = Math.max(0, Math.min(1, u));
-        const { c, fwd, side } = frameAt(uc);
-        const [rSide, rFwd, fwdBias = 0] = interpStations(radiusStations, uc);
-        const cosT = Math.cos(theta), sinT = Math.sin(theta);
-        const offF = cosT * rFwd + fwdBias;
-        const offS = sinT * rSide;
-        return [
-          c[0] + fwd[0] * offF + side[0] * offS,
-          c[1] + fwd[1] * offF + side[1] * offS,
-          c[2] + fwd[2] * offF + side[2] * offS
-        ];
-      };
-
-      const sample = (u, theta) => {
-        const p = pointAt(u, theta);
-        const epsU = 0.004, epsA = 0.015;
-        const pu = pointAt(Math.min(1, u + epsU), theta);
-        const pm = pointAt(Math.max(0, u - epsU), theta);
-        const pa = pointAt(u, theta + epsA);
-        const pb = pointAt(u, theta - epsA);
-        // u descend (0,-1,0), theta=0 est +Z, theta=+PI/2 est +X => dP/du x dP/dtheta = (0,-1,0) x (1,0,0) = (0,0,+1) vers l'extérieur !
-        const du = [pu[0] - pm[0], pu[1] - pm[1], pu[2] - pm[2]];
-        const da = [pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]];
-        let nx = du[1] * da[2] - du[2] * da[1];
-        let ny = du[2] * da[0] - du[0] * da[2];
-        let nz = du[0] * da[1] - du[1] * da[0];
-        const len = Math.hypot(nx, ny, nz) || 1;
-        return { pos: p, normal: [nx / len, ny / len, nz / len] };
-      };
-
-      return { sample, pointAt };
+    // Identifie le muscle dominant à un point 3D (utilisé par le raycaster au survol et au clic)
+    function classifyGlbMuscleAtWorldPoint(pt, height = BODY3D_TARGET_HEIGHT) {
+      const yN = pt.y / height;
+      const ax = Math.abs(pt.x) / height;
+      const zn = pt.z / height;
+      const weights = computeGlbMuscleWeights(yN, ax, zn);
+      let best = "", bestW = 0.26;
+      for (let i = 0; i < BODY3D_MUSCLES.length; i++) {
+        const m = BODY3D_MUSCLES[i];
+        if (weights[m] > bestW) { bestW = weights[m]; best = m; }
+      }
+      return best;
     }
 
-    // Construit une géométrie fermée continue depuis un échantillonneur (u in [0,1], theta in [0,2PI])
-    function buildContinuousLoftGeo(THREE, sampler, uSegs = 44, radialSegs = 32, flipWinding = false) {
-      const positions = [];
-      const indices = [];
-      for (let i = 0; i <= uSegs; i++) {
-        const u = i / uSegs;
-        for (let j = 0; j <= radialSegs; j++) {
-          const theta = (j / radialSegs) * Math.PI * 2;
-          const p = sampler.pointAt(u, theta);
-          positions.push(p[0], p[1], p[2]);
+    // Prépare le mesh GLB (calcul des normales, Box3 1,8 u, centrage X/Z, pieds sur y = 0, précalcul des poids sommets)
+    function prepareGlbMannequin(THREE, gltf) {
+      const modelRoot = gltf.scene;
+
+      // 1. Supprimer toutes les lumières embarquées (KHR_lights_punctual / child.isLight)
+      const lightsToRemove = [];
+      let mainMesh = null;
+      modelRoot.traverse(child => {
+        if (child.isLight) {
+          lightsToRemove.push(child);
+          return;
         }
-      }
-      const stride = radialSegs + 1;
-      for (let i = 0; i < uSegs; i++) {
-        for (let j = 0; j < radialSegs; j++) {
-          const a = i * stride + j;
-          const b = (i + 1) * stride + j;
-          const c = (i + 1) * stride + (j + 1);
-          const d = i * stride + (j + 1);
-          if (flipWinding) indices.push(a, b, d, b, c, d);
-          else indices.push(a, d, b, b, d, c);
+        if (child.isMesh && (!mainMesh || child.name === "geometry_0")) {
+          mainMesh = child;
         }
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      geo.setIndex(indices);
-      geo.computeVertexNormals();
-      return geo;
-    }
+      });
+      lightsToRemove.forEach(l => l.parent?.remove(l));
+      if (!mainMesh) throw new Error("Mesh 'geometry_0' introuvable dans mannequin_anatomique.glb");
 
-    function mirrorGeoX(THREE, srcGeo) {
-      const srcPos = srcGeo.attributes.position.array;
-      const pos = new Float32Array(srcPos.length);
-      for (let i = 0; i < srcPos.length; i += 3) {
-        pos[i] = -srcPos[i];
-        pos[i + 1] = srcPos[i + 1];
-        pos[i + 2] = srcPos[i + 2];
-      }
-      const srcIdx = srcGeo.index ? srcGeo.index.array || srcGeo.index : [];
-      const idx = new Array(srcIdx.length);
-      for (let i = 0; i < srcIdx.length; i += 3) {
-        idx[i] = srcIdx[i];
-        idx[i + 1] = srcIdx[i + 2];
-        idx[i + 2] = srcIdx[i + 1];
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      geo.setIndex(idx);
-      geo.computeVertexNormals();
-      return geo;
-    }
+      // 2. Matériau studio sombre mat avec vertexColors (teinte de base #1e293b appliquée aux sommets)
+      const oldMats = Array.isArray(mainMesh.material) ? mainMesh.material : [mainMesh.material];
+      oldMats.forEach(m => {
+        if (!m) return;
+        ["map","normalMap","roughnessMap","metalnessMap","aoMap","emissiveMap"].forEach(k => m[k]?.dispose?.());
+        m.dispose?.();
+      });
+      mainMesh.geometry.computeVertexNormals();
+      // Note Three.js : material.color multiplie vertexColors ; la teinte de base gris anthracite #1e293b
+      // est injectée directement sur les sommets neutres pour préserver les teintes sobres des 12 muscles.
+      mainMesh.material = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.75,
+        metalness: 0.1,
+        vertexColors: true
+      });
 
-    // Zone musculaire affleurante : épouse exactement le galbe du corps, sans coussin flottant ni bord abrupt
-    function createSurfaceMusclePatchGeo(THREE, sampler, opts) {
-      const {
-        uMin, uMax, tMin, tMax,
-        lift = 0.011,
-        edgeSink = -0.0025,
-        uSegs = 22, vSegs = 18,
-        flipWinding = false,
-        mirrorX = false,
-        warpFn = null,
-        detailFn = null
-      } = opts;
+      // 3. Normalisation Box3 : hauteur = 1,8 unités, centré en X/Z, bas des pieds posé exactement sur y = 0
+      modelRoot.updateMatrixWorld(true);
+      const rawBox = new THREE.Box3().setFromObject(modelRoot);
+      const rawSize = new THREE.Vector3();
+      rawBox.getSize(rawSize);
+      const scaleFactor = BODY3D_TARGET_HEIGHT / Math.max(rawSize.y, 1e-4);
+      modelRoot.scale.multiplyScalar(scaleFactor);
 
-      const positions = [];
-      const indices = [];
-      const uMid = (uMin + uMax) * 0.5, uHalf = (uMax - uMin) * 0.5;
-      const tMid = (tMin + tMax) * 0.5, tHalf = (tMax - tMin) * 0.5;
+      modelRoot.updateMatrixWorld(true);
+      const scaledBox = new THREE.Box3().setFromObject(modelRoot);
+      const center = new THREE.Vector3();
+      scaledBox.getCenter(center);
+      modelRoot.position.x -= center.x;
+      modelRoot.position.z -= center.z;
+      modelRoot.position.y -= scaledBox.min.y;
+      modelRoot.updateMatrixWorld(true);
 
-      for (let i = 0; i <= uSegs; i++) {
-        const su = (i / uSegs) * 2 - 1; // [-1, 1]
-        for (let j = 0; j <= vSegs; j++) {
-          const sv = (j / vSegs) * 2 - 1; // [-1, 1]
-          // Projection douce carré -> ellipse organique (élimine les coins carrés tout en gardant un maillage propre)
-          const eu = su * Math.sqrt(Math.max(0.0, 1 - 0.5 * sv * sv));
-          const ev = sv * Math.sqrt(Math.max(0.0, 1 - 0.5 * su * su));
-          let u = uMid + eu * uHalf;
-          let theta = tMid + ev * tHalf;
-          if (warpFn) {
-            const w = warpFn(u, theta, eu, ev);
-            u = w[0]; theta = w[1];
-          }
-          const r = Math.min(1, Math.hypot(eu, ev));
-          // Profil affleurant : bords légèrement rentrés dans le corps -> zéro espace vide, dôme très subtil au centre
-          const dome = Math.pow(Math.max(0, 1 - r * r), 0.72);
-          const extra = detailFn ? detailFn(eu, ev, dome) : 0;
-          const offset = edgeSink + (lift - edgeSink) * dome + extra * dome;
+      // 4. Précalcul des poids par sommet en coordonnées monde normalisées (y ∈ [0, 1.8])
+      const posAttr = mainMesh.geometry.attributes.position;
+      const vCount = posAttr.count;
+      const colorArray = new Float32Array(vCount * 3);
+      mainMesh.geometry.setAttribute("color", new THREE.BufferAttribute(colorArray, 3));
 
-          const { pos, normal } = sampler.sample(u, theta);
-          let px = pos[0] + normal[0] * offset;
-          const py = pos[1] + normal[1] * offset;
-          const pz = pos[2] + normal[2] * offset;
-          if (mirrorX) px = -px;
-          positions.push(px, py, pz);
+      const worldPt = new THREE.Vector3();
+      const vertexBindings = new Array(vCount);
+      for (let i = 0; i < vCount; i++) {
+        worldPt.set(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i)).applyMatrix4(mainMesh.matrixWorld);
+        const yN = worldPt.y / BODY3D_TARGET_HEIGHT;
+        const ax = Math.abs(worldPt.x) / BODY3D_TARGET_HEIGHT;
+        const zn = worldPt.z / BODY3D_TARGET_HEIGHT;
+        const weights = computeGlbMuscleWeights(yN, ax, zn);
+        const pairs = [];
+        for (let mIdx = 0; mIdx < BODY3D_MUSCLES.length; mIdx++) {
+          const w = weights[BODY3D_MUSCLES[mIdx]];
+          if (w > 0.015) pairs.push(mIdx, w);
         }
+        vertexBindings[i] = pairs;
       }
 
-      const stride = vSegs + 1;
-      const invert = flipWinding !== mirrorX;
-      for (let i = 0; i < uSegs; i++) {
-        for (let j = 0; j < vSegs; j++) {
-          const a = i * stride + j;
-          const b = (i + 1) * stride + j;
-          const c = (i + 1) * stride + (j + 1);
-          const d = i * stride + (j + 1);
-          if (invert) indices.push(a, b, d, b, c, d);
-          else indices.push(a, d, b, b, d, c);
-        }
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      geo.setIndex(indices);
-      geo.computeVertexNormals();
-      return geo;
-    }
-
-    function mirrorGeoX(THREE, srcGeo) {
-      const srcPos = srcGeo.attributes.position.array;
-      const pos = new Float32Array(srcPos.length);
-      for (let i = 0; i < srcPos.length; i += 3) {
-        pos[i] = -srcPos[i];
-        pos[i + 1] = srcPos[i + 1];
-        pos[i + 2] = srcPos[i + 2];
-      }
-      const srcIdx = srcGeo.index ? srcGeo.index.array || srcGeo.index : [];
-      const idx = new Array(srcIdx.length);
-      for (let i = 0; i < srcIdx.length; i += 3) {
-        idx[i] = srcIdx[i];
-        idx[i + 1] = srcIdx[i + 2];
-        idx[i + 2] = srcIdx[i + 1];
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      geo.setIndex(idx);
-      geo.computeVertexNormals();
-      return geo;
-    }
-
-    function createSculptedFootGeo(THREE, side) {
-      // Pied minimaliste lisse, profilé dans le prolongement de la cheville (sol à y = -1.44)
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(side * 0.174, -1.395, -0.058),
-        new THREE.Vector3(side * 0.176, -1.402,  0.032),
-        new THREE.Vector3(side * 0.179, -1.414,  0.135),
-        new THREE.Vector3(side * 0.181, -1.425,  0.198)
-      ]);
-      const segs = 18, rad = 16;
-      const positions = [], indices = [];
-      const radii = [
-        [0.00, 0.032, 0.030],
-        [0.14, 0.046, 0.044],
-        [0.52, 0.052, 0.038],
-        [0.82, 0.054, 0.025],
-        [0.95, 0.042, 0.016],
-        [1.00, 0.006, 0.004]
-      ];
-      for (let i = 0; i <= segs; i++) {
-        const u = i / segs;
-        const c = curve.getPointAt(u);
-        const [rx, ry] = interpStations(radii, u);
-        for (let j = 0; j <= rad; j++) {
-          const theta = (j / rad) * Math.PI * 2;
-          const x = c.x + Math.cos(theta) * rx;
-          let y = c.y + Math.sin(theta) * ry;
-          if (y < -1.438) y = -1.438; // Semelle plate posée au sol
-          positions.push(x, y, c.z);
-        }
-      }
-      const stride = rad + 1;
-      for (let i = 0; i < segs; i++) {
-        for (let j = 0; j < rad; j++) {
-          const a = i * stride + j, b = (i + 1) * stride + j;
-          const c = (i + 1) * stride + (j + 1), d = i * stride + (j + 1);
-          indices.push(a, d, b, b, d, c);
-        }
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      geo.setIndex(indices);
-      geo.computeVertexNormals();
-      return geo;
-    }
-
-    function mirrorGeoX(THREE, srcGeo) {
-      const srcPos = srcGeo.attributes.position.array;
-      const pos = new Float32Array(srcPos.length);
-      for (let i = 0; i < srcPos.length; i += 3) {
-        pos[i] = -srcPos[i];
-        pos[i + 1] = srcPos[i + 1];
-        pos[i + 2] = srcPos[i + 2];
-      }
-      const srcIdx = srcGeo.index ? srcGeo.index.array || srcGeo.index : [];
-      const idx = new Array(srcIdx.length);
-      for (let i = 0; i < srcIdx.length; i += 3) {
-        idx[i] = srcIdx[i];
-        idx[i + 1] = srcIdx[i + 2];
-        idx[i + 2] = srcIdx[i + 1];
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      geo.setIndex(idx);
-      geo.computeVertexNormals();
-      return geo;
-    }
-
-    function buildAthleticMannequin(THREE) {
+      // 5. Groupe racine + disque studio discret calé exactement sous les pieds (y = 0)
       const root = new THREE.Group();
-      // Matériau de base : gris anthracite mat sobre (aligné sur la référence lisse de la tête)
-      const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75, metalness: 0.1 });
+      root.add(modelRoot);
 
-      // 1. TÊTE NEUTRE (conservée exactement telle quelle — hauteur 0.36 = 1 tête, sommet à +1.44)
-      const head = new THREE.Mesh(createNeutralHeadGeo(THREE), baseMat);
-      head.position.set(0, 1.26, 0.012);
-      root.add(head);
-
-      // 2. TORSE CONTINU EN V + COU + BASSIN (ratio 8 têtes, zéro séparation)
-      const torsoSampler = createTorsoSurfaceSampler();
-      root.add(new THREE.Mesh(buildContinuousLoftGeo(THREE, torsoSampler, 54, 48, false), baseMat));
-
-      // 3. BRAS COMPLETS CONTINUS (épaule imbriquée -> biceps/triceps -> coude -> avant-bras -> poignet -> main)
-      const makeArmPts = s => [
-        [s * 0.225,  0.885, -0.010], // Ancré dans la ceinture scapulaire (zéro espace vide)
-        [s * 0.345,  0.865, -0.012], // Arrondi deltoïde
-        [s * 0.398,  0.640, -0.016], // Milieu bras
-        [s * 0.436,  0.315, -0.018], // Coude (3.1 H)
-        [s * 0.472,  0.115,  0.014], // Avant-bras
-        [s * 0.496, -0.045,  0.040], // Poignet (4.1 H)
-        [s * 0.502, -0.155,  0.048], // Paume lisse
-        [s * 0.492, -0.255,  0.044]  // Bout des doigts (4.7 H)
-      ];
-      const armRadii = [
-        [0.00, 0.104, 0.108,  0.000],
-        [0.09, 0.102, 0.106,  0.002],
-        [0.24, 0.073, 0.080,  0.002],
-        [0.44, 0.056, 0.058,  0.000],
-        [0.56, 0.062, 0.059,  0.002],
-        [0.76, 0.039, 0.035,  0.000],
-        [0.83, 0.032, 0.042,  0.004],
-        [0.92, 0.025, 0.050,  0.006],
-        [0.98, 0.016, 0.034,  0.003],
-        [1.00, 0.003, 0.005,  0.000]
-      ];
-      const rightArmSampler = createLimbSurfaceSampler(THREE, makeArmPts(1), armRadii, [0, 0, 1]);
-      const rightArmGeo = buildContinuousLoftGeo(THREE, rightArmSampler, 46, 28, true);
-      root.add(new THREE.Mesh(rightArmGeo, baseMat));
-      root.add(new THREE.Mesh(mirrorGeoX(THREE, rightArmGeo), baseMat));
-
-      // 4. JAMBES COMPLÈTES CONTINUES (hanche imbriquée -> cuisse -> genou -> mollet -> cheville -> pied)
-      const makeLegPts = s => [
-        [s * 0.128,  0.115, -0.012], // Ancré dans le bassin (zéro espace vide aux hanches)
-        [s * 0.146, -0.035, -0.010], // Haut cuisse / fessier
-        [s * 0.162, -0.360,  0.006], // Milieu cuisse
-        [s * 0.166, -0.720,  0.012], // Genou continu (6.0 H)
-        [s * 0.172, -0.955, -0.018], // Galbe mollet (6.6 H)
-        [s * 0.172, -1.300, -0.030], // Cheville (7.6 H)
-        [s * 0.174, -1.395, -0.026], // Talon
-        [s * 0.174, -1.436, -0.020]  // Sol (8.0 H = -1.44)
-      ];
-      const legRadii = [
-        [0.00, 0.118, 0.128, -0.006],
-        [0.10, 0.126, 0.138, -0.004],
-        [0.26, 0.114, 0.122,  0.006],
-        [0.42, 0.092, 0.098,  0.005],
-        [0.52, 0.072, 0.076,  0.006], // Genou fluide (sans boule)
-        [0.65, 0.078, 0.086, -0.009], // Mollet profilé vers l'arrière
-        [0.78, 0.056, 0.062, -0.004],
-        [0.89, 0.043, 0.049,  0.000],
-        [0.96, 0.046, 0.054,  0.000],
-        [1.00, 0.005, 0.005,  0.000]
-      ];
-      const rightLegSampler = createLimbSurfaceSampler(THREE, makeLegPts(1), legRadii, [0, 0, 1]);
-      const rightLegGeo = buildContinuousLoftGeo(THREE, rightLegSampler, 48, 30, true);
-      root.add(new THREE.Mesh(rightLegGeo, baseMat));
-      root.add(new THREE.Mesh(mirrorGeoX(THREE, rightLegGeo), baseMat));
-
-      // Pieds minimalistes continus (posés à y = -1.44)
-      [1, -1].forEach(s => root.add(new THREE.Mesh(createSculptedFootGeo(THREE, s), baseMat)));
-
-      // 5. Socle studio discret et sobre sous les pieds (y = -1.445)
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.62, 0.007, 12, 72),
-        new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.34 })
+        new THREE.TorusGeometry(0.42, 0.0055, 12, 72),
+        new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.36 })
       );
       ring.rotation.x = Math.PI / 2;
-      ring.position.y = -1.442;
+      ring.position.y = 0.001;
       root.add(ring);
+
       const disc = new THREE.Mesh(
-        new THREE.CircleGeometry(0.61, 48),
-        new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.42 })
+        new THREE.CircleGeometry(0.415, 48),
+        new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.48 })
       );
       disc.rotation.x = -Math.PI / 2;
-      disc.position.y = -1.446;
+      disc.position.y = -0.001;
       root.add(disc);
 
-      // 6. LES 12 ZONES MUSCULAIRES AFFLEURANTES (épousent exactement la silhouette continue, sans coussins flottants)
-      const muscleMaterials = {};
-      const muscleMeshes = [];
-      const getMat = name => {
-        if (!muscleMaterials[name]) {
-          muscleMaterials[name] = new THREE.MeshStandardMaterial({
-            color: 0x2a3649,
-            roughness: 0.62,
-            metalness: 0.12,
-            emissive: new THREE.Color(0x000000),
-            emissiveIntensity: 0
-          });
-        }
-        return muscleMaterials[name];
-      };
-
-      const addTorsoPatch = (name, opts, sym = true) => {
-        const mat = getMat(name);
-        const m1 = new THREE.Mesh(createSurfaceMusclePatchGeo(THREE, torsoSampler, { ...opts, flipWinding: false, mirrorX: false }), mat);
-        m1.userData.muscle = name;
-        root.add(m1);
-        muscleMeshes.push(m1);
-        if (sym) {
-          const m2 = new THREE.Mesh(createSurfaceMusclePatchGeo(THREE, torsoSampler, { ...opts, flipWinding: false, mirrorX: true }), mat);
-          m2.userData.muscle = name;
-          root.add(m2);
-          muscleMeshes.push(m2);
-        }
-      };
-
-      const addLimbPatch = (name, limbSampler, opts) => {
-        const mat = getMat(name);
-        const m1 = new THREE.Mesh(createSurfaceMusclePatchGeo(THREE, limbSampler, { ...opts, flipWinding: true, mirrorX: false }), mat);
-        m1.userData.muscle = name;
-        root.add(m1);
-        muscleMeshes.push(m1);
-        const m2 = new THREE.Mesh(createSurfaceMusclePatchGeo(THREE, limbSampler, { ...opts, flipWinding: true, mirrorX: true }), mat);
-        m2.userData.muscle = name;
-        root.add(m2);
-        muscleMeshes.push(m2);
-      };
-
-      // --- 1. PECTORAUX (plaques pectorales affleurantes en éventail, sternum -> épaule) ---
-      addTorsoPatch("Pectoraux", {
-        uMin: 0.59, uMax: 0.80, tMin: 0.05, tMax: 1.06,
-        lift: 0.013, uSegs: 22, vSegs: 20,
-        warpFn: (u, th, eu, ev) => [u + ev * 0.018, th],
-        detailFn: (eu, ev) => -0.002 * Math.exp(-Math.pow((eu - 0.35) / 0.22, 2))
-      });
-
-      // --- 2. ABDOS (grand droit affleurant avec légers reliefs horizontaux + obliques latéraux) ---
-      addTorsoPatch("Abdos", {
-        uMin: 0.16, uMax: 0.57, tMin: 0.04, tMax: 0.44,
-        lift: 0.011, uSegs: 26, vSegs: 14,
-        detailFn: (eu) => {
-          if (eu < -0.50) return 0; // Bas ventre lisse
-          return 0.0022 * Math.cos((eu + 0.5) * Math.PI * 3.1);
-        }
-      });
-      addTorsoPatch("Abdos", {
-        uMin: 0.20, uMax: 0.55, tMin: 0.52, tMax: 1.32,
-        lift: 0.009, uSegs: 18, vSegs: 14
-      });
-
-      // --- 3. DOS (trapèzes sup/moy + grands dorsaux en V + lombaires affleurants) ---
-      addTorsoPatch("Dos", {
-        uMin: 0.64, uMax: 0.90, tMin: Math.PI - 0.95, tMax: Math.PI - 0.04,
-        lift: 0.012, uSegs: 22, vSegs: 18,
-        warpFn: (u, th, eu, ev) => [u, th - (eu > 0 ? eu * 0.32 * (1 - Math.abs(ev)) : 0)]
-      });
-      addTorsoPatch("Dos", {
-        uMin: 0.34, uMax: 0.72, tMin: Math.PI - 1.48, tMax: Math.PI - 0.18,
-        lift: 0.013, uSegs: 24, vSegs: 18,
-        warpFn: (u, th, eu) => [u, th + eu * 0.16]
-      });
-      addTorsoPatch("Dos", {
-        uMin: 0.15, uMax: 0.40, tMin: Math.PI - 0.58, tMax: Math.PI - 0.06,
-        lift: 0.010, uSegs: 16, vSegs: 12
-      });
-
-      // --- 4. FESSIERS (galbe fessier affleurant sur le bas du bassin + haut de hanche) ---
-      addTorsoPatch("Fessiers", {
-        uMin: 0.02, uMax: 0.21, tMin: Math.PI - 1.25, tMax: Math.PI - 0.06,
-        lift: 0.014, uSegs: 20, vSegs: 18
-      });
-      addLimbPatch("Fessiers", rightLegSampler, {
-        uMin: 0.02, uMax: 0.16, tMin: Math.PI - 0.95, tMax: Math.PI + 0.65,
-        lift: 0.011, uSegs: 14, vSegs: 16
-      });
-
-      // --- 5. ÉPAULES (calotte deltoïde fluide épousant la jonction épaule-bras) ---
-      addLimbPatch("Épaules", rightArmSampler, {
-        uMin: 0.03, uMax: 0.23, tMin: -0.95, tMax: Math.PI + 0.85,
-        lift: 0.013, uSegs: 20, vSegs: 24,
-        warpFn: (u, th, eu, ev) => [u + (1 - Math.abs(ev)) * 0.025, th]
-      });
-
-      // --- 6. BICEPS (galbe antérieur du bras, affleurant) ---
-      addLimbPatch("Biceps", rightArmSampler, {
-        uMin: 0.23, uMax: 0.42, tMin: -0.92, tMax: 1.12,
-        lift: 0.011, uSegs: 18, vSegs: 16
-      });
-
-      // --- 7. TRICEPS (galbe postérieur du bras en fer à cheval, affleurant) ---
-      addLimbPatch("Triceps", rightArmSampler, {
-        uMin: 0.22, uMax: 0.42, tMin: Math.PI - 1.12, tMax: Math.PI + 1.02,
-        lift: 0.011, uSegs: 18, vSegs: 16
-      });
-
-      // --- 8. AVANT-BRAS (manchon affleurant sur le haut et milieu d'avant-bras) ---
-      addLimbPatch("Avant-bras", rightArmSampler, {
-        uMin: 0.46, uMax: 0.77, tMin: -Math.PI * 0.88, tMax: Math.PI * 0.88,
-        lift: 0.008, uSegs: 20, vSegs: 22
-      });
-
-      // --- 9. QUADRICEPS (galbe antérieur & externe de la cuisse jusqu'au-dessus du genou) ---
-      addLimbPatch("Quadriceps", rightLegSampler, {
-        uMin: 0.11, uMax: 0.45, tMin: -0.76, tMax: 1.46,
-        lift: 0.013, uSegs: 24, vSegs: 20,
-        detailFn: (eu, ev) => 0.002 * Math.sin((ev + 1) * Math.PI)
-      });
-
-      // --- 10. ADDUCTEURS (face interne de la cuisse, affleurant) ---
-      addLimbPatch("Adducteurs", rightLegSampler, {
-        uMin: 0.10, uMax: 0.41, tMin: -Math.PI * 0.80, tMax: -0.34,
-        lift: 0.010, uSegs: 18, vSegs: 14
-      });
-
-      // --- 11. ISCHIOS (face postérieure de la cuisse, sous le fessier -> au-dessus du genou) ---
-      addLimbPatch("Ischios", rightLegSampler, {
-        uMin: 0.15, uMax: 0.45, tMin: Math.PI - 0.95, tMax: Math.PI + 0.92,
-        lift: 0.011, uSegs: 22, vSegs: 18
-      });
-
-      // --- 12. MOLLETS (galbe postérieur du mollet + soléaire affleurant) ---
-      addLimbPatch("Mollets", rightLegSampler, {
-        uMin: 0.54, uMax: 0.80, tMin: Math.PI - 1.15, tMax: Math.PI + 1.15,
-        lift: 0.011, uSegs: 20, vSegs: 18
-      });
-
-      return { root, muscleMaterials, muscleMeshes };
+      return { root, mainMesh, vertexBindings };
     }
 
     function updateBody3DInspector(dataset) {
@@ -3296,30 +2859,71 @@
     }
 
     function applyBody3DColors(dataset, hoveredMuscle = "") {
-      if (!body3dCtrl || !window.THREE) return;
+      if (!body3dCtrl || !window.THREE || !body3dCtrl.mainMesh || !body3dCtrl.vertexBindings) return;
+      const THREE = window.THREE;
       const sel = appState.body3dSelectedMuscle;
-      BODY3D_MUSCLES.forEach(m => {
-        const mat = body3dCtrl.muscleMaterials[m];
+      const baseCol = new THREE.Color(BODY3D_BASE_HEX).convertSRGBToLinear();
+      const highlightTint = new THREE.Color("#f8fafc").convertSRGBToLinear();
+
+      // Couleurs linéaires précalculées par groupe musculaire (avec surbrillance sélection / survol)
+      const muscleCols = BODY3D_MUSCLES.map(m => {
         const info = dataset.data[m];
-        if (!mat || !info) return;
-        const isNeutral = info.colorHex === "#1e293b" || info.colorHex === "#2a3649";
-        mat.color.set(info.colorHex);
+        const hex = info ? info.colorHex : BODY3D_BASE_HEX;
+        const c = new THREE.Color(hex).convertSRGBToLinear();
+        const isNeutral = hex === "#1e293b" || hex === "#2a3649";
         if (m === sel) {
-          mat.emissive.set(info.colorHex);
-          mat.emissiveIntensity = isNeutral ? 0.16 : 0.36;
+          c.lerp(highlightTint, isNeutral ? 0.18 : 0.24);
+          c.multiplyScalar(isNeutral ? 1.35 : 1.28);
         } else if (m === hoveredMuscle) {
-          mat.emissive.set(info.colorHex);
-          mat.emissiveIntensity = isNeutral ? 0.10 : 0.24;
-        } else {
-          mat.emissive.set(info.colorHex);
-          mat.emissiveIntensity = isNeutral ? 0.0 : 0.11;
+          c.lerp(highlightTint, isNeutral ? 0.10 : 0.14);
+          c.multiplyScalar(1.14);
+        } else if (sel && !isNeutral) {
+          // Atténue légèrement les autres groupes pour faire ressortir le muscle sélectionné
+          c.lerp(baseCol, 0.14);
         }
+        return c;
       });
+
+      const colorAttr = body3dCtrl.mainMesh.geometry.attributes.color;
+      const arr = colorAttr.array;
+      const bindings = body3dCtrl.vertexBindings;
+      const br = baseCol.r, bg = baseCol.g, bb = baseCol.b;
+
+      for (let i = 0; i < bindings.length; i++) {
+        const pairs = bindings[i];
+        const idx3 = i * 3;
+        if (!pairs.length) {
+          arr[idx3] = br; arr[idx3 + 1] = bg; arr[idx3 + 2] = bb;
+          continue;
+        }
+        let wSum = 0, r = 0, g = 0, b = 0;
+        for (let k = 0; k < pairs.length; k += 2) {
+          const mc = muscleCols[pairs[k]];
+          const w = pairs[k + 1];
+          r += mc.r * w;
+          g += mc.g * w;
+          b += mc.b * w;
+          wSum += w;
+        }
+        if (wSum > 1) {
+          const inv = 1 / wSum;
+          arr[idx3] = r * inv;
+          arr[idx3 + 1] = g * inv;
+          arr[idx3 + 2] = b * inv;
+        } else {
+          const rem = 1 - wSum;
+          arr[idx3] = r + br * rem;
+          arr[idx3 + 1] = g + bg * rem;
+          arr[idx3 + 2] = b + bb * rem;
+        }
+      }
+      colorAttr.needsUpdate = true;
     }
 
     const BODY3D_MUSCLE_FOCUS_Y = {
-      Pectoraux: 0.74, Dos: 0.68, Épaules: 0.86, Biceps: 0.56, Triceps: 0.56, "Avant-bras": 0.14,
-      Abdos: 0.42, Fessiers: -0.02, Quadriceps: -0.36, Adducteurs: -0.32, Ischios: -0.36, Mollets: -0.96
+      Épaules: 1.44, Pectoraux: 1.35, Dos: 1.28, Biceps: 1.22, Triceps: 1.22,
+      Abdos: 1.07, "Avant-bras": 1.00, Fessiers: 0.91, Quadriceps: 0.72,
+      Adducteurs: 0.72, Ischios: 0.68, Mollets: 0.34
     };
 
     function selectBody3DMuscle(mName, autoRotate = true) {
@@ -3328,7 +2932,7 @@
       if (body3dCtrl) {
         if (autoRotate) {
           body3dCtrl.targetYaw = BODY3D_BACK_MUSCLES.has(mName) ? Math.PI : 0;
-          if (body3dCtrl.targetZoom < 3.8 && BODY3D_MUSCLE_FOCUS_Y[mName] !== undefined) {
+          if (body3dCtrl.targetZoom < 2.55 && BODY3D_MUSCLE_FOCUS_Y[mName] !== undefined) {
             body3dCtrl.targetPanY = BODY3D_MUSCLE_FOCUS_Y[mName];
           }
         }
@@ -3339,11 +2943,11 @@
 
     function setBody3DCameraView(preset) {
       if (!body3dCtrl) return;
-      if (preset === "front") { body3dCtrl.targetYaw = 0; body3dCtrl.targetPitch = 0.05; body3dCtrl.targetPanY = 0; }
-      else if (preset === "back") { body3dCtrl.targetYaw = Math.PI; body3dCtrl.targetPitch = 0.05; body3dCtrl.targetPanY = 0; }
-      else if (preset === "upper") { body3dCtrl.targetPanY = 0.60; body3dCtrl.targetZoom = 2.60; body3dCtrl.targetPitch = 0.05; }
-      else if (preset === "lower") { body3dCtrl.targetPanY = -0.58; body3dCtrl.targetZoom = 2.80; body3dCtrl.targetPitch = 0.04; }
-      else { body3dCtrl.targetYaw = 0.24; body3dCtrl.targetPitch = 0.05; body3dCtrl.targetPanY = 0; body3dCtrl.targetZoom = 4.25; }
+      if (preset === "front") { body3dCtrl.targetYaw = 0; body3dCtrl.targetPitch = 0.05; body3dCtrl.targetPanY = 0.92; }
+      else if (preset === "back") { body3dCtrl.targetYaw = Math.PI; body3dCtrl.targetPitch = 0.05; body3dCtrl.targetPanY = 0.92; }
+      else if (preset === "upper") { body3dCtrl.targetPanY = 1.32; body3dCtrl.targetZoom = 1.72; body3dCtrl.targetPitch = 0.05; }
+      else if (preset === "lower") { body3dCtrl.targetPanY = 0.50; body3dCtrl.targetZoom = 1.82; body3dCtrl.targetPitch = 0.04; }
+      else { body3dCtrl.targetYaw = 0.24; body3dCtrl.targetPitch = 0.05; body3dCtrl.targetPanY = 0.92; body3dCtrl.targetZoom = 2.95; }
     }
 
     async function mountBody3D(dataset) {
@@ -3357,7 +2961,7 @@
       try {
         THREE = await ensureThreeLoaded();
       } catch (err) {
-        if (loadingEl) loadingEl.innerHTML = `<div style="color:#fda4af;font-weight:700;">⚠️ Impossible de charger Three.js</div><div style="font-size:12px;">Vérifie ta connexion Internet puis actualise.</div>`;
+        if (loadingEl) loadingEl.innerHTML = `<div style="color:#fda4af;font-weight:700;">⚠️ Impossible de charger Three.js / GLTFLoader</div><div style="font-size:12px;">Vérifie ta connexion Internet puis actualise.</div>`;
         return;
       }
       if (!document.getElementById("body3dStage")) return;
@@ -3365,7 +2969,7 @@
       const w = Math.max(stage.clientWidth, 300);
       const h = Math.max(stage.clientHeight, 360);
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 40);
+      const camera = new THREE.PerspectiveCamera(36, w / h, 0.05, 40);
 
       let renderer;
       try {
@@ -3378,47 +2982,71 @@
       renderer.setSize(w, h);
       renderer.outputEncoding = THREE.sRGBEncoding;
       stage.appendChild(renderer.domElement);
-      if (loadingEl) loadingEl.remove();
 
       // Éclairage studio 3 points sobre + rim light blanche/bleutée sur les contours
-      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0b1222, 0.56));
-      const keyLight = new THREE.DirectionalLight(0xf8fafc, 1.15);
-      keyLight.position.set(3.0, 4.2, 4.4);
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x0b1222, 0.62));
+      const keyLight = new THREE.DirectionalLight(0xf8fafc, 1.25);
+      keyLight.position.set(2.6, 3.8, 3.8);
       scene.add(keyLight);
-      const fillLight = new THREE.DirectionalLight(0x94a3b8, 0.44);
-      fillLight.position.set(-3.4, 1.2, 3.2);
+      const fillLight = new THREE.DirectionalLight(0x94a3b8, 0.48);
+      fillLight.position.set(-3.0, 1.8, 2.8);
       scene.add(fillLight);
-      const rimLight = new THREE.DirectionalLight(0xcbe6ff, 0.98);
-      rimLight.position.set(-2.2, 2.8, -4.6);
+      const rimLight = new THREE.DirectionalLight(0xcbe6ff, 1.05);
+      rimLight.position.set(-1.8, 2.6, -4.0);
       scene.add(rimLight);
-      const backContour = new THREE.DirectionalLight(0xe2e8f0, 0.42);
-      backContour.position.set(2.4, 2.0, -4.4);
+      const backContour = new THREE.DirectionalLight(0xe2e8f0, 0.45);
+      backContour.position.set(2.2, 2.0, -3.6);
       scene.add(backContour);
 
-      const { root, muscleMaterials, muscleMeshes } = buildAthleticMannequin(THREE);
-      scene.add(root);
-
       const ctrl = {
-        scene, camera, renderer, root, muscleMaterials, muscleMeshes, dataset,
+        scene, camera, renderer, root: null, mainMesh: null, vertexBindings: null, dataset,
         yaw: 0.24, targetYaw: 0.24,
         pitch: 0.05, targetPitch: 0.05,
-        panY: 0, targetPanY: 0,
-        zoom: 4.25, targetZoom: 4.25,
+        panY: 0.92, targetPanY: 0.92,
+        zoom: 2.95, targetZoom: 2.95,
         dragBtn: -1, moved: false, lastX: 0, lastY: 0, hovered: "", rafId: 0
       };
       body3dCtrl = ctrl;
-      applyBody3DColors(dataset);
+
+      // Chargement asynchrone de mannequin_anatomique.glb via GLTFLoader
+      const loader = new THREE.GLTFLoader();
+      loader.load(
+        "./mannequin_anatomique.glb",
+        gltf => {
+          if (body3dCtrl !== ctrl) {
+            gltf.scene?.traverse?.(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+            return;
+          }
+          try {
+            const { root, mainMesh, vertexBindings } = prepareGlbMannequin(THREE, gltf);
+            ctrl.root = root;
+            ctrl.mainMesh = mainMesh;
+            ctrl.vertexBindings = vertexBindings;
+            scene.add(root);
+            applyBody3DColors(ctrl.dataset);
+            if (loadingEl) loadingEl.remove();
+          } catch (err) {
+            if (loadingEl) loadingEl.innerHTML = `<div style="color:#fda4af;font-weight:700;">⚠️ Erreur préparation du mannequin 3D</div><div style="font-size:12px;">${esc(err.message)}</div>`;
+          }
+        },
+        undefined,
+        err => {
+          if (body3dCtrl !== ctrl) return;
+          if (loadingEl) loadingEl.innerHTML = `<div style="color:#fda4af;font-weight:700;">⚠️ Impossible de charger mannequin_anatomique.glb</div><div style="font-size:12px;">Vérifie que le fichier est bien présent à la racine du projet.</div>`;
+        }
+      );
 
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
 
       const hitMuscle = e => {
+        if (!ctrl.mainMesh) return "";
         const rect = renderer.domElement.getBoundingClientRect();
         pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
-        const hits = raycaster.intersectObjects(muscleMeshes, false);
-        return hits.length ? (hits[0].object.userData.muscle || "") : "";
+        const hits = raycaster.intersectObject(ctrl.mainMesh, false);
+        return hits.length ? classifyGlbMuscleAtWorldPoint(hits[0].point) : "";
       };
 
       const onDown = e => {
@@ -3439,8 +3067,8 @@
           } else {
             // Clic gauche : gauche/droite = rotation 360°, haut/bas = monter/descendre le long du corps
             ctrl.targetYaw -= dx * 0.011;
-            const panSpeed = 0.0042 * (ctrl.zoom / 4.2);
-            ctrl.targetPanY = Math.max(-1.25, Math.min(1.15, ctrl.targetPanY + dy * panSpeed));
+            const panSpeed = 0.0028 * (ctrl.zoom / 2.8);
+            ctrl.targetPanY = Math.max(0.18, Math.min(1.62, ctrl.targetPanY + dy * panSpeed));
           }
           ctrl.lastX = e.clientX; ctrl.lastY = e.clientY;
           if (tipEl) tipEl.classList.add("hidden");
@@ -3481,7 +3109,7 @@
       };
       const onWheel = e => {
         e.preventDefault();
-        ctrl.targetZoom = Math.max(2.05, Math.min(6.4, ctrl.targetZoom + e.deltaY * 0.0028));
+        ctrl.targetZoom = Math.max(1.15, Math.min(4.4, ctrl.targetZoom + e.deltaY * 0.0020));
       };
 
       const dom = renderer.domElement;
