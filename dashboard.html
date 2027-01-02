@@ -2633,10 +2633,11 @@
     }
 
     // =========================================================================
-    // MANNEQUIN ANATOMIQUE GLB — CARTOGRAPHIE DYNAMIQUE 12 MUSCLES (VERTEX COLORS)
-    // Calibré sur geometry_0 (hauteur normalisée yNorm 0..1, centré X=0, face +Z)
+    // MANNEQUIN ANATOMIQUE GLB (192 906 sommets) — CARTOGRAPHIE 12 MUSCLES
+    // Précalcul TypedArrays ultra-rapide (~3 ms / recoloration) + raycasting 3D
     // =========================================================================
     const BODY3D_BASE_HEX = "#1e293b";
+    const BODY3D_PEDESTAL_HEX = "#131c2e";
     const BODY3D_TARGET_HEIGHT = 1.8;
 
     function glbSmoothStep(e0, e1, x) {
@@ -2644,54 +2645,58 @@
       return t * t * (3 - 2 * t);
     }
 
-    function glbBand(x, a, b, softness = 0.018) {
+    function glbBand(x, a, b, softness = 0.016) {
       return glbSmoothStep(a - softness, a + softness, x) * (1 - glbSmoothStep(b - softness, b + softness, x));
     }
 
-    // Retourne les poids doux [0..1] des 12 groupes musculaires pour un point normalisé (yNorm ∈ [0,1], ax = |x|/H, zn = z/H)
-    function computeGlbMuscleWeights(yN, ax, zn) {
-      const armSplitX = yN < 0.65 ? 0.080 : (yN < 0.77 ? 0.088 : 0.084);
+    // Remplit un tableau de 12 poids [0..1] aligné sur BODY3D_MUSCLES pour (yNorm ∈ [0,1], ax = |x|/H, zn = z/H)
+    function evalGlbMuscleWeights(yN, ax, zn, out12) {
+      if (yN < 0.06 || yN > 0.875) {
+        for (let k = 0; k < 12; k++) out12[k] = 0;
+        return;
+      }
+      const armSplitX = yN < 0.54 ? 0.124 : (yN < 0.63 ? 0.107 : 0.111);
       const isArm = glbSmoothStep(armSplitX - 0.010, armSplitX + 0.010, ax);
       const isTorso = 1 - isArm;
-      const isHandOrArmLow = glbSmoothStep(0.092, 0.104, ax);
-      const isThighX = 1 - isHandOrArmLow;
+      const isThighX = 1 - glbSmoothStep(0.118, 0.132, ax);
+      const isBackTorso = yN > 0.785 ? (1 - glbSmoothStep(0.092, 0.108, ax)) : isTorso;
+      const isInnerThigh = 1 - glbSmoothStep(0.050, 0.066, ax);
+      const notInnerThigh = glbSmoothStep(0.044, 0.060, ax);
 
-      const backTopWidth = 1 - glbSmoothStep(0.078, 0.092, ax);
-      const isBackTorso = yN > 0.79 ? backTopWidth : isTorso;
-      const isInnerThigh = 1 - glbSmoothStep(0.044, 0.060, ax);
-      const notInnerThigh = glbSmoothStep(0.040, 0.056, ax);
-
-      return {
-        "Pectoraux":  glbBand(yN, 0.695, 0.812, 0.020) * isTorso * glbSmoothStep(0.002, 0.022, zn),
-        "Abdos":      glbBand(yN, 0.505, 0.688, 0.020) * isTorso * glbSmoothStep(-0.002, 0.018, zn),
-        "Dos":        glbBand(yN, 0.562, 0.860, 0.020) * isBackTorso * (1 - glbSmoothStep(-0.020, 0.002, zn)),
-        "Épaules":    glbBand(yN, 0.742, 0.855, 0.020) * glbSmoothStep(0.078, 0.094, ax),
-        "Biceps":     glbBand(yN, 0.625, 0.742, 0.018) * isArm * glbSmoothStep(-0.024, -0.004, zn),
-        "Triceps":    glbBand(yN, 0.625, 0.742, 0.018) * isArm * (1 - glbSmoothStep(-0.024, -0.004, zn)),
-        "Avant-bras": glbBand(yN, 0.488, 0.625, 0.018) * glbSmoothStep(0.088, 0.104, ax),
-        "Fessiers":   glbBand(yN, 0.452, 0.562, 0.020) * isThighX * (1 - glbSmoothStep(-0.024, -0.004, zn)),
-        "Adducteurs": glbBand(yN, 0.315, 0.468, 0.018) * isInnerThigh * glbBand(zn, -0.026, 0.036, 0.014),
-        "Quadriceps": glbBand(yN, 0.295, 0.495, 0.018) * isThighX * notInnerThigh * glbSmoothStep(-0.016, 0.006, zn),
-        "Ischios":    glbBand(yN, 0.292, 0.452, 0.018) * isThighX * notInnerThigh * (1 - glbSmoothStep(-0.022, -0.002, zn)),
-        "Mollets":    glbBand(yN, 0.100, 0.262, 0.018) * (1 - glbSmoothStep(-0.038, -0.020, zn))
-      };
+      // Ordre exact BODY3D_MUSCLES :
+      // 0:Pectoraux, 1:Dos, 2:Épaules, 3:Biceps, 4:Triceps, 5:Avant-bras,
+      // 6:Abdos, 7:Quadriceps, 8:Ischios, 9:Fessiers, 10:Adducteurs, 11:Mollets
+      out12[0]  = glbBand(yN, 0.675, 0.798, 0.018) * isTorso * glbSmoothStep(0.004, 0.024, zn);
+      out12[1]  = glbBand(yN, 0.555, 0.858, 0.018) * isBackTorso * (1 - glbSmoothStep(-0.022, 0.000, zn));
+      out12[2]  = glbBand(yN, 0.730, 0.842, 0.018) * glbSmoothStep(0.098, 0.114, ax);
+      out12[3]  = glbBand(yN, 0.608, 0.732, 0.016) * isArm * glbSmoothStep(-0.025, -0.005, zn);
+      out12[4]  = glbBand(yN, 0.608, 0.732, 0.016) * isArm * (1 - glbSmoothStep(-0.025, -0.005, zn));
+      out12[5]  = glbBand(yN, 0.480, 0.610, 0.016) * glbSmoothStep(0.112, 0.128, ax);
+      out12[6]  = glbBand(yN, 0.488, 0.672, 0.018) * isTorso * glbSmoothStep(0.000, 0.020, zn);
+      out12[7]  = glbBand(yN, 0.280, 0.482, 0.016) * isThighX * notInnerThigh * glbSmoothStep(-0.008, 0.014, zn);
+      out12[8]  = glbBand(yN, 0.278, 0.442, 0.016) * isThighX * notInnerThigh * (1 - glbSmoothStep(-0.012, 0.008, zn));
+      out12[9]  = glbBand(yN, 0.442, 0.556, 0.018) * isThighX * (1 - glbSmoothStep(-0.026, -0.006, zn));
+      out12[10] = glbBand(yN, 0.295, 0.448, 0.016) * isInnerThigh * glbBand(zn, -0.026, 0.046, 0.014);
+      out12[11] = glbBand(yN, 0.095, 0.252, 0.016) * (1 - glbSmoothStep(-0.036, -0.018, zn));
     }
 
-    // Identifie le muscle dominant à un point 3D (utilisé par le raycaster au survol et au clic)
+    const _glbTmpWeights = new Float32Array(12);
+
+    // Identifie le muscle dominant à un point 3D monde (utilisé par le raycaster au survol et au clic)
     function classifyGlbMuscleAtWorldPoint(pt, height = BODY3D_TARGET_HEIGHT) {
       const yN = pt.y / height;
       const ax = Math.abs(pt.x) / height;
       const zn = pt.z / height;
-      const weights = computeGlbMuscleWeights(yN, ax, zn);
+      evalGlbMuscleWeights(yN, ax, zn, _glbTmpWeights);
       let best = "", bestW = 0.26;
-      for (let i = 0; i < BODY3D_MUSCLES.length; i++) {
-        const m = BODY3D_MUSCLES[i];
-        if (weights[m] > bestW) { bestW = weights[m]; best = m; }
+      for (let i = 0; i < 12; i++) {
+        if (_glbTmpWeights[i] > bestW) { bestW = _glbTmpWeights[i]; best = BODY3D_MUSCLES[i]; }
       }
       return best;
     }
 
-    // Prépare le mesh GLB (calcul des normales, Box3 1,8 u, centrage X/Z, pieds sur y = 0, précalcul des poids sommets)
+    // Prépare le mesh GLB : supprime les lumières embarquées, calcule les normales, cadre Box3 à 1,8 u,
+    // centre sur l'axe réel du corps (hors socle intégré), cale la base sur y = 0 et précalcule les poids TypedArrays.
     function prepareGlbMannequin(THREE, gltf) {
       const modelRoot = gltf.scene;
 
@@ -2708,9 +2713,9 @@
         }
       });
       lightsToRemove.forEach(l => l.parent?.remove(l));
-      if (!mainMesh) throw new Error("Mesh 'geometry_0' introuvable dans mannequin_anatomique.glb");
+      if (!mainMesh) throw new Error("Aucun mesh trouvé dans mannequin_anatomique.glb");
 
-      // 2. Matériau studio sombre mat avec vertexColors (teinte de base #1e293b appliquée aux sommets)
+      // 2. Matériau studio sombre mat avec vertexColors (#1e293b injecté en linéaire sur les sommets neutres)
       const oldMats = Array.isArray(mainMesh.material) ? mainMesh.material : [mainMesh.material];
       oldMats.forEach(m => {
         if (!m) return;
@@ -2718,8 +2723,6 @@
         m.dispose?.();
       });
       mainMesh.geometry.computeVertexNormals();
-      // Note Three.js : material.color multiplie vertexColors ; la teinte de base gris anthracite #1e293b
-      // est injectée directement sur les sommets neutres pour préserver les teintes sobres des 12 muscles.
       mainMesh.material = new THREE.MeshStandardMaterial({
         color: 0xffffff,
         roughness: 0.75,
@@ -2727,7 +2730,7 @@
         vertexColors: true
       });
 
-      // 3. Normalisation Box3 : hauteur = 1,8 unités, centré en X/Z, bas des pieds posé exactement sur y = 0
+      // 3. Normalisation Box3 : hauteur = 1,80 unités, socle posé exactement à y = 0, centré sur l'axe du corps
       modelRoot.updateMatrixWorld(true);
       const rawBox = new THREE.Box3().setFromObject(modelRoot);
       const rawSize = new THREE.Vector3();
@@ -2737,56 +2740,64 @@
 
       modelRoot.updateMatrixWorld(true);
       const scaledBox = new THREE.Box3().setFromObject(modelRoot);
-      const center = new THREE.Vector3();
-      scaledBox.getCenter(center);
-      modelRoot.position.x -= center.x;
-      modelRoot.position.z -= center.z;
-      modelRoot.position.y -= scaledBox.min.y;
-      modelRoot.updateMatrixWorld(true);
-
-      // 4. Précalcul des poids par sommet en coordonnées monde normalisées (y ∈ [0, 1.8])
       const posAttr = mainMesh.geometry.attributes.position;
       const vCount = posAttr.count;
+      const wp = new THREE.Vector3();
+
+      // Centre X/Z calculé sur le corps seul (yNorm > 0.05) pour ne pas être décalé par le socle intégré
+      let bMinX = Infinity, bMaxX = -Infinity, bMinZ = Infinity, bMaxZ = -Infinity;
+      const yMinScaled = scaledBox.min.y;
+      for (let i = 0; i < vCount; i++) {
+        wp.set(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i)).applyMatrix4(mainMesh.matrixWorld);
+        if ((wp.y - yMinScaled) / BODY3D_TARGET_HEIGHT > 0.05) {
+          if (wp.x < bMinX) bMinX = wp.x; if (wp.x > bMaxX) bMaxX = wp.x;
+          if (wp.z < bMinZ) bMinZ = wp.z; if (wp.z > bMaxZ) bMaxZ = wp.z;
+        }
+      }
+      const centerX = Number.isFinite(bMinX) ? (bMinX + bMaxX) * 0.5 : (scaledBox.min.x + scaledBox.max.x) * 0.5;
+      const centerZ = Number.isFinite(bMinZ) ? (bMinZ + bMaxZ) * 0.5 : (scaledBox.min.z + scaledBox.max.z) * 0.5;
+      modelRoot.position.x -= centerX;
+      modelRoot.position.z -= centerZ;
+      modelRoot.position.y -= yMinScaled;
+      modelRoot.updateMatrixWorld(true);
+
+      // 4. Précalcul compact en TypedArrays (top-2 muscles par sommet + flag socle intégré)
       const colorArray = new Float32Array(vCount * 3);
       mainMesh.geometry.setAttribute("color", new THREE.BufferAttribute(colorArray, 3));
 
-      const worldPt = new THREE.Vector3();
-      const vertexBindings = new Array(vCount);
+      const m1Idx = new Uint8Array(vCount);
+      const m2Idx = new Uint8Array(vCount);
+      const m1W = new Float32Array(vCount);
+      const m2W = new Float32Array(vCount);
+      const wTmp = new Float32Array(12);
+
       for (let i = 0; i < vCount; i++) {
-        worldPt.set(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i)).applyMatrix4(mainMesh.matrixWorld);
-        const yN = worldPt.y / BODY3D_TARGET_HEIGHT;
-        const ax = Math.abs(worldPt.x) / BODY3D_TARGET_HEIGHT;
-        const zn = worldPt.z / BODY3D_TARGET_HEIGHT;
-        const weights = computeGlbMuscleWeights(yN, ax, zn);
-        const pairs = [];
-        for (let mIdx = 0; mIdx < BODY3D_MUSCLES.length; mIdx++) {
-          const w = weights[BODY3D_MUSCLES[mIdx]];
-          if (w > 0.015) pairs.push(mIdx, w);
+        wp.set(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i)).applyMatrix4(mainMesh.matrixWorld);
+        const yN = wp.y / BODY3D_TARGET_HEIGHT;
+        if (yN < 0.015) {
+          m1Idx[i] = 254; // Socle intégré (gris ardoise foncé discret)
+          m2Idx[i] = 255;
+          continue;
         }
-        vertexBindings[i] = pairs;
+        const ax = Math.abs(wp.x) / BODY3D_TARGET_HEIGHT;
+        const zn = wp.z / BODY3D_TARGET_HEIGHT;
+        evalGlbMuscleWeights(yN, ax, zn, wTmp);
+        let i1 = 255, w1 = 0, i2 = 255, w2 = 0;
+        for (let k = 0; k < 12; k++) {
+          const w = wTmp[k];
+          if (w > 0.015) {
+            if (w > w1) { i2 = i1; w2 = w1; i1 = k; w1 = w; }
+            else if (w > w2) { i2 = k; w2 = w; }
+          }
+        }
+        m1Idx[i] = i1; m1W[i] = w1;
+        m2Idx[i] = i2; m2W[i] = w2;
       }
 
-      // 5. Groupe racine + disque studio discret calé exactement sous les pieds (y = 0)
       const root = new THREE.Group();
       root.add(modelRoot);
 
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.42, 0.0055, 12, 72),
-        new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.36 })
-      );
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.001;
-      root.add(ring);
-
-      const disc = new THREE.Mesh(
-        new THREE.CircleGeometry(0.415, 48),
-        new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.48 })
-      );
-      disc.rotation.x = -Math.PI / 2;
-      disc.position.y = -0.001;
-      root.add(disc);
-
-      return { root, mainMesh, vertexBindings };
+      return { root, mainMesh, vertexBindings: { count: vCount, m1Idx, m2Idx, m1W, m2W } };
     }
 
     function updateBody3DInspector(dataset) {
@@ -2863,10 +2874,14 @@
       const THREE = window.THREE;
       const sel = appState.body3dSelectedMuscle;
       const baseCol = new THREE.Color(BODY3D_BASE_HEX).convertSRGBToLinear();
+      const pedCol = new THREE.Color(BODY3D_PEDESTAL_HEX).convertSRGBToLinear();
       const highlightTint = new THREE.Color("#f8fafc").convertSRGBToLinear();
 
-      // Couleurs linéaires précalculées par groupe musculaire (avec surbrillance sélection / survol)
-      const muscleCols = BODY3D_MUSCLES.map(m => {
+      const cr = new Float32Array(12);
+      const cg = new Float32Array(12);
+      const cb = new Float32Array(12);
+      for (let i = 0; i < 12; i++) {
+        const m = BODY3D_MUSCLES[i];
         const info = dataset.data[m];
         const hex = info ? info.colorHex : BODY3D_BASE_HEX;
         const c = new THREE.Color(hex).convertSRGBToLinear();
@@ -2878,52 +2893,50 @@
           c.lerp(highlightTint, isNeutral ? 0.10 : 0.14);
           c.multiplyScalar(1.14);
         } else if (sel && !isNeutral) {
-          // Atténue légèrement les autres groupes pour faire ressortir le muscle sélectionné
           c.lerp(baseCol, 0.14);
         }
-        return c;
-      });
+        cr[i] = c.r; cg[i] = c.g; cb[i] = c.b;
+      }
 
       const colorAttr = body3dCtrl.mainMesh.geometry.attributes.color;
       const arr = colorAttr.array;
-      const bindings = body3dCtrl.vertexBindings;
+      const { count, m1Idx, m2Idx, m1W, m2W } = body3dCtrl.vertexBindings;
       const br = baseCol.r, bg = baseCol.g, bb = baseCol.b;
+      const pr = pedCol.r, pg = pedCol.g, pb = pedCol.b;
 
-      for (let i = 0; i < bindings.length; i++) {
-        const pairs = bindings[i];
+      for (let i = 0; i < count; i++) {
         const idx3 = i * 3;
-        if (!pairs.length) {
+        const k1 = m1Idx[i];
+        if (k1 === 255) {
           arr[idx3] = br; arr[idx3 + 1] = bg; arr[idx3 + 2] = bb;
           continue;
         }
-        let wSum = 0, r = 0, g = 0, b = 0;
-        for (let k = 0; k < pairs.length; k += 2) {
-          const mc = muscleCols[pairs[k]];
-          const w = pairs[k + 1];
-          r += mc.r * w;
-          g += mc.g * w;
-          b += mc.b * w;
-          wSum += w;
+        if (k1 === 254) {
+          arr[idx3] = pr; arr[idx3 + 1] = pg; arr[idx3 + 2] = pb;
+          continue;
         }
+        const w1 = m1W[i];
+        const k2 = m2Idx[i];
+        const w2 = k2 === 255 ? 0 : m2W[i];
+        let r = cr[k1] * w1 + (w2 ? cr[k2] * w2 : 0);
+        let g = cg[k1] * w1 + (w2 ? cg[k2] * w2 : 0);
+        let b = cb[k1] * w1 + (w2 ? cb[k2] * w2 : 0);
+        const wSum = w1 + w2;
         if (wSum > 1) {
           const inv = 1 / wSum;
-          arr[idx3] = r * inv;
-          arr[idx3 + 1] = g * inv;
-          arr[idx3 + 2] = b * inv;
+          arr[idx3] = r * inv; arr[idx3 + 1] = g * inv; arr[idx3 + 2] = b * inv;
         } else {
           const rem = 1 - wSum;
-          arr[idx3] = r + br * rem;
-          arr[idx3 + 1] = g + bg * rem;
-          arr[idx3 + 2] = b + bb * rem;
+          arr[idx3] = r + br * rem; arr[idx3 + 1] = g + bg * rem; arr[idx3 + 2] = b + bb * rem;
         }
       }
       colorAttr.needsUpdate = true;
     }
 
     const BODY3D_MUSCLE_FOCUS_Y = {
-      Épaules: 1.44, Pectoraux: 1.35, Dos: 1.28, Biceps: 1.22, Triceps: 1.22,
-      Abdos: 1.07, "Avant-bras": 1.00, Fessiers: 0.91, Quadriceps: 0.72,
-      Adducteurs: 0.72, Ischios: 0.68, Mollets: 0.34
+      Épaules: 1.42, Pectoraux: 1.32, Dos: 1.26, Biceps: 1.20, Triceps: 1.20,
+      Abdos: 1.04, "Avant-bras": 0.98, Fessiers: 0.90, Quadriceps: 0.68,
+      Adducteurs: 0.68, Ischios: 0.64, Mollets: 0.32
     };
 
     function selectBody3DMuscle(mName, autoRotate = true) {
@@ -3008,10 +3021,10 @@
       };
       body3dCtrl = ctrl;
 
-      // Chargement asynchrone de mannequin_anatomique.glb via GLTFLoader
+      // Chargement asynchrone de mannequin_anatomique.glb (haute précision 192k sommets) via GLTFLoader
       const loader = new THREE.GLTFLoader();
       loader.load(
-        "./mannequin_anatomique.glb",
+        "./mannequin_anatomique.glb?v=57",
         gltf => {
           if (body3dCtrl !== ctrl) {
             gltf.scene?.traverse?.(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
@@ -3049,6 +3062,7 @@
         return hits.length ? classifyGlbMuscleAtWorldPoint(hits[0].point) : "";
       };
 
+      let lastHoverTs = 0;
       const onDown = e => {
         ctrl.dragBtn = e.button;
         ctrl.moved = false;
@@ -3074,6 +3088,9 @@
           if (tipEl) tipEl.classList.add("hidden");
           return;
         }
+        const nowTs = performance.now();
+        if (nowTs - lastHoverTs < 45) return;
+        lastHoverTs = nowTs;
         const m = hitMuscle(e);
         if (m !== ctrl.hovered) {
           ctrl.hovered = m;
