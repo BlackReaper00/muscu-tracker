@@ -195,8 +195,12 @@
     .body3d-stage:active{cursor:grabbing}
     .body3d-stage canvas{display:block;width:100%;height:100%}
     .body3d-overlay-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;z-index:5}
-    .body3d-legend{display:flex;flex-wrap:wrap;gap:6px;max-width:62%;pointer-events:auto}
-    .body3d-leg-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(9,13,22,.78);backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,.18);color:#cbd5e1}
+    .body3d-legend{display:flex;flex-wrap:wrap;gap:6px;max-width:64%;pointer-events:auto}
+    .body3d-leg-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(9,13,22,.80);backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,.22);color:#cbd5e1;cursor:pointer;transition:.15s;font-family:inherit}
+    .body3d-leg-pill:hover{background:rgba(22,33,54,.92);border-color:rgba(148,163,184,.48);color:#f8fafc}
+    .body3d-leg-pill.active{background:rgba(59,130,246,.22);border-color:#60a5fa;color:#f8fafc;box-shadow:0 0 0 1px rgba(96,165,250,.35)}
+    .body3d-leg-pill b{font-size:10px;opacity:.75;margin-left:1px}
+    .body3d-mpill.dimmed{opacity:.36}
     .body3d-leg-dot{width:8px;height:8px;border-radius:999px;flex-shrink:0}
     .body3d-cam-btns{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
     .body3d-cam-btn{background:rgba(9,13,22,.82);backdrop-filter:blur(8px);border:1px solid var(--border-strong);color:var(--text);border-radius:8px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer;transition:.15s}
@@ -546,7 +550,7 @@
       recordsStatusFilter: "all", recordsSessionFilter: "all", recordsSort: "priority",
       muscleIncludeSec: localStorage.getItem(KEYS.MUSCLE_SEC) !== "0",
       muscleMetric: localStorage.getItem(KEYS.MUSCLE_METRIC) === "tonnage" ? "tonnage" : "sets",
-      muscleTab: "3d", body3dMode: "volume", body3dSession: "", body3dSelectedMuscle: "Pectoraux",
+      muscleTab: "3d", body3dMode: "volume", body3dSession: "", body3dSelectedMuscle: "Pectoraux", body3dStatusFilter: "",
       expandedMuscle: null, lastMuscleList: [],
       showArchived:false, calYear:nowD.getFullYear(), calMonth:nowD.getMonth(),
       selectedDate:null, agendaTab:"calendar", compareExercise:"", progCmpMode:"last2",
@@ -2393,13 +2397,35 @@
     function setMuscleIncludeSec(flag){appState.muscleIncludeSec=flag;localStorage.setItem(KEYS.MUSCLE_SEC,flag?"1":"0");renderMuscles();}
     function setMuscleMetric(m){appState.muscleMetric=m==="tonnage"?"tonnage":"sets";localStorage.setItem(KEYS.MUSCLE_METRIC,appState.muscleMetric);renderMuscles();}
     function setMuscleTab(tab){destroyCharts();appState.muscleTab=tab==="radar"?"radar":"3d";document.body.classList.toggle("view-muscles-3d", appState.view==="muscles" && appState.muscleTab!=="radar");renderMuscles();}
-    function setBody3DMode(mode){appState.body3dMode=["volume","recovery","session"].includes(mode)?mode:"volume";renderMuscles();}
-    function setBody3DSession(sess){appState.body3dSession=sess;renderMuscles();}
+    function setBody3DMode(mode){appState.body3dMode=["volume","recovery","session"].includes(mode)?mode:"volume";appState.body3dStatusFilter="";renderMuscles();}
+    function setBody3DSession(sess){appState.body3dSession=sess;appState.body3dStatusFilter="";renderMuscles();}
+    function toggleBody3DStatusFilter(key){
+      appState.body3dStatusFilter = appState.body3dStatusFilter === key ? "" : key;
+      const filt = appState.body3dStatusFilter;
+      document.querySelectorAll(".body3d-leg-pill").forEach(btn => {
+        btn.classList.toggle("active", Boolean(filt && btn.dataset.statusKey === filt));
+      });
+      if (body3dCtrl && body3dCtrl.dataset) {
+        const ds = body3dCtrl.dataset;
+        document.querySelectorAll(".body3d-mpill").forEach(btn => {
+          const d = ds.data[btn.dataset.muscle];
+          btn.classList.toggle("dimmed", Boolean(filt && d && d.statusKey !== filt));
+        });
+        if (filt && ds.data[appState.body3dSelectedMuscle]?.statusKey !== filt) {
+          const firstMatch = BODY3D_MUSCLES.find(m => ds.data[m]?.statusKey === filt);
+          if (firstMatch) {
+            appState.body3dSelectedMuscle = firstMatch;
+            updateBody3DInspector(ds);
+          }
+        }
+        applyBody3DColors(ds, body3dCtrl.hovered || "");
+      }
+    }
     function toggleMuscleDetail(idx){const m=appState.lastMuscleList[idx];if(!m) return;appState.expandedMuscle=appState.expandedMuscle===m?null:m;renderMuscles();}
 
     // ===== CORPS HUMAIN 3D INTERACTIF (THREE.JS — PC UNIQUEMENT) =====
-    const BODY3D_MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Avant-bras","Abdos","Quadriceps","Ischios","Fessiers","Adducteurs","Mollets"];
-    const BODY3D_BACK_MUSCLES = new Set(["Dos","Triceps","Fessiers","Ischios","Mollets"]);
+    const BODY3D_MUSCLES = ["Pectoraux","Dos","Épaules","Biceps","Triceps","Avant-bras","Abdos","Quadriceps","Ischios","Fessiers","Adducteurs"];
+    const BODY3D_BACK_MUSCLES = new Set(["Dos","Triceps","Fessiers","Ischios"]);
     let threeLoadPromise = null;
     let body3dCtrl = null;
 
@@ -2587,44 +2613,47 @@
         if (mode === "recovery") {
           const refDays = d.daysSinceDirect !== null ? d.daysSinceDirect : d.daysSinceAny;
           if (refDays === null) {
-            d.colorHex = "#2a3649"; d.statusLabel = "Jamais travaillé"; d.chipCls = ""; d.hoverSub = "Aucune séance enregistrée";
+            d.colorHex = "#2a3649"; d.statusKey = "cold"; d.statusLabel = "Jamais travaillé"; d.chipCls = ""; d.hoverSub = "Aucune séance enregistrée";
           } else if (refDays <= 1) {
-            d.colorHex = "#b84b5c"; d.statusLabel = `En récup (J+${refDays})`; d.chipCls = "down"; d.hoverSub = `Travaillé il y a ${refDays} j • Repos conseillé`;
+            d.colorHex = "#b84b5c"; d.statusKey = "rec"; d.statusLabel = `En récup (J+${refDays})`; d.chipCls = "down"; d.hoverSub = `Travaillé il y a ${refDays} j • Repos conseillé`;
           } else if (refDays === 2) {
-            d.colorHex = "#c28a3a"; d.statusLabel = "Récup en cours (J+2)"; d.chipCls = "warn"; d.hoverSub = "Travaillé il y a 2 j";
+            d.colorHex = "#c28a3a"; d.statusKey = "rec2"; d.statusLabel = "Récup en cours (J+2)"; d.chipCls = "warn"; d.hoverSub = "Travaillé il y a 2 j";
           } else if (refDays <= 6) {
-            d.colorHex = "#1f9d74"; d.statusLabel = `Frais & prêt (J+${refDays})`; d.chipCls = "up"; d.hoverSub = `Prêt à attaquer (J+${refDays})`;
+            d.colorHex = "#1f9d74"; d.statusKey = "fresh"; d.statusLabel = `Frais & prêt (J+${refDays})`; d.chipCls = "up"; d.hoverSub = `Prêt à attaquer (J+${refDays})`;
           } else {
-            d.colorHex = "#4e8bb8"; d.statusLabel = `Refroidi (J+${refDays})`; d.chipCls = "blue"; d.hoverSub = `Non travaillé depuis ${refDays} j`;
+            d.colorHex = "#4e8bb8"; d.statusKey = "cold"; d.statusLabel = `Refroidi (J+${refDays})`; d.chipCls = "blue"; d.hoverSub = `Non travaillé depuis ${refDays} j`;
           }
         } else if (mode === "session") {
           if (d.sessionPrimary.length > 0) {
             d.colorHex = d.sessionPrimary.length >= 2 ? "#1f9d74" : "#2da87e";
+            d.statusKey = "primary";
             d.statusLabel = `Principal (${d.sessionPrimary.length} exo${d.sessionPrimary.length > 1 ? "s" : ""})`;
             d.chipCls = "up";
             d.hoverSub = `Principal : ${d.sessionPrimary.slice(0, 2).join(", ")}`;
           } else if (d.sessionSecondary.length > 0) {
             d.colorHex = "#4a7fb0";
+            d.statusKey = "secondary";
             d.statusLabel = `Secondaire (${d.sessionSecondary.length} exo${d.sessionSecondary.length > 1 ? "s" : ""})`;
             d.chipCls = "blue";
             d.hoverSub = `Secondaire (50 %) : ${d.sessionSecondary.slice(0, 2).join(", ")}`;
           } else {
             d.colorHex = "#1e293b";
+            d.statusKey = "rest";
             d.statusLabel = "Non ciblé";
             d.chipCls = "";
             d.hoverSub = "Au repos sur cette séance";
           }
         } else {
           if (d.totSets <= 0) {
-            d.colorHex = "#2a3649"; d.statusLabel = "Non travaillé"; d.chipCls = ""; d.hoverSub = "0 série sur la période";
+            d.colorHex = "#2a3649"; d.statusKey = "zero"; d.statusLabel = "Non travaillé"; d.chipCls = ""; d.hoverSub = "0 série sur la période";
           } else if (d.perWk > 20) {
-            d.colorHex = "#6d68b5"; d.statusLabel = "Volume élevé"; d.chipCls = "blue"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • ${formatNum(d.totSets)} sér.`;
+            d.colorHex = "#6d68b5"; d.statusKey = "optimal"; d.statusLabel = "Volume élevé"; d.chipCls = "blue"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • ${formatNum(d.totSets)} sér.`;
           } else if (d.perWk >= 10) {
-            d.colorHex = "#1f9d74"; d.statusLabel = "Zone optimale"; d.chipCls = "up"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • Optimal`;
+            d.colorHex = "#1f9d74"; d.statusKey = "optimal"; d.statusLabel = "Zone optimale"; d.chipCls = "up"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • Optimal`;
           } else if (d.perWk >= 6) {
-            d.colorHex = "#3b76a8"; d.statusLabel = "Maintien"; d.chipCls = "blue"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • Maintien`;
+            d.colorHex = "#3b76a8"; d.statusKey = "maintain"; d.statusLabel = "Maintien"; d.chipCls = "blue"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • Maintien`;
           } else {
-            d.colorHex = "#c28a3a"; d.statusLabel = "À renforcer"; d.chipCls = "warn"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • Sous-entraîné`;
+            d.colorHex = "#c28a3a"; d.statusKey = "low"; d.statusLabel = "À renforcer"; d.chipCls = "warn"; d.hoverSub = `${formatNum(d.perWk)} sér./sem • Sous-entraîné`;
           }
         }
       });
@@ -2633,8 +2662,8 @@
     }
 
     // =========================================================================
-    // MANNEQUIN ANATOMIQUE GLB (192 906 sommets) — CARTOGRAPHIE 12 MUSCLES
-    // Précalcul TypedArrays ultra-rapide (~3 ms / recoloration) + raycasting 3D
+    // MANNEQUIN ANATOMIQUE GLB (192 906 sommets) — MASQUES ANATOMIQUES COURBES
+    // Polygones calés sur les rainures réelles du mannequin + normales 3D
     // =========================================================================
     const BODY3D_BASE_HEX = "#1e293b";
     const BODY3D_PEDESTAL_HEX = "#131c2e";
@@ -2645,51 +2674,92 @@
       return t * t * (3 - 2 * t);
     }
 
-    function glbBand(x, a, b, softness = 0.016) {
-      return glbSmoothStep(a - softness, a + softness, x) * (1 - glbSmoothStep(b - softness, b + softness, x));
+    // Distance signée exacte d'un point (px, py) à un polygone anatomique 2D (>0 dedans, <0 dehors)
+    function glbPolySignedDist(px, py, poly) {
+      let inside = false, minDistSq = Infinity;
+      const n = poly.length;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+        if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi + 1e-12) + xi)) inside = !inside;
+        const dx = xj - xi, dy = yj - yi;
+        const lenSq = dx * dx + dy * dy || 1e-12;
+        let t = ((px - xi) * dx + (py - yi) * dy) / lenSq;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+        const cx0 = xi + t * dx, cy0 = yi + t * dy;
+        const dSq = (px - cx0) * (px - cx0) + (py - cy0) * (py - cy0);
+        if (dSq < minDistSq) minDistSq = dSq;
+      }
+      const d = Math.sqrt(minDistSq);
+      return inside ? d : -d;
     }
 
-    // Remplit un tableau de 12 poids [0..1] aligné sur BODY3D_MUSCLES pour (yNorm ∈ [0,1], ax = |x|/H, zn = z/H)
-    function evalGlbMuscleWeights(yN, ax, zn, out12) {
-      if (yN < 0.06 || yN > 0.875) {
-        for (let k = 0; k < 12; k++) out12[k] = 0;
+    function glbPolyMask(px, py, poly, feather = 0.005) {
+      return glbSmoothStep(-feather, feather, glbPolySignedDist(px, py, poly));
+    }
+
+    // Contours anatomiques courbes calés visuellement sur mannequin_anatomique.glb (sans Mollets)
+    const GLB_MUSCLE_POLYS = {
+      pectoraux:    [[0.002,0.806],[0.044,0.810],[0.078,0.802],[0.100,0.770],[0.106,0.722],[0.086,0.704],[0.044,0.704],[0.002,0.714]],
+      dos:          [[-0.008,0.868],[0.046,0.860],[0.098,0.832],[0.106,0.775],[0.116,0.718],[0.106,0.658],[0.088,0.600],[0.070,0.558],[-0.008,0.558]],
+      epaulesFront: [[0.082,0.828],[0.128,0.822],[0.160,0.802],[0.174,0.768],[0.166,0.734],[0.135,0.736],[0.106,0.740],[0.098,0.776]],
+      epaulesBack:  [[0.094,0.830],[0.138,0.816],[0.166,0.790],[0.174,0.758],[0.162,0.736],[0.124,0.740],[0.104,0.756],[0.098,0.792]],
+      biceps:       [[0.108,0.736],[0.150,0.734],[0.172,0.712],[0.178,0.668],[0.174,0.630],[0.132,0.624],[0.114,0.652],[0.106,0.698]],
+      triceps:      [[0.108,0.740],[0.158,0.738],[0.178,0.702],[0.180,0.650],[0.172,0.624],[0.126,0.622],[0.112,0.668]],
+      avantBras:    [[0.126,0.622],[0.180,0.638],[0.200,0.604],[0.208,0.545],[0.196,0.502],[0.156,0.502],[0.144,0.545],[0.126,0.586]],
+      abdosRect:    [[-0.008,0.704],[0.060,0.698],[0.064,0.642],[0.058,0.588],[0.044,0.538],[0.022,0.498],[-0.008,0.496]],
+      abdosObl:     [[0.060,0.702],[0.098,0.696],[0.098,0.618],[0.088,0.558],[0.062,0.540],[0.054,0.590]],
+      quadriceps:   [[0.046,0.456],[0.078,0.490],[0.108,0.514],[0.126,0.468],[0.126,0.400],[0.116,0.338],[0.096,0.308],[0.074,0.314],[0.054,0.308],[0.048,0.342],[0.056,0.400]],
+      ischios:      [[0.030,0.448],[0.070,0.446],[0.108,0.460],[0.126,0.422],[0.124,0.362],[0.106,0.312],[0.074,0.302],[0.044,0.318],[0.038,0.378]],
+      fessiers:     [[-0.008,0.556],[0.072,0.556],[0.106,0.534],[0.118,0.490],[0.104,0.456],[0.056,0.446],[-0.008,0.458]],
+      adducteursF:  [[0.002,0.456],[0.045,0.456],[0.054,0.400],[0.046,0.336],[0.030,0.354],[0.012,0.402]],
+      adducteursB:  [[0.002,0.454],[0.036,0.450],[0.040,0.396],[0.034,0.344],[0.024,0.358],[0.010,0.404]]
+    };
+
+    // Remplit un tableau de 11 poids [0..1] aligné sur BODY3D_MUSCLES pour (yNorm, ax=|x|/H, zn=z/H, nz=normal.z)
+    function evalGlbMuscleWeights(yN, ax, zn, nz, out11) {
+      if (yN < 0.28 || yN > 0.885) {
+        for (let k = 0; k < 11; k++) out11[k] = 0;
         return;
       }
-      const armSplitX = yN < 0.54 ? 0.124 : (yN < 0.63 ? 0.107 : 0.111);
-      const isArm = glbSmoothStep(armSplitX - 0.010, armSplitX + 0.010, ax);
-      const isTorso = 1 - isArm;
-      const isThighX = 1 - glbSmoothStep(0.118, 0.132, ax);
-      const isBackTorso = yN > 0.785 ? (1 - glbSmoothStep(0.092, 0.108, ax)) : isTorso;
-      const isInnerThigh = 1 - glbSmoothStep(0.050, 0.066, ax);
-      const notInnerThigh = glbSmoothStep(0.044, 0.060, ax);
+      const isFront = glbSmoothStep(-0.22, 0.18, nz);
+      const isBack  = 1 - glbSmoothStep(-0.18, 0.22, nz);
+      const armFront = glbSmoothStep(-0.28, 0.12, nz) * glbSmoothStep(-0.035, -0.005, zn);
+      const armBack  = (1 - glbSmoothStep(-0.12, 0.28, nz)) * (1 - glbSmoothStep(-0.025, 0.005, zn));
 
-      // Ordre exact BODY3D_MUSCLES :
+      // Ordre exact BODY3D_MUSCLES (11) :
       // 0:Pectoraux, 1:Dos, 2:Épaules, 3:Biceps, 4:Triceps, 5:Avant-bras,
-      // 6:Abdos, 7:Quadriceps, 8:Ischios, 9:Fessiers, 10:Adducteurs, 11:Mollets
-      out12[0]  = glbBand(yN, 0.675, 0.798, 0.018) * isTorso * glbSmoothStep(0.004, 0.024, zn);
-      out12[1]  = glbBand(yN, 0.555, 0.858, 0.018) * isBackTorso * (1 - glbSmoothStep(-0.022, 0.000, zn));
-      out12[2]  = glbBand(yN, 0.730, 0.842, 0.018) * glbSmoothStep(0.098, 0.114, ax);
-      out12[3]  = glbBand(yN, 0.608, 0.732, 0.016) * isArm * glbSmoothStep(-0.025, -0.005, zn);
-      out12[4]  = glbBand(yN, 0.608, 0.732, 0.016) * isArm * (1 - glbSmoothStep(-0.025, -0.005, zn));
-      out12[5]  = glbBand(yN, 0.480, 0.610, 0.016) * glbSmoothStep(0.112, 0.128, ax);
-      out12[6]  = glbBand(yN, 0.488, 0.672, 0.018) * isTorso * glbSmoothStep(0.000, 0.020, zn);
-      out12[7]  = glbBand(yN, 0.280, 0.482, 0.016) * isThighX * notInnerThigh * glbSmoothStep(-0.008, 0.014, zn);
-      out12[8]  = glbBand(yN, 0.278, 0.442, 0.016) * isThighX * notInnerThigh * (1 - glbSmoothStep(-0.012, 0.008, zn));
-      out12[9]  = glbBand(yN, 0.442, 0.556, 0.018) * isThighX * (1 - glbSmoothStep(-0.026, -0.006, zn));
-      out12[10] = glbBand(yN, 0.295, 0.448, 0.016) * isInnerThigh * glbBand(zn, -0.026, 0.046, 0.014);
-      out12[11] = glbBand(yN, 0.095, 0.252, 0.016) * (1 - glbSmoothStep(-0.036, -0.018, zn));
+      // 6:Abdos, 7:Quadriceps, 8:Ischios, 9:Fessiers, 10:Adducteurs
+      out11[0]  = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.pectoraux, 0.0045) * isFront;
+      out11[1]  = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.dos, 0.0055) * isBack;
+      const epF = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.epaulesFront, 0.005) * glbSmoothStep(-0.35, 0.10, nz);
+      const epB = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.epaulesBack, 0.005) * (1 - glbSmoothStep(-0.10, 0.35, nz));
+      out11[2]  = Math.max(epF, epB);
+      out11[3]  = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.biceps, 0.005) * armFront;
+      out11[4]  = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.triceps, 0.005) * armBack;
+      out11[5]  = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.avantBras, 0.005);
+      out11[6]  = Math.max(
+        glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.abdosRect, 0.005),
+        glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.abdosObl, 0.005) * 0.94
+      ) * isFront;
+      out11[7]  = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.quadriceps, 0.005) * isFront;
+      out11[8]  = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.ischios, 0.005) * isBack;
+      out11[9]  = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.fessiers, 0.0055) * isBack;
+      const addF = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.adducteursF, 0.005) * glbSmoothStep(-0.25, 0.15, nz);
+      const addB = glbPolyMask(ax, yN, GLB_MUSCLE_POLYS.adducteursB, 0.005) * (1 - glbSmoothStep(-0.15, 0.25, nz));
+      out11[10] = Math.max(addF, addB);
     }
 
-    const _glbTmpWeights = new Float32Array(12);
+    const _glbTmpWeights = new Float32Array(11);
 
-    // Identifie le muscle dominant à un point 3D monde (utilisé par le raycaster au survol et au clic)
-    function classifyGlbMuscleAtWorldPoint(pt, height = BODY3D_TARGET_HEIGHT) {
+    // Identifie le muscle dominant à un point 3D monde + normale de face (survol et clic)
+    function classifyGlbMuscleAtWorldPoint(pt, worldNormalZ, height = BODY3D_TARGET_HEIGHT) {
       const yN = pt.y / height;
       const ax = Math.abs(pt.x) / height;
       const zn = pt.z / height;
-      evalGlbMuscleWeights(yN, ax, zn, _glbTmpWeights);
+      const nz = Number.isFinite(worldNormalZ) ? worldNormalZ : (zn >= 0 ? 1 : -1);
+      evalGlbMuscleWeights(yN, ax, zn, nz, _glbTmpWeights);
       let best = "", bestW = 0.26;
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < BODY3D_MUSCLES.length; i++) {
         if (_glbTmpWeights[i] > bestW) { bestW = _glbTmpWeights[i]; best = BODY3D_MUSCLES[i]; }
       }
       return best;
@@ -2741,6 +2811,7 @@
       modelRoot.updateMatrixWorld(true);
       const scaledBox = new THREE.Box3().setFromObject(modelRoot);
       const posAttr = mainMesh.geometry.attributes.position;
+      const normAttr = mainMesh.geometry.attributes.normal;
       const vCount = posAttr.count;
       const wp = new THREE.Vector3();
 
@@ -2769,7 +2840,7 @@
       const m2Idx = new Uint8Array(vCount);
       const m1W = new Float32Array(vCount);
       const m2W = new Float32Array(vCount);
-      const wTmp = new Float32Array(12);
+      const wTmp = new Float32Array(11);
 
       for (let i = 0; i < vCount; i++) {
         wp.set(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i)).applyMatrix4(mainMesh.matrixWorld);
@@ -2781,9 +2852,10 @@
         }
         const ax = Math.abs(wp.x) / BODY3D_TARGET_HEIGHT;
         const zn = wp.z / BODY3D_TARGET_HEIGHT;
-        evalGlbMuscleWeights(yN, ax, zn, wTmp);
+        const nz = normAttr ? normAttr.getZ(i) : (zn >= 0 ? 1 : -1);
+        evalGlbMuscleWeights(yN, ax, zn, nz, wTmp);
         let i1 = 255, w1 = 0, i2 = 255, w2 = 0;
-        for (let k = 0; k < 12; k++) {
+        for (let k = 0; k < BODY3D_MUSCLES.length; k++) {
           const w = wTmp[k];
           if (w > 0.015) {
             if (w > w1) { i2 = i1; w2 = w1; i1 = k; w1 = w; }
@@ -2873,27 +2945,42 @@
       if (!body3dCtrl || !window.THREE || !body3dCtrl.mainMesh || !body3dCtrl.vertexBindings) return;
       const THREE = window.THREE;
       const sel = appState.body3dSelectedMuscle;
+      const statusFilter = appState.body3dStatusFilter;
       const baseCol = new THREE.Color(BODY3D_BASE_HEX).convertSRGBToLinear();
       const pedCol = new THREE.Color(BODY3D_PEDESTAL_HEX).convertSRGBToLinear();
+      const neutralSelCol = new THREE.Color("#475569").convertSRGBToLinear();
+      const neutralHoverCol = new THREE.Color("#36455a").convertSRGBToLinear();
       const highlightTint = new THREE.Color("#f8fafc").convertSRGBToLinear();
 
-      const cr = new Float32Array(12);
-      const cg = new Float32Array(12);
-      const cb = new Float32Array(12);
-      for (let i = 0; i < 12; i++) {
+      const nMuscles = BODY3D_MUSCLES.length;
+      const cr = new Float32Array(nMuscles);
+      const cg = new Float32Array(nMuscles);
+      const cb = new Float32Array(nMuscles);
+      for (let i = 0; i < nMuscles; i++) {
         const m = BODY3D_MUSCLES[i];
         const info = dataset.data[m];
         const hex = info ? info.colorHex : BODY3D_BASE_HEX;
-        const c = new THREE.Color(hex).convertSRGBToLinear();
         const isNeutral = hex === "#1e293b" || hex === "#2a3649";
-        if (m === sel) {
-          c.lerp(highlightTint, isNeutral ? 0.18 : 0.24);
-          c.multiplyScalar(isNeutral ? 1.35 : 1.28);
-        } else if (m === hoveredMuscle) {
-          c.lerp(highlightTint, isNeutral ? 0.10 : 0.14);
-          c.multiplyScalar(1.14);
-        } else if (sel && !isNeutral) {
-          c.lerp(baseCol, 0.14);
+        const matchesFilter = !statusFilter || (info && info.statusKey === statusFilter);
+        const c = new THREE.Color(hex).convertSRGBToLinear();
+
+        if (!matchesFilter) {
+          c.copy(baseCol);
+          if (m === hoveredMuscle) c.lerp(neutralHoverCol, 0.55);
+        } else if (isNeutral) {
+          if (m === sel) c.copy(neutralSelCol);
+          else if (m === hoveredMuscle) c.copy(neutralHoverCol);
+          else if (statusFilter) c.copy(neutralHoverCol);
+        } else {
+          if (m === sel) {
+            c.lerp(highlightTint, 0.16);
+            c.multiplyScalar(1.18);
+          } else if (m === hoveredMuscle) {
+            c.lerp(highlightTint, 0.10);
+            c.multiplyScalar(1.10);
+          } else if (sel && !statusFilter) {
+            c.lerp(baseCol, 0.18);
+          }
         }
         cr[i] = c.r; cg[i] = c.g; cb[i] = c.b;
       }
@@ -2936,13 +3023,18 @@
     const BODY3D_MUSCLE_FOCUS_Y = {
       Épaules: 1.42, Pectoraux: 1.32, Dos: 1.26, Biceps: 1.20, Triceps: 1.20,
       Abdos: 1.04, "Avant-bras": 0.98, Fessiers: 0.90, Quadriceps: 0.68,
-      Adducteurs: 0.68, Ischios: 0.64, Mollets: 0.32
+      Adducteurs: 0.68, Ischios: 0.64
     };
 
     function selectBody3DMuscle(mName, autoRotate = true) {
       if (!BODY3D_MUSCLES.includes(mName)) return;
       appState.body3dSelectedMuscle = mName;
       if (body3dCtrl) {
+        if (appState.body3dStatusFilter && body3dCtrl.dataset?.data[mName]?.statusKey !== appState.body3dStatusFilter) {
+          appState.body3dStatusFilter = "";
+          document.querySelectorAll(".body3d-leg-pill").forEach(btn => btn.classList.remove("active"));
+          document.querySelectorAll(".body3d-mpill").forEach(btn => btn.classList.remove("dimmed"));
+        }
         if (autoRotate) {
           body3dCtrl.targetYaw = BODY3D_BACK_MUSCLES.has(mName) ? Math.PI : 0;
           if (body3dCtrl.targetZoom < 2.55 && BODY3D_MUSCLE_FOCUS_Y[mName] !== undefined) {
@@ -3059,7 +3151,10 @@
         pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObject(ctrl.mainMesh, false);
-        return hits.length ? classifyGlbMuscleAtWorldPoint(hits[0].point) : "";
+        if (!hits.length) return "";
+        const hit = hits[0];
+        const nz = hit.face?.normal ? hit.face.normal.z : undefined;
+        return classifyGlbMuscleAtWorldPoint(hit.point, nz);
       };
 
       let lastHoverTs = 0;
@@ -3183,10 +3278,13 @@
       const selMuscle = BODY3D_MUSCLES.includes(appState.body3dSelectedMuscle) ? appState.body3dSelectedMuscle : "Pectoraux";
 
       const legendItems = mode === "recovery"
-        ? [["#b84b5c","Récup (J+0/1)"],["#c28a3a","J+2"],["#1f9d74","Frais (J+3–6)"],["#4e8bb8","Refroidi (J+7+)"]]
+        ? [["rec","#b84b5c","Récup (J+0/1)"],["rec2","#c28a3a","J+2"],["fresh","#1f9d74","Frais (J+3–6)"],["cold","#4e8bb8","Refroidi (J+7+)"]]
         : (mode === "session"
-          ? [["#1f9d74","Principal (100 %)"],["#4a7fb0","Secondaire (50 %)"],["#1e293b","Repos"]]
-          : [["#1f9d74","Optimal (10–20/s)"],["#3b76a8","Maintien (6–10)"],["#c28a3a","À renforcer (<6)"],["#2a3649","0 sér."]]);
+          ? [["primary","#1f9d74","Principal (100 %)"],["secondary","#4a7fb0","Secondaire (50 %)"],["rest","#1e293b","Repos"]]
+          : [["optimal","#1f9d74","Optimal (10–20/s)"],["maintain","#3b76a8","Maintien (6–10)"],["low","#c28a3a","À renforcer (<6)"],["zero","#2a3649","0 sér."]]);
+      const statusCounts = {};
+      BODY3D_MUSCLES.forEach(m => { const k = dataset.data[m]?.statusKey; if (k) statusCounts[k] = (statusCounts[k] || 0) + 1; });
+      const activeStatusFilter = appState.body3dStatusFilter || "";
 
       document.getElementById("contentRoot").innerHTML = `
         <div class="body3d-wrap">
@@ -3219,7 +3317,7 @@
               <div class="body3d-stage" id="body3dStage">
                 <div class="body3d-overlay-top">
                   <div class="body3d-legend">
-                    ${legendItems.map(([col,lbl])=>`<span class="body3d-leg-pill"><i class="body3d-leg-dot" style="background:${col};"></i>${lbl}</span>`).join("")}
+                    ${legendItems.map(([key,col,lbl])=>`<button type="button" class="body3d-leg-pill ${activeStatusFilter===key?"active":""}" data-status-key="${key}" onclick="toggleBody3DStatusFilter('${key}')" title="Filtrer uniquement les muscles « ${lbl} »"><i class="body3d-leg-dot" style="background:${col};"></i>${lbl}<b>${statusCounts[key]||0}</b></button>`).join("")}
                   </div>
                   <div class="body3d-cam-btns">
                     <button type="button" class="body3d-cam-btn" onclick="setBody3DCameraView('front')">Face</button>
@@ -3236,7 +3334,8 @@
               <div class="body3d-pills">
                 ${BODY3D_MUSCLES.map(m => {
                   const info = dataset.data[m];
-                  return `<button type="button" class="body3d-mpill ${m===selMuscle?"active":""}" data-muscle="${esc(m)}" onclick="selectBody3DMuscle('${esc(m)}', true)"><i class="body3d-leg-dot" style="background:${info.colorHex};"></i>${esc(m)}</button>`;
+                  const isDim = activeStatusFilter && info?.statusKey !== activeStatusFilter;
+                  return `<button type="button" class="body3d-mpill ${m===selMuscle?"active":""} ${isDim?"dimmed":""}" data-muscle="${esc(m)}" onclick="selectBody3DMuscle('${esc(m)}', true)"><i class="body3d-leg-dot" style="background:${info.colorHex};"></i>${esc(m)}</button>`;
                 }).join("")}
               </div>
             </div>
